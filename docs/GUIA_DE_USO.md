@@ -2,7 +2,7 @@
 
 > **Para:** Edgar Rodríguez y su equipo (pruebas de aceptación)
 > **Ambiente:** DEV — los datos que capturen aquí son de prueba y pueden borrarse.
-> **Versión:** 2026-11-02
+> **Versión:** 2026-11-25
 
 Esta guía explica cómo usar la plataforma y, al mismo tiempo, sirve como lista de pruebas: cada paso dice **qué hacer**,
 **qué debe aparecer** y tiene una casilla ☐ para marcarlo. Si algo no aparece como se describe, anótelo en la
@@ -118,7 +118,7 @@ correos reales a los que tengan acceso. Sugerencia: con Gmail, `sunombre+candida
 3. ☐ Guarde los **códigos de recuperación** en un lugar seguro.
 4. ☐ Cierre sesión y vuelva a entrar → ahora le pide el código.
 
-![Verificación en dos pasos](guia/img/02-mfa.png)
+![Mi perfil → Seguridad → Verificación en dos pasos](guia/img/02-perfil.png)
 
 ### 3.3 Catálogos
 
@@ -164,75 +164,168 @@ flowchart TD
 ```
 
 **Las etapas de un candidato:** Nuevo → Contactado → Entrevista → Apto / No apto → Contratado / Descartado.
-*Contratado* es el **final** del proceso: la persona pasa a ser empleada del cliente.
+*Contratado* es el **final** del proceso: la persona pasa a ser empleada **del cliente**. El orden es libre: un
+candidato puede moverse a cualquier etapa.
+
+Las imágenes de esta sección son de la plataforma con datos de prueba; los videos son animaciones simplificadas del mismo flujo.
+
+Todo Reclutamiento está en el menú lateral, bajo **Reclutamiento**: *Vacantes*, *Candidatos*, *Reclutadores*,
+*Clientes* y *Reportes*. La página de **Inicio** resume las vacantes por cubrir.
+
+![Inicio con el menú de Reclutamiento](guia/img/05-inicio.png)
 
 ### 4.1 Cliente
 
 *Reclutamiento → Clientes*
 
-1. ☐ **«Nuevo cliente»** → nombre corto, razón social, RFC, contacto principal y celular → «Cliente creado».
-2. ☐ Pestaña **Sitios** → «Nuevo sitio» con zona y código postal → «Sitio guardado».
-3. ☐ Pestaña **Contactos** → «Nuevo contacto» con el correo de cliente → **«Invitar al portal»** → el contacto queda
-   «Con acceso al portal» y aparece como usuario Cliente en *Usuarios*.
+1. ☐ **«Nuevo cliente»** → se abre un panel a la derecha. Capture nombre corto, razón social, RFC, contacto principal
+   y celular → **Guardar** → «Cliente creado».
 
-![Detalle de cliente](guia/img/10-cliente.png)
+   ![Panel «Nuevo cliente»](guia/img/10b-nuevo-cliente.png)
+
+2. ☐ Abra el cliente. Arriba ve sus contadores (vacantes abiertas, cubiertas, contactos, sitios) y tres pestañas:
+   **Vacantes**, **Contactos** y **Sitios**.
+3. ☐ Pestaña **Sitios** → «Nuevo sitio» con zona y código postal → «Sitio guardado».
+4. ☐ Pestaña **Contactos** → **«Nuevo contacto»** con el correo del cliente → **«Invitar al portal»** → el contacto
+   queda con la etiqueta **«Con acceso al portal»** y aparece como usuario *Cliente* en *Usuarios*. Al contacto le
+   llega el correo «Tu acceso al Portal de clientes».
+
+   ![Cliente, pestaña Contactos: contacto con acceso al portal](guia/img/10-cliente.png)
+
+> Para invitar al portal se necesita el permiso **Usuarios** (el dueño lo tiene).
 
 ### 4.2 Vacante
 
 *Reclutamiento → Vacantes*
 
-1. ☐ **«Nueva vacante»** → cliente, puesto (ej. Auxiliar de limpieza), número de vacantes: 2, sueldo, prestaciones
-   (incluya «Bono de asistencia»), documentos requeridos, sexo y edad (estos dos son internos), marque **«Visible en el
-   portal del cliente»** → «Vacante creada», estatus *Abierta*.
-2. ☐ La vacante también aparece en la pestaña *Vacantes* del cliente.
+1. ☐ **«Nueva vacante»** → en el panel capture: cliente, zona, puesto (ej. Auxiliar de limpieza), vacantes
+   solicitadas: 2, sueldo mensual, prestaciones (incluya «Bono de asistencia»), horario, documentos requeridos, sexo y
+   edad (estos dos son **internos**: el cliente no los ve) y marque **«Visible en el portal del cliente»** →
+   **Guardar** → «Vacante creada», estatus *Abierta*.
 
-![Nueva vacante](guia/img/11-vacante.png)
+   ![Panel «Nueva vacante»](guia/img/11b-nueva-vacante.png)
+
+2. ☐ La vacante aparece en la lista de *Vacantes* y en la pestaña *Vacantes* del cliente. Su nombre es
+   «CLIENTE – Puesto · fecha de solicitud».
+3. ☐ Abra la vacante: arriba están sus datos (solicitadas, contratados, candidatos, días abierta, sueldo) y los botones
+   **Asignar reclutador**, **Editar** y **Más** (Duplicar, Pausar, Cancelar…). Abajo, las pestañas **Pipeline**,
+   **Candidatos**, **Documentos requeridos**, **Comentarios del cliente** y **Actividad**.
+
+   ![Detalle de la vacante](guia/img/11-vacante.png)
+
+4. ☐ **Más → Duplicar vacante** → se abre la copia (sin líder). Edítela para comprobar que el cambio se guarda en la
+   copia y no en la original.
+
+   ![Menú «Más» de la vacante](guia/img/11c-mas.png)
 
 ### 4.3 Reclutador
 
 *Reclutamiento → Reclutadores*
 
-1. ☐ Abra al reclutador invitado en 3.4 → **«Asignar vacante»** → la vacante de 4.2 como **Líder**.
-2. ☐ **«Ver como reclutador»** → ve la vacante en *Mis vacantes*, igual que la vería él → **«Salir»**.
+1. ☐ Abra al reclutador invitado en 3.4 → ve sus vacantes asignadas, candidatos presentados, contratados y % de
+   conversión.
+
+   ![Detalle del reclutador](guia/img/15-reclutador.png)
+
+2. ☐ **«Asignar vacante»** (o, desde la vacante, **«Asignar reclutador»**) → elija la vacante de 4.2 como **Líder**
+   → el reclutador recibe en la campana 🔔 el aviso «Te asignaron … como líder».
+
+   ![Asignar reclutador desde la vacante](guia/img/15b-asignar-reclutador.png)
+
+3. ☐ **«Ver como reclutador»** → la barra azul de arriba dice «Viendo como …»; el menú se reduce a *Mis vacantes* y
+   *Mis candidatos*, igual que lo vería el reclutador. Todo lo que haga queda registrado a su nombre → **«Salir»**.
+
+   ![Ver como reclutador](guia/img/15c-ver-como.png)
 
 ### 4.4 Candidato
 
 *Vacante → pestaña Pipeline*
 
-1. ☐ **«Nuevo candidato»** → persona nueva con el correo de candidato, fuente, sueldo ofrecido → la tarjeta aparece en
-   la columna **Nuevo** y la vacante pasa a *En proceso*. Al candidato le llega un correo «Tu postulación: …».
-2. ☐ Arrastre la tarjeta a **Contactado** y luego a **Entrevista**.
-3. ☐ Abra el perfil → pestaña **Entrevistas** → programe una entrevista con el reclutador.
-4. ☐ Escriba una **nota** con una lista → aparece arriba de las notas (las notas son internas: ni el cliente ni el
-   candidato las ven).
+1. ☐ **«Nuevo candidato»** → **Buscar en el registro** (nombre, CURP o celular) para reutilizar a una persona, o
+   **Crear nueva persona** con el correo de candidato. Elija fuente y sueldo ofrecido → **Guardar**. La tarjeta
+   aparece en la columna **Nuevo**, la vacante pasa a *En proceso* y al candidato le llega el correo «Tu postulación:
+   …».
 
-![Pipeline](guia/img/12-pipeline.png)
-![Perfil del candidato](guia/img/13-candidato.png)
+   ![Panel «Nuevo candidato»](guia/img/12b-nuevo-candidato.png)
+
+   > Si la CURP ya existe, el panel avisa «Ya existe una persona con esa CURP» y ofrece **«Usar esta persona»**.
+
+2. ☐ **Arrastre** la tarjeta a **Contactado** y luego a **Entrevista**. Cada columna muestra cuántos candidatos tiene.
+
+   ![Pipeline de la vacante](guia/img/12-pipeline.png)
+
+   ▶ **Video:** mover un candidato de *Contactado* a *Entrevista* ([MP4](guia/video/rec-pipeline.mp4)).
+
+   ![Video: arrastrar un candidato a Entrevista](guia/video/rec-pipeline.gif)
+
+3. ☐ **«Ver perfil»** → a la izquierda, datos personales y **Notas**; a la derecha, las pestañas **Documentos**,
+   **Entrevistas** e **Historial**. La etapa se cambia también con el botón de arriba a la derecha.
+
+   ![Perfil del candidato](guia/img/13-candidato.png)
+
+4. ☐ Pestaña **Entrevistas** → programe una entrevista: fecha, hora, lugar y entrevistador (la lista solo muestra al
+   equipo de reclutamiento). El candidato la ve en su app.
+
+   ![Entrevista programada](guia/img/13b-entrevistas.png)
+
+5. ☐ Escriba una **nota** con un título (H2) y una lista → **Guardar nota** → aparece arriba de las notas. Las notas
+   son internas: ni el cliente ni el candidato las ven.
 
 ### 4.5 App Candidatos
 
 **Quién:** el candidato, desde su celular o computadora.
 
-1. ☐ El correo «Tu postulación: …» lleva a la app → escriba su correo → abra el enlace que le llega → acepte el
-   **aviso de privacidad** → entra a *Mi perfil*.
-2. ☐ **Mi perfil:** CURP, RFC, NSS, celular, domicilio → Guardar. No hay ninguna sección de cuenta bancaria: quien
-   resulta contratado trabaja para la empresa de la vacante.
-3. ☐ **Mis documentos:** suba INE (PDF) y comprobante de domicilio (JPG) → quedan *Entregado*.
-4. ☐ **Mi postulación:** la vacante, la etapa actual y los datos de contacto del reclutador.
+1. ☐ El correo «Tu postulación: …» lleva a la app → escriba su correo → **«Enviar enlace»** → abra el enlace que le
+   llega **en el mismo dispositivo**.
 
-![Mi perfil](guia/img/20-candidato-perfil.png)
-![Mis documentos](guia/img/21-candidato-documentos.png)
+   ![Entrar a Mi postulación](guia/img/20-entrar.png)
+   ![Enlace enviado](guia/img/20-enlace-enviado.png)
+
+2. ☐ La primera vez aparece el **aviso de privacidad** → marque «He leído el aviso de privacidad…» → **Continuar**.
+
+   ![Aviso de privacidad](guia/img/20b-aviso.png)
+
+3. ☐ **Mi perfil:** CURP, RFC, NSS, celular, domicilio → **Guardar**. No hay ninguna sección de cuenta bancaria:
+   quien resulta contratado trabaja para la empresa de la vacante.
+
+   ![Mi perfil](guia/img/20-candidato-perfil.png)
+
+4. ☐ **Mis documentos:** **«Subir foto o PDF»** en INE (PDF) y comprobante de domicilio (JPG) → quedan *Entregado* y
+   sube el porcentaje.
+
+   ![Mis documentos](guia/img/21-candidato-documentos.png)
+
+   ▶ **Video:** el candidato sube su INE y su CURP desde el celular ([MP4](guia/video/rec-documentos.mp4)).
+
+   ![Video: subir documentos desde el celular](guia/video/rec-documentos.gif)
+
+5. ☐ **Mi postulación:** la vacante, la etapa actual (Recibida → Contactado → Entrevista → Resultado), la entrevista
+   programada y los datos de contacto del reclutador.
+
+   ![Mi postulación](guia/img/22-candidato-postulacion.png)
 
 ### 4.6 App Clientes
 
 **Quién:** el contacto del cliente.
 
 1. ☐ El correo «Tu acceso al Portal de clientes» lleva al portal → escriba su correo → abra el enlace que le llega →
-   **Mis vacantes** muestra la vacante **sin** sueldo, sexo ni edad.
-2. ☐ Abra la vacante → el candidato aparece con **iniciales** (todavía no es Apto).
-3. ☐ Escriba un comentario → aparece en la conversación y en **Comentarios**.
+   **Mis vacantes** muestra cada vacante con su avance por etapa, **sin** sueldo, sexo ni edad.
 
-![Vacante en el portal del cliente](guia/img/30-cliente-vacante.png)
+   ![Mis vacantes en el portal del cliente](guia/img/30a-cliente-vacantes.png)
+
+2. ☐ Abra la vacante → los candidatos aparecen con **iniciales** hasta que son *Apto*; a partir de *Apto* ve el
+   nombre completo, el sueldo ofrecido, la entrevista y el porcentaje de documentos.
+
+   ![Vacante en el portal del cliente](guia/img/30-cliente-vacante.png)
+
+3. ☐ Escriba un comentario → **Enviar** → aparece en la conversación y en la pestaña **Comentarios**.
+
+   ![Comentario del cliente](guia/img/30b-cliente-comentario.png)
+   ![Comentarios](guia/img/31-cliente-comentarios.png)
+
+   ▶ **Video:** el cliente pide una entrevista desde el portal ([MP4](guia/video/rec-cliente.mp4)).
+
+   ![Video: comentario del cliente](guia/video/rec-cliente.gif)
 
 ### 4.7 Cierre en Administración
 
@@ -240,20 +333,32 @@ flowchart TD
 2. ☐ Documentos *Entregado* → **Validar** ambos → *Validado*. (Pruebe también **Rechazar** con un motivo: el candidato
    lo ve y puede volver a subirlo.)
 3. ☐ La campana del reclutador tiene «… subió Identificación oficial».
-4. ☐ Pestaña **Comentarios del cliente** → está el comentario de 4.6.
+4. ☐ Pestaña **Comentarios del cliente** de la vacante → está el comentario de 4.6; respóndalo.
 5. ☐ Mueva a **Apto** → recargue la App Clientes: ahora ve el nombre completo, sueldo ofrecido, entrevista y
    porcentaje de documentos.
-6. ☐ **«Mover a Contratado»** con la fecha de ingreso de hoy → «… 1 de 2 cubiertas». Con el segundo contratado la
-   vacante queda *Cubierta*.
-7. ☐ El candidato contratado **no** tiene ningún botón para pasarlo a Nómina: su proceso termina aquí.
+6. ☐ Botón de etapa → **«Mover a Contratado»** → capture la fecha de ingreso → **«Marcar como contratado»** → «… 1 de
+   2 cubiertas». Si faltan documentos obligatorios, el diálogo lo **avisa** («Faltan N documentos obligatorios por
+   entregar»), pero permite contratar. Con el segundo contratado la vacante queda *Cubierta*.
+
+   ![Cambiar de etapa](guia/img/16a-etapas.png)
+   ![Contratar con aviso de documentos faltantes](guia/img/16-contratar.png)
+
+   ▶ **Video:** contratar con documentos pendientes ([MP4](guia/video/rec-contratar.mp4)).
+
+   ![Video: contratar a un candidato](guia/video/rec-contratar.gif)
+
+7. ☐ El candidato contratado **no** tiene ningún botón para pasarlo a Nómina: su proceso termina aquí. En su app ve
+   «¡Felicidades! La empresa te contrató…».
 
 ### 4.8 Reportes de reclutamiento
 
 *Reclutamiento → Reportes* (solo dueño o quien tenga el permiso)
 
-1. ☐ **Rendimiento por reclutador** → el reclutador con su vacante, presentados, aptos, contratados.
-2. ☐ **Resumen de reclutamiento** → cuenta las vacantes y candidatos capturados.
-3. ☐ **«Exportar Excel»** descarga el reporte.
+1. ☐ **Rendimiento por reclutador** → cada reclutador con sus vacantes, presentados, aptos y contratados. Filtre por
+   cliente, reclutador y periodo (Este mes, Trimestre, Año en curso o fechas).
+2. ☐ Revise también **Resumen de reclutamiento**, **Vacantes abiertas y envejecimiento**, **Embudo por etapa**,
+   **Fuentes de reclutamiento** y **Vacantes por cliente**.
+3. ☐ **«Exportar Excel»** / **«Exportar PDF»** descargan el reporte.
 
 ![Reportes de reclutamiento](guia/img/14-reportes.png)
 
@@ -298,7 +403,7 @@ flowchart TD
    «Tarjeta solicitada · Banorte».
 3. ☐ Dé de alta 2 o 3 empleados más para tener una cuadrilla de prueba.
 
-![Alta de empleado](guia/img/41-alta-empleado.png)
+![Alta de empleado](guia/img/41-personal.png)
 
 ### 5.3 Horario, estatus y Calendario
 
@@ -330,6 +435,8 @@ flowchart TD
 
 1. ☐ **«Nueva incidencia»** → *Tiempo extra doble*, 2 horas, a un empleado de la semana actual → aparece en la lista.
 2. ☐ Otra: un **Descuento** → aparece en la lista.
+
+![Incidencias](guia/img/47-incidencias.png)
 
 ### 5.6 Prenómina
 
@@ -363,7 +470,6 @@ La semana aparece sola en cuanto hay asistencia capturada en ella.
 4. ☐ **Lotes** → «Marcar subido al banco» → **«Tarjeta recibida»** con un número válido de 16 dígitos → «… la tarjeta
    ·NNNN es su cuenta principal».
 
-![Tarjetas](guia/img/45-tarjetas.png)
 
 ### 5.8 Reportes de nómina
 
