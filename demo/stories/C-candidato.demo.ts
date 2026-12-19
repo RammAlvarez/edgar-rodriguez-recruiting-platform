@@ -100,7 +100,7 @@ test('HU-C4 · Seguir mi postulación', async ({ demo }) => {
   await paso(phone, 'Mi postulación: la vacante, su etapa en palabras sencillas y el contacto de su reclutadora');
   await pestanaApp(phone, 'Mi postulación');
   await expect(phone.getByRole('heading', { name: VACANTE.nombre })).toBeVisible();
-  await expect(phone.locator('ol.tracker')).toContainText('Entrevista');
+  await expect(phone.getByText('Estás en la etapa de entrevista.')).toBeVisible();
   await expect(phone.getByText(MONICA.nombre)).toBeVisible();
 
   await paso(phone, 'No ve notas internas, otros candidatos ni el sueldo de otros');
