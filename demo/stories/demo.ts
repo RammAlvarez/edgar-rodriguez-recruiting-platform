@@ -232,6 +232,11 @@ export async function click(target: Locator): Promise<void> {
 /** Types into a field visibly (DEMO_TYPE_MS per key), replacing what was there. */
 export async function fill(target: Locator, value: string): Promise<void> {
   await senalar(target);
+  // Date and time inputs take the value whole (typing key by key does not work on them).
+  if (/^(date|datetime-local|time|month)$/.test((await target.getAttribute('type')) ?? '')) {
+    await target.fill(value);
+    return;
+  }
   await target.click();
   await target.fill('');
   if (TYPE_MS && value) await target.pressSequentially(value, { delay: TYPE_MS });
@@ -254,6 +259,29 @@ export async function opcion(select: Locator, option: string | RegExp): Promise<
 export async function marcar(target: Locator, valor = true): Promise<void> {
   await senalar(target);
   await target.setChecked(valor);
+}
+
+/** Types at the cursor (a rich-text editor), visibly. */
+export async function escribe(page: Page, texto: string): Promise<void> {
+  await page.keyboard.type(texto, { delay: TYPE_MS });
+}
+
+/**
+ * Drags a kanban card to a column (CDK drag-and-drop needs real mouse steps). Outlines the card, then the column, during
+ * DEMO_STEP_MS.
+ */
+export async function arrastrar(card: Locator, columna: Locator): Promise<void> {
+  await senalar(card);
+  const page = card.page();
+  const from = (await card.boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 10, from.y + 30, { steps: 5 });
+  await senalar(columna);
+  const to = (await columna.boundingBox())!;
+  await page.mouse.move(to.x + to.width / 2, to.y + Math.min(to.height / 2, 120), { steps: 20 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
 }
 
 export async function pestana(page: Page, nombre: string | RegExp): Promise<void> {
@@ -475,3 +503,4 @@ export async function correo(demo: Demo, para: string, asunto: string, since?: s
 export const ahora = (): string => new Date(Date.now() - 1000).toISOString();
 
 export { DEMO_PASSWORD, URLS };
+export type { Page, Locator };

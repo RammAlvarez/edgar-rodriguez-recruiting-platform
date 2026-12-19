@@ -22,7 +22,8 @@ export const JUAN = {
   nombres: 'Juan',
   paterno: 'Pérez',
   materno: 'García',
-  nombre: 'Juan Pérez García',
+  /** As the app shows a person: surnames first, in capitals. */
+  nombre: 'PÉREZ GARCÍA JUAN',
   correo: 'juan.perez@demo.test',
   celular: '8120000011',
   curp: 'PEGJ950312HNLRRN05',
@@ -34,7 +35,7 @@ export const ANA = {
   nombres: 'Ana',
   paterno: 'López',
   materno: 'Martínez',
-  nombre: 'Ana López Martínez',
+  nombre: 'LÓPEZ MARTÍNEZ ANA',
   correo: 'ana.lopez@demo.test',
   celular: '8120000012',
   curp: 'LOMA980705MNLPRN09',

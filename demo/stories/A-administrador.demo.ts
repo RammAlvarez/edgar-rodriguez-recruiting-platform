@@ -176,10 +176,10 @@ test('HU-A6 · Crear una vacante', async ({ page }) => {
 
   await paso(page, 'Prestaciones (incluida «Bono de asistencia»), horario y banco de pago');
   await opcion(p.getByRole('combobox', { name: 'Prestaciones' }), 'Bono de asistencia');
-  await page.keyboard.press('Escape');
+  await cerrarTodo(page);
   await fill(p.getByLabel('Horario'), VACANTE.horario);
   await opcion(p.getByRole('combobox', { name: 'Banco de pago' }), 'BBVA');
-  await page.keyboard.press('Escape');
+  await cerrarTodo(page);
 
   await paso(page, 'Sexo, edad y documentos requeridos');
   await opcion(p.getByRole('combobox', { name: 'Sexo' }), 'Indistinto');
