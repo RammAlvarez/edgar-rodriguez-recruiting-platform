@@ -103,27 +103,35 @@ export const test = base.extend<{ demo: Demo }, { demoWorker: Demo }>({
 
 let pasos = 0;
 
-/** The caption, in the browser's top layer (a popover) so dialogs and menus never cover it; it re-raises itself when they open. */
+/**
+ * The caption, in the browser's top layer (a popover) so dialogs and menus never cover it; it re-raises itself when they open.
+ * Its content sits in a closed shadow root, so the stories' text and role locators never match the caption itself.
+ */
 async function caption(page: Page, args: { titulo: string; texto: string; numero: number | null; pausa: boolean; tipo: 'paso' | 'preparado' }): Promise<void> {
   await page.evaluate((a) => {
-    let el = document.getElementById('demo-caption') as (HTMLElement & { raise?: () => void }) | null;
-    if (!el) {
-      el = document.createElement('div') as HTMLElement & { raise?: () => void };
+    type Host = HTMLElement & { raise?: () => void };
+    const w = window as unknown as { __demoCaptionRoot?: ShadowRoot };
+    let el = document.getElementById('demo-caption') as Host | null;
+    if (!el || !w.__demoCaptionRoot) {
+      el?.remove();
+      el = document.createElement('div') as Host;
       el.id = 'demo-caption';
       el.setAttribute('popover', 'manual');
+      el.setAttribute('aria-hidden', 'true');
       el.style.cssText = [
-        'position:fixed', 'inset:auto 16px 16px auto', 'margin:0', 'max-width:min(520px, calc(100vw - 32px))', 'padding:14px 18px',
-        'border:0', 'border-radius:12px', 'background:rgba(17,24,39,.94)', 'color:#fff', 'font:15px/1.45 system-ui,-apple-system,sans-serif',
-        'box-shadow:0 10px 30px rgba(0,0,0,.35)', 'pointer-events:none', 'z-index:2147483647',
+        'position:fixed', 'inset:auto 16px 16px auto', 'margin:0', 'padding:0', 'border:0', 'background:transparent',
+        'max-width:min(520px, calc(100vw - 32px))', 'overflow:visible', 'pointer-events:none',
       ].join(';');
+      w.__demoCaptionRoot = el.attachShadow({ mode: 'closed' });
       document.body.append(el);
+      const host = el;
       const raise = () => {
-        if (el!.matches(':popover-open')) {
-          el!.hidePopover();
-          el!.showPopover();
+        if (host.matches(':popover-open')) {
+          host.hidePopover();
+          host.showPopover();
         }
       };
-      el.raise = raise;
+      host.raise = raise;
       let queued = false;
       const later = () => {
         if (queued) return;
@@ -133,38 +141,58 @@ async function caption(page: Page, args: { titulo: string; texto: string; numero
           raise();
         });
       };
-      document.addEventListener('toggle', (e) => e.target !== el && (e as ToggleEvent).newState === 'open' && later(), true);
+      document.addEventListener('toggle', (e) => e.target !== host && (e as ToggleEvent).newState === 'open' && later(), true);
       new MutationObserver((muts) => {
         for (const m of muts) {
-          if (m.type === 'attributes' && m.target !== el) return later();
+          if (m.type === 'attributes' && m.target !== host) return later();
           for (const n of m.addedNodes) {
-            if (n !== el && n instanceof Element && (n.matches('[popover],dialog,.cdk-overlay-pane,.cdk-overlay-container') || n.querySelector('[popover],dialog,.cdk-overlay-pane'))) return later();
+            if (n !== host && n instanceof Element && (n.matches('[popover],dialog,.cdk-overlay-pane,.cdk-overlay-container') || n.querySelector('[popover],dialog,.cdk-overlay-pane'))) return later();
           }
         }
       }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'popover'] });
     }
-    const badge = a.tipo === 'preparado' ? '<span style="background:#f59e0b;color:#111;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:600">Preparado para la demo</span> ' : '';
-    const numero = a.numero ? `<b style="color:#93c5fd">Paso ${a.numero}</b> · ` : '';
+    const root = w.__demoCaptionRoot!;
     const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
-    el.innerHTML =
-      `<div style="font-size:12px;letter-spacing:.02em;color:#cbd5e1;margin-bottom:4px">${esc(a.titulo)}</div>` +
-      `<div>${badge}${numero}${esc(a.texto)}</div>` +
-      (a.pausa
-        ? '<div style="text-align:right;margin-top:10px"><button id="demo-continuar" type="button" style="pointer-events:auto;cursor:pointer;border:0;border-radius:8px;padding:7px 14px;background:#3b82f6;color:#fff;font:600 14px system-ui,sans-serif">Continuar ▶</button></div>'
-        : '');
-    el.dataset.state = a.pausa ? 'waiting' : 'shown';
-    el.querySelector('#demo-continuar')?.addEventListener('click', () => {
-      el!.dataset.state = 'continued';
-      el!.querySelector('#demo-continuar')?.parentElement?.remove();
+    const badge = a.tipo === 'preparado' ? '<span class="badge">Preparado para la demo</span> ' : '';
+    const numero = a.numero ? `<b class="num">Paso ${a.numero}</b> · ` : '';
+    root.innerHTML = `<style>
+        .box { padding:14px 18px; border-radius:12px; background:rgba(17,24,39,.94); color:#fff; font:15px/1.45 system-ui,-apple-system,sans-serif; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+        .title { font-size:12px; letter-spacing:.02em; color:#cbd5e1; margin-bottom:4px; }
+        .num { color:#93c5fd; }
+        .badge { background:#f59e0b; color:#111; border-radius:6px; padding:1px 6px; font-size:12px; font-weight:600; }
+        .actions { text-align:right; margin-top:10px; }
+        button { pointer-events:auto; cursor:pointer; border:0; border-radius:8px; padding:7px 14px; background:#3b82f6; color:#fff; font:600 14px system-ui,sans-serif; }
+      </style>
+      <div class="box"><div class="title">${esc(a.titulo)}</div><div>${badge}${numero}${esc(a.texto)}</div>${
+        a.pausa ? '<div class="actions"><button id="demo-continuar" type="button">Continuar ▶</button></div>' : ''
+      }</div>`;
+    const host = el;
+    host.dataset.state = a.pausa ? 'waiting' : 'shown';
+    root.getElementById('demo-continuar')?.addEventListener('click', () => {
+      host.dataset.state = 'continued';
+      root.querySelector('.actions')?.remove();
     });
-    if (el.matches(':popover-open')) el.raise!();
-    else el.showPopover();
+    if (host.matches(':popover-open')) host.raise!();
+    else host.showPopover();
   }, args);
 }
 
 async function esperarContinuar(page: Page): Promise<void> {
   if (!PAUSE) return;
-  if (AUTOCONTINUE) await page.locator('#demo-continuar').click({ timeout: 10_000 });
+  if (AUTOCONTINUE) {
+    // A real click at the button's place: it fails (the state stays «waiting») if anything covers the button.
+    await page.waitForTimeout(150);
+    const box = await page.evaluate(() => {
+      const r = (window as unknown as { __demoCaptionRoot?: ShadowRoot }).__demoCaptionRoot?.getElementById('demo-continuar')?.getBoundingClientRect();
+      return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+    });
+    if (!box) throw new Error('«Continuar» is not on the page.');
+    await page.mouse.click(box.x, box.y);
+    await page.waitForFunction(() => document.getElementById('demo-caption')?.dataset.state !== 'waiting', null, { timeout: 5_000 }).catch(() => {
+      throw new Error('«Continuar» could not be clicked: something covers the caption.');
+    });
+    return;
+  }
   await page.waitForFunction(() => document.getElementById('demo-caption')?.dataset.state !== 'waiting', null, { timeout: 0, polling: 200 });
 }
 
@@ -454,7 +482,9 @@ export async function presentador(page: Page, url = `${URLS.admin}/inicio`): Pro
   const entrar = page.getByRole('button', { name: 'Entrar' });
   const verificar = page.getByRole('button', { name: 'Continuar' }).and(page.locator('form button'));
   await expect(shell.or(entrar).or(verificar).first()).toBeVisible({ timeout: 20_000 });
-  if (await entrar.isVisible()) {
+  // A page can look signed in with a session the auth emulator no longer knows (a snapshot restored after it was issued):
+  // it would sign out at the next reload. Check the saved refresh token, and sign in again if it is gone.
+  if (await entrar.isVisible() || !(await sesionVigente(page))) {
     await sesion(page, PRESENTADOR.email, url);
     await expect(shell.or(verificar).first()).toBeVisible({ timeout: 20_000 });
   }
@@ -463,7 +493,35 @@ export async function presentador(page: Page, url = `${URLS.admin}/inicio`): Pro
     await verificar.click();
     await expect(shell).toBeVisible();
   }
+  // A run stopped in the middle of HU-A9 leaves the tab in «Ver como reclutador» (kept in sessionStorage).
+  const cubriendo = page.locator('.cover-banner').getByRole('button', { name: 'Salir' });
+  if (await cubriendo.isVisible()) await cubriendo.click();
   if (!page.url().startsWith(url) && url !== `${URLS.admin}/inicio`) await page.goto(url);
+}
+
+/** Whether the session the window keeps (Firebase's IndexedDB record) still works against the auth emulator. */
+async function sesionVigente(page: Page): Promise<boolean> {
+  const refreshToken = await page.evaluate(
+    (key) =>
+      new Promise<string | null>((resolve) => {
+        const open = indexedDB.open('firebaseLocalStorageDb', 1);
+        open.onerror = () => resolve(null);
+        open.onupgradeneeded = () => open.result.createObjectStore('firebaseLocalStorage', { keyPath: 'fbase_key' });
+        open.onsuccess = () => {
+          const get = open.result.transaction('firebaseLocalStorage', 'readonly').objectStore('firebaseLocalStorage').get(key);
+          get.onsuccess = () => resolve((get.result?.value?.stsTokenManager?.refreshToken as string | undefined) ?? null);
+          get.onerror = () => resolve(null);
+        };
+      }),
+    AUTH_KEY,
+  );
+  if (!refreshToken) return false;
+  const r = await fetch(`${URLS.auth}/securetoken.googleapis.com/v1/token?key=${API_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refreshToken }),
+  });
+  return r.ok;
 }
 
 /** A link of the admin app's side menu (Inicio, Vacantes, Clientes…). */
