@@ -66,3 +66,8 @@ node_modules/
 
 # Guide screenshots and demo videos (local only)
 docs/guia/
+
+# Guided demo (demo/README.md): logs, snapshots, browser profile
+/demo/.state
+/demo/test-results
+/demo/playwright-report
