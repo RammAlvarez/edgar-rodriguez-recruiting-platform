@@ -10,7 +10,7 @@ import { log } from '../lib/stack.mjs';
 
 export const OWNER = { email: 'edgar@demo.test', name: 'Edgar Rodríguez' };
 export const PRESENTER = { email: 'demo@demo.test', name: 'Administrador Demo' };
-const RECRUITER = { email: 'laura.trevino@demo.test', name: 'Laura Treviño' };
+const RECRUITER = { email: 'laura.trevino@demo.test', name: 'Laura Treviño', phone: '8115550177' };
 
 const daysAgo = (n) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 
@@ -32,7 +32,9 @@ export async function seed() {
   const invite = async (person, role, grants) => {
     if (users.some((u) => u.email === person.email)) return;
     await signUp(person.email, person.name);
-    await owner('POST', '/v1/users', { email: person.email, displayName: person.name, role, clientId: null, grants, clientContactId: null });
+    await owner('POST', '/v1/users', {
+      email: person.email, displayName: person.name, role, clientId: null, grants, clientContactId: null, phone: person.phone ?? null,
+    });
   };
   await invite(PRESENTER, 'administrator', [
     { module: 'recruiting', clientId: null },

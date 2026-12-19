@@ -2,11 +2,15 @@
 import { HEB, MONICA, VACANTE } from './datos';
 import {
   PRESENTADOR, URLS, DEMO_PASSWORD, ahora, aviso, cerrarLista, cerrarTodo, click, codigoMfa, correo, expect, fill, guardarClaveMfa, marcar,
-  menu, opcion, panel, paso, pestana, presentador, preparado, sinSesion, test,
+  menu, nota, opcion, panel, paso, pestana, presentador, preparado, sinSesion, test,
 } from './demo';
 
 test('HU-A1 · Entrar por primera vez y proteger la cuenta', async ({ page }) => {
   await preparado(page, 'La sesión del Administrador está cerrada', () => sinSesion(page, `${URLS.admin}/entrar`));
+
+  await paso(page, 'La entrada dice «Workforce Solutions», el nombre de la empresa: nada de nómina');
+  await expect(page.getByText('Workforce Solutions', { exact: true })).toBeVisible();
+  await expect(page).toHaveTitle(/Workforce Solutions|Entrar/);
 
   await paso(page, 'Una contraseña equivocada muestra un mensaje de error en español');
   await fill(page.getByLabel('Correo'), PRESENTADOR.email);
@@ -47,6 +51,24 @@ test('HU-A1 · Entrar por primera vez y proteger la cuenta', async ({ page }) =>
   await fill(page.getByLabel('Código'), await codigoMfa(PRESENTADOR.email));
   await click(page.getByRole('button', { name: 'Continuar' }));
   await expect(sidenav).toBeVisible();
+});
+
+test('HU-A11 · Revisar el Inicio', async ({ page }) => {
+  await presentador(page);
+
+  await paso(page, 'Inicio: vacantes abiertas, candidatos en proceso y contratados del mes, de un vistazo');
+  await menu(page, 'Inicio');
+  const kpis = page.locator('.kpis');
+  await expect(kpis.getByText('Vacantes abiertas')).toBeVisible();
+  await expect(kpis.getByText(/de \d+ capturados/)).toBeVisible();
+  await expect(kpis.getByText('Contratados del mes')).toBeVisible();
+  await expect(kpis.getByText(/Empleados activos|Prenómina/)).toHaveCount(0);
+
+  await paso(page, 'Cada tarjeta y cada fila es un enlace: «Vacantes por cubrir» abre la vacante');
+  const fila = page.locator('a.row').filter({ hasText: 'por cubrir' }).first();
+  const nombre = (await fila.locator('.grow').textContent())!.trim();
+  await click(fila);
+  await expect(page.getByRole('heading', { name: nombre })).toBeVisible();
 });
 
 test('HU-A2 · Ajustar catálogos', async ({ page }) => {
@@ -145,18 +167,23 @@ test('HU-A4 · Invitar al contacto del cliente al portal', async ({ page, demo }
 test('HU-A5 · Invitar a un reclutador', async ({ page }) => {
   await presentador(page);
 
-  await paso(page, 'Administración → Usuarios → Invitar usuario, rol Reclutador');
-  await menu(page, 'Usuarios');
-  await click(page.getByRole('button', { name: 'Invitar usuario' }));
+  await paso(page, 'Reclutamiento → Reclutadores → Invitar reclutador: el rol ya es Reclutador; capturo su celular');
+  await menu(page, 'Reclutadores');
+  await click(page.getByRole('button', { name: 'Invitar reclutador' }));
+  await expect(panel(page).getByRole('heading', { name: 'Invitar reclutador' })).toBeVisible();
   await fill(panel(page).getByLabel('Nombre'), MONICA.nombre);
   await fill(panel(page).getByLabel('Correo'), MONICA.correo);
-  await opcion(panel(page).getByRole('combobox', { name: 'Rol' }), 'Reclutador');
+  await fill(panel(page).getByLabel('Celular'), MONICA.celular);
+  await nota(page, 'El celular lo verán el cliente (Responsable) y el candidato (Te acompaña)');
   await click(panel(page).getByRole('button', { name: 'Enviar invitación' }));
   await aviso(page, `Invitación enviada a ${MONICA.correo}`);
-
-  await paso(page, 'Mónica aparece en Reclutamiento → Reclutadores (definirá su contraseña en HU-R1)');
-  await menu(page, 'Reclutadores');
   await expect(page.getByRole('button').filter({ hasText: MONICA.nombre })).toBeVisible();
+
+  await paso(page, 'Administración → Usuarios: la verificación en dos pasos de cada quien se lee en español');
+  await menu(page, 'Usuarios');
+  const fila = page.locator('tr').filter({ hasText: MONICA.correo });
+  await expect(fila).toContainText('No activada');
+  await expect(page.locator('tr').filter({ hasText: 'demo@demo.test' })).toContainText('Activa');
 });
 
 test('HU-A6 · Crear una vacante', async ({ page }) => {

@@ -119,8 +119,11 @@ export function migrate() {
 /** mc inside the demo MinIO container, with an alias for it. */
 export function mc(...args) {
   // As root: the snapshot copies under /tmp/snap come in through `docker cp`, owned by root.
-  execFileSync('docker', ['exec', '-u', '0', s3Container, 'mc', 'alias', 'set', 'demo', 'http://localhost:9000', 'minioadmin', 'minioadmin'], { stdio: 'ignore' });
-  return execFileSync('docker', ['exec', '-u', '0', s3Container, 'mc', ...args], { encoding: 'utf8' });
+  // Root's mc config goes to /tmp: in the image's default (/.mc) a root-owned file stops MinIO's own entrypoint, which runs
+  // mc as a regular user, from starting the container again.
+  const run = (...a) => ['exec', '-u', '0', s3Container, 'mc', '--config-dir', '/tmp/mc-root', ...a];
+  execFileSync('docker', run('alias', 'set', 'demo', 'http://localhost:9000', 'minioadmin', 'minioadmin'), { stdio: 'ignore' });
+  return execFileSync('docker', run(...args), { encoding: 'utf8' });
 }
 
 // ---------- auth emulator ----------

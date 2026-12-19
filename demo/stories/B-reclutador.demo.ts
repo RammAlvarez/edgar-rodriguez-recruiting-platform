@@ -2,11 +2,11 @@
  * Sección B · Reclutador — el día a día (HU-R1 → R2 → A8/R3 → R4 → R5). Mónica works in her own window («reclutadora»);
  * the presenter's window is the Administrador. Snapshot «B» = after section A.
  */
-import { as, firstLink, mails } from '../lib/api.mjs';
+import { as, firstLink, mails, setupLinkWorks } from '../lib/api.mjs';
 import { monica } from './roles';
 import { ANA, JUAN, LAURA, MONICA, OTRA_VACANTE, VACANTE } from './datos';
 import {
-  DEMO_PASSWORD, URLS, ahora, arrastrar, cerrarTodo, aviso, click, correo, escribe, expect, fill, menu, nota, opcion, panel, paso, pestana,
+  DEMO_PASSWORD, ahora, arrastrar, cerrarTodo, aviso, click, correo, escribe, expect, fill, menu, navega, nota, opcion, panel, paso, pestana,
   presentador, preparado, test, type Page,
 } from './demo';
 
@@ -28,7 +28,7 @@ test('HU-R1 · Activar mi cuenta', async ({ page, demo }) => {
   // snapshot, the link of HU-A5 is gone and the invitation is sent again.
   const since = ahora();
   const ultimo = mails().filter((m) => m.to === MONICA.correo).at(-1);
-  const vigente = ultimo && (await (await fetch(firstLink(ultimo.text)!)).text()).includes('missing newPassword');
+  const vigente = !!ultimo && (await setupLinkWorks(firstLink(ultimo.text)));
   if (!vigente) {
     await preparado(page, 'Se reenvía la invitación de Mónica (el enlace del ensayo anterior ya no sirve)', async () => {
       const owner = await as('edgar@demo.test');
@@ -37,20 +37,16 @@ test('HU-R1 · Activar mi cuenta', async ({ page, demo }) => {
     });
   }
 
-  await paso(page, 'A Mónica le llega el correo de invitación');
-  const mail = await correo(demo, MONICA.correo, 'Tu acceso a la Plataforma', vigente ? undefined : since);
+  await paso(page, 'A Mónica le llega el correo «Tu acceso a Workforce Solutions»');
+  const mail = await correo(demo, MONICA.correo, 'Tu acceso a Workforce Solutions', vigente ? undefined : since);
   const link = firstLink(mail.texto)!;
 
-  await preparado(r, 'Mónica define su contraseña con el enlace (en DEV abre la página de Firebase)', async () => {
-    const res = await fetch(`${link}&newPassword=${encodeURIComponent(DEMO_PASSWORD)}`);
-    if (!res.ok) throw new Error(`Password link: ${res.status} ${await res.text()}`);
-  });
-
-  await paso(r, 'Mónica entra a la App Administración con su correo y su contraseña');
-  await r.goto(`${URLS.admin}/entrar`);
-  await fill(r.getByLabel('Correo'), MONICA.correo);
-  await fill(r.getByLabel('Contraseña'), DEMO_PASSWORD);
-  await click(r.getByRole('button', { name: 'Entrar' }));
+  await paso(r, 'El enlace abre «Define tu contraseña», en español y con su correo: la escribe dos veces y entra');
+  await navega(r, link);
+  await expect(r.getByText(MONICA.correo)).toBeVisible();
+  await fill(r.getByLabel('Contraseña nueva'), DEMO_PASSWORD);
+  await fill(r.getByLabel('Confirma la contraseña'), DEMO_PASSWORD);
+  await click(r.getByRole('button', { name: 'Guardar y entrar' }));
   const menuLateral = r.locator('mat-sidenav');
   await expect(menuLateral).toBeVisible();
 
@@ -105,11 +101,11 @@ test('HU-A8 · Capturar el primer candidato (Administrador)', async ({ page, dem
   await opcion(p.getByRole('combobox', { name: 'Fuente' }), 'Referido');
   await fill(p.getByLabel('Sueldo ofrecido'), VACANTE.sueldo);
   await click(p.getByRole('button', { name: 'Guardar' }));
-  await aviso(page, `${JUAN.nombre} agregado`);
+  await aviso(page, `${JUAN.prosa} agregado`);
 
   await paso(page, 'La tarjeta aparece en Nuevo y la vacante pasa a En proceso');
-  await expect(tarjeta(page, JUAN.nombre)).toBeVisible();
-  await expect(columna(page, 'new')).toContainText(JUAN.nombre);
+  await expect(tarjeta(page, JUAN.prosa)).toBeVisible();
+  await expect(columna(page, 'new')).toContainText(JUAN.prosa);
   await expect(page.getByText('En proceso').first()).toBeVisible();
 
   await paso(page, 'A Juan le llega el correo «Tu postulación: …» con su enlace');
@@ -152,8 +148,8 @@ test('HU-R3 · Capturar un candidato nuevo (Reclutador)', async ({ demo }) => {
   await paso(r, 'El cliente, el puesto y el reclutador vienen de la vacante: no los edita');
   await expect(p.getByRole('combobox', { name: 'Vacante' })).toContainText(VACANTE.puesto);
   await click(p.getByRole('button', { name: 'Guardar' }));
-  await aviso(r, `${ANA.nombre} agregado`);
-  await expect(tarjeta(r, ANA.nombre)).toBeVisible();
+  await aviso(r, `${ANA.prosa} agregado`);
+  await expect(tarjeta(r, ANA.prosa)).toBeVisible();
 
   await paso(r, 'Ana recibe el correo con su enlace');
   await correo(demo, ANA.correo, 'Tu postulación', since);
@@ -165,22 +161,22 @@ test('HU-R4 · Mover candidatos en el Kanban', async ({ demo }) => {
   await pestana(r, 'Pipeline');
 
   await paso(r, 'Arrastra a Juan de Nuevo a Contactado');
-  await arrastrar(tarjeta(r, JUAN.nombre), columna(r, 'contacted'));
-  await expect(columna(r, 'contacted')).toContainText(JUAN.nombre);
+  await arrastrar(tarjeta(r, JUAN.prosa), columna(r, 'contacted'));
+  await expect(columna(r, 'contacted')).toContainText(JUAN.prosa);
 
   await paso(r, 'Y de Contactado a Entrevista');
-  await arrastrar(tarjeta(r, JUAN.nombre), columna(r, 'interview'));
-  await expect(columna(r, 'interview')).toContainText(JUAN.nombre);
+  await arrastrar(tarjeta(r, JUAN.prosa), columna(r, 'interview'));
+  await expect(columna(r, 'interview')).toContainText(JUAN.prosa);
 
   await paso(r, 'Mover a No apto o Descartado pide un motivo (aquí lo cancela: Ana sigue en proceso)');
-  await arrastrar(tarjeta(r, ANA.nombre), columna(r, 'not_suitable'));
-  const dialogo = r.getByRole('dialog').filter({ hasText: `No apto: ${ANA.nombre}` });
+  await arrastrar(tarjeta(r, ANA.prosa), columna(r, 'not_suitable'));
+  const dialogo = r.getByRole('dialog').filter({ hasText: `No apto: ${ANA.prosa}` });
   await expect(dialogo.getByLabel('Motivo')).toBeVisible();
   await click(dialogo.getByRole('button', { name: 'Cancelar' }));
-  await expect(columna(r, 'new')).toContainText(ANA.nombre);
+  await expect(columna(r, 'new')).toContainText(ANA.prosa);
 
   await paso(r, 'La pestaña Historial de Juan muestra cada cambio de etapa con fecha y autor');
-  await click(tarjeta(r, JUAN.nombre).getByRole('button', { name: 'Ver perfil' }));
+  await click(tarjeta(r, JUAN.prosa).getByRole('button', { name: 'Ver perfil' }));
   await pestana(r, 'Historial');
   await expect(r.getByRole('tabpanel').getByText(/Entrevista/).first()).toBeVisible();
   await expect(r.getByRole('tabpanel').getByText(MONICA.nombre).first()).toBeVisible();
@@ -188,7 +184,7 @@ test('HU-R4 · Mover candidatos en el Kanban', async ({ demo }) => {
 
 test('HU-R5 · Programar una entrevista y escribir notas', async ({ demo }) => {
   const r = await monica(demo);
-  if ((await r.getByRole('heading', { name: new RegExp(JUAN.nombre) }).count()) === 0) {
+  if ((await r.getByRole('heading', { name: new RegExp(JUAN.prosa) }).count()) === 0) {
     await menu(r, 'Mis candidatos');
     await click(r.locator('tr').filter({ hasText: JUAN.nombre }).first());
   }
@@ -210,11 +206,13 @@ test('HU-R5 · Programar una entrevista y escribir notas', async ({ demo }) => {
   await fill(p.getByLabel('Lugar'), 'HEB Monterrey Centro, recepción');
   await click(p.getByRole('button', { name: 'Guardar' }));
   await aviso(r, 'Entrevista programada');
+  await correo(demo, JUAN.correo, 'Tu entrevista');
+  await nota(r, 'A Juan le llegó el correo con la fecha, la hora y el lugar ✓');
 
   await paso(r, 'En Notas escribe una nota con título, lista y negritas');
   const editor = r.locator('[aria-label="Nota"] .ProseMirror');
   await click(editor);
-  await click(r.getByRole('button', { name: 'Título 2' }));
+  await click(r.getByRole('button', { name: 'Subtítulo' }));
   await escribe(r, 'Llamada de primer contacto');
   await r.keyboard.press('Enter');
   await click(r.getByRole('button', { name: 'Lista con viñetas' }));

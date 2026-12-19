@@ -49,7 +49,7 @@ with an invented razón social and RFC. Every account the demo creates with a pa
 |---|---|---|
 | Presenter, «Administrador Demo» | `demo@demo.test` | Reclutamiento, Reportes de reclutamiento and Usuarios; turns on the verificación en dos pasos in HU-A1 |
 | Owner | `edgar@demo.test` | used only by setup steps (through the API) |
-| Mónica Soto, recruiter | `monica.soto@demo.test` | invited in HU-A5, defines her password in HU-R1 |
+| Mónica Soto, recruiter | `monica.soto@demo.test` | invited in HU-A5 with her celular, defines her password on «Define tu contraseña» in HU-R1 |
 | Gabriela Villarreal, HEB | `gabriela.villarreal@demo.test` | portal user from HU-A4 |
 | Juan Pérez, Ana López | `juan.perez@demo.test`, `ana.lopez@demo.test` | candidates |
 | Laura Treviño, recruiter | `laura.trevino@demo.test` | background data of the seed |
@@ -62,11 +62,11 @@ emulator's bare page; the demo sets the password out of sight and says so («Pre
 
 | Section | File | Stories |
 |---|---|---|
-| A | `stories/A-administrador.demo.ts` | HU-A1 → A7 |
+| A | `stories/A-administrador.demo.ts` | HU-A1, A11 (Inicio), A2 → A7 |
 | B | `stories/B-reclutador.demo.ts` | HU-R1, R2, A8, R3, R4, R5 |
 | C | `stories/C-candidato.demo.ts` | HU-C1 → C4 (phone window) |
 | D | `stories/D-documentos-y-cliente.demo.ts` | HU-R6, K1, K2, K3 (before Apto), R8 (Apto), K3 (from Apto), K4, R7 |
-| E | `stories/E-cierre.demo.ts` | HU-R8 (contratar), K5, A10, A9 |
+| E | `stories/E-cierre.demo.ts` | HU-R8 (contratar), K5, A10, R9 (reusing a person), A12 (undoing a hire), A9 |
 
 A snapshot named after a section is the state **before** it: `npm run demo:restore -- C` leaves everything ready to present
 section C. Snapshots hold the database (a template copy in the demo Postgres), the auth emulator's accounts, the documents

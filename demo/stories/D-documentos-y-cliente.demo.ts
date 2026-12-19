@@ -12,10 +12,10 @@ const COMPROBANTE_DE_NUEVO = new URL('../fixtures/comprobante-demo.jpg', import.
 
 /** Juan's profile in Mónica's window. */
 async function perfilDeJuan(r: Page): Promise<void> {
-  if ((await r.getByRole('heading', { name: new RegExp(JUAN.nombre) }).count()) > 0) return;
+  if ((await r.getByRole('heading', { name: new RegExp(JUAN.prosa) }).count()) > 0) return;
   await menu(r, 'Mis candidatos');
   await click(r.locator('tr').filter({ hasText: JUAN.nombre }).first());
-  await expect(r.getByRole('heading', { name: new RegExp(JUAN.nombre) })).toBeVisible();
+  await expect(r.getByRole('heading', { name: new RegExp(JUAN.prosa) })).toBeVisible();
 }
 
 /** Presses the app's «Actualizar» (another window changed the data). */
@@ -48,10 +48,13 @@ test('HU-R6 · Revisar y validar documentos', async ({ demo }) => {
   await fill(r.getByRole('dialog').getByLabel('Motivo'), 'La foto salió borrosa; súbelo otra vez, por favor.');
   await click(r.getByRole('dialog').getByRole('button', { name: 'Rechazar' }));
   await aviso(r, 'Documento rechazado');
+  await correo(demo, JUAN.correo, 'Revisa tu documento: Comprobante de domicilio');
+  await nota(r, 'A Juan le llegó un correo con el motivo y el enlace a Mi postulación ✓');
 
-  await paso(r, 'El perfil muestra los datos que capturó Juan: CURP, RFC, domicilio, fecha de nacimiento');
+  await paso(r, 'El perfil muestra los datos que capturó Juan: CURP, RFC, NSS, domicilio, fecha de nacimiento');
   await expect(r.getByText(JUAN.curp)).toBeVisible();
   await expect(r.getByText(JUAN.rfc)).toBeVisible();
+  await expect(r.getByText(JUAN.nss)).toBeVisible();
   await expect(r.getByText(/Calle Ficticia/)).toBeVisible();
 
   const phone = await celularDeJuan(demo);
@@ -106,9 +109,9 @@ test('HU-K2 · Ver mis vacantes (Cliente)', async ({ page, demo }) => {
   await expect(tarjeta).toBeVisible();
   await expect(k.locator('a.card').filter({ hasText: 'Cajero' })).toHaveCount(0);
 
-  await paso(k, 'Cada tarjeta: estatus, solicitadas contra contratadas, días abierta, reclutadora líder y candidatos por etapa');
+  await paso(k, 'Cada tarjeta: estatus, solicitadas contra contratadas, días abierta, la responsable con su celular y candidatos por etapa');
   await expect(tarjeta).toContainText('0 de 2 contratados');
-  await expect(tarjeta).toContainText(`Reclutador líder: ${MONICA.nombre}`);
+  await expect(tarjeta).toContainText(`Responsable: ${MONICA.nombre} · ${MONICA.celular}`);
   await expect(tarjeta.getByLabel('Candidatos por etapa')).toBeVisible();
 
   await paso(k, 'No ve el sexo ni la edad que pidió en la vacante');
@@ -123,6 +126,7 @@ test('HU-K3 · Ver candidatos con privacidad: antes de Apto', async ({ demo }) =
   const juan = k.locator('.candidate').filter({ hasText: 'En entrevista' }).first();
   await expect(juan.locator('.name.masked')).toBeVisible();
   await expect(k.getByText(JUAN.nombre)).toHaveCount(0);
+  await expect(k.getByText(JUAN.prosa)).toHaveCount(0);
   await expect(juan).toContainText('capturado el');
 });
 
@@ -145,7 +149,7 @@ test('HU-K3 · Ver candidatos con privacidad: desde Apto', async ({ demo }) => {
   const k = await portalHeb(demo);
   await paso(k, 'Desde Apto el cliente ve el nombre completo, el sueldo ofrecido, la entrevista y el % de documentos');
   await actualizar(k);
-  const juan = k.locator('.candidate').filter({ hasText: JUAN.nombre });
+  const juan = k.locator('.candidate').filter({ hasText: JUAN.prosa });
   await expect(juan).toBeVisible();
   await expect(juan).toContainText('Sueldo ofrecido');
   await expect(juan).toContainText('Entrevista');
@@ -166,18 +170,23 @@ test('HU-K4 · Comentar con el reclutador (Cliente)', async ({ demo }) => {
 
 test('HU-R7 · Responder al cliente', async ({ demo }) => {
   const r = await monica(demo);
-  await paso(r, 'En la vacante (no en el perfil del candidato), pestaña Comentarios del cliente: Mónica ve el comentario');
-  await menu(r, 'Mis vacantes');
-  await click(r.locator('tr').filter({ hasText: VACANTE.puesto }).first());
+  await paso(r, 'La campana le avisa a Mónica «El cliente comentó…»; el aviso abre la vacante');
+  await actualizar(r);
+  await click(r.getByRole('button', { name: 'Avisos' }));
+  const avisoComentario = r.getByRole('menuitem').filter({ hasText: /El cliente comentó/ }).first();
+  await expect(avisoComentario).toBeVisible();
+  await click(avisoComentario);
+  await expect(r.getByRole('heading', { name: VACANTE.nombre })).toBeVisible();
+
+  await paso(r, 'Pestaña Comentarios del cliente (en la vacante, no en el perfil del candidato): ahí está el comentario');
   await pestana(r, 'Comentarios del cliente');
   await actualizar(r);
   await expect(r.getByRole('tabpanel').getByText(/inducción/)).toBeVisible();
 
-  await paso(r, 'Le responde, visible para el cliente → Publicar');
-  await fill(r.getByLabel('Escribe un comentario'), 'Sí, Juan confirmó. Llegará el lunes a las 7:00 con su INE.');
-  const visible = r.getByRole('checkbox', { name: 'Visible para el cliente' });
-  if (!(await visible.isChecked())) await click(visible);
-  await click(r.getByRole('button', { name: 'Publicar' }));
+  await paso(r, 'Le responde: «Respuesta visible para el cliente» (la otra opción es una nota interna) → Enviar al cliente');
+  await click(r.getByText('Respuesta visible para el cliente', { exact: true }));
+  await fill(r.getByLabel('Respuesta para el cliente'), 'Sí, Juan confirmó. Llegará el lunes a las 7:00 con su INE.');
+  await click(r.getByRole('button', { name: 'Enviar al cliente' }));
   await expect(r.getByRole('tabpanel').getByText(/Juan confirmó/)).toBeVisible();
 
   const k = await portalHeb(demo);

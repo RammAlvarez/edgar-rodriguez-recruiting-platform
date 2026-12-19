@@ -505,6 +505,9 @@ export async function presentador(page: Page, url = `${URLS.admin}/inicio`): Pro
     await sesion(page, PRESENTADOR.email, url);
     await expect(shell.or(verificar).first()).toBeVisible({ timeout: 20_000 });
   }
+  // The verified-code record lives in the database, so a restored snapshot can drop it: the API then sends the page to
+  // /verificacion only after its first answers. Let those requests settle before deciding.
+  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
   if (page.url().includes('/verificacion')) {
     await page.getByLabel('Código').fill(await codigoMfa(PRESENTADOR.email));
     await verificar.click();

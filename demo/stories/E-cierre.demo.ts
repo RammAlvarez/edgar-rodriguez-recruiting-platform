@@ -3,18 +3,20 @@
  * Snapshot «E» = after section D (Juan in Apto, Ana in Nuevo, the client's comment answered).
  */
 import { as, signUp } from '../lib/api.mjs';
-import { ANA, HEB, JUAN, MONICA, OTRA_VACANTE, VACANTE } from './datos';
-import { URLS, aviso, click, escribe, expect, menu, nota, paso, presentador, preparado, sesion, test, type Page } from './demo';
+import { ANA, CARLOS, HEB, JUAN, MONICA, OTRA_VACANTE, VACANTE } from './datos';
+import {
+  URLS, aviso, click, correo, escribe, expect, fill, menu, nota, opcion, panel, paso, pestana, presentador, preparado, sesion, test, type Page,
+} from './demo';
 import { celularDeJuan, monica, portalHeb } from './roles';
 
 const actualizar = (page: Page) => click(page.getByRole('button', { name: 'Actualizar' }).first());
 
 /** A candidate's profile in Mónica's window, from «Mis candidatos». */
-async function perfil(r: Page, nombre: string): Promise<void> {
-  if ((await r.getByRole('heading', { name: new RegExp(nombre) }).count()) > 0) return;
+async function perfil(r: Page, persona: { nombre: string; prosa: string }): Promise<void> {
+  if ((await r.getByRole('heading', { name: new RegExp(persona.prosa) }).count()) > 0) return;
   await menu(r, 'Mis candidatos');
-  await click(r.locator('tr').filter({ hasText: nombre }).first());
-  await expect(r.getByRole('heading', { name: new RegExp(nombre) })).toBeVisible();
+  await click(r.locator('tr').filter({ hasText: persona.nombre }).first());
+  await expect(r.getByRole('heading', { name: new RegExp(persona.prosa) })).toBeVisible();
 }
 
 /** «Mover a Contratado» from the profile's stage button, with the fecha de ingreso of today. */
@@ -29,9 +31,9 @@ test('HU-R8 · Contratar', async ({ demo }) => {
   const r = await monica(demo);
 
   await paso(r, 'Mónica mueve a Juan a Contratado: si faltan documentos obligatorios, el diálogo lo dice, pero deja contratar');
-  await perfil(r, JUAN.nombre);
-  await contratar(r, JUAN.nombre, 'Apto');
-  const dialogo = r.getByRole('dialog').filter({ hasText: `Contratar a ${JUAN.nombre}` });
+  await perfil(r, JUAN);
+  await contratar(r, JUAN.prosa, 'Apto');
+  const dialogo = r.getByRole('dialog').filter({ hasText: `Contratar a ${JUAN.prosa}` });
   await expect(dialogo).toContainText(/Faltan \d+ documentos? obligatorios? por entregar/);
 
   await paso(r, 'Con la fecha de ingreso → «1 de 2 cubiertas»');
@@ -47,6 +49,9 @@ test('HU-R8 · Contratar', async ({ demo }) => {
   await actualizar(phone);
   await expect(phone.getByText('¡Felicidades! La empresa te contrató.')).toBeVisible();
   await expect(phone.getByText('Fecha de ingreso')).toBeVisible();
+  await expect(phone.locator('.tracker li.done')).toHaveCount(5);
+  await correo(demo, JUAN.correo, '¡Felicidades! La empresa te contrató');
+  await nota(phone, 'Todos los pasos quedan completos, y le llegó el correo con su fecha de ingreso ✓');
 
   await preparado(r, 'Ana ya pasó por Contactado, Entrevista y Apto', async () => {
     const owner = await as('edgar@demo.test');
@@ -55,9 +60,9 @@ test('HU-R8 · Contratar', async ({ demo }) => {
   });
 
   await paso(r, 'Con la segunda contratada, la vacante queda Cubierta');
-  await perfil(r, ANA.nombre);
+  await perfil(r, ANA);
   await actualizar(r);
-  await contratar(r, ANA.nombre, 'Apto');
+  await contratar(r, ANA.prosa, 'Apto');
   await click(r.getByRole('dialog').getByRole('button', { name: 'Marcar como contratado' }));
   await aviso(r, '2 de 2 cubiertas');
 });
@@ -70,6 +75,13 @@ test('HU-K5 · Ver la vacante cubierta (Cliente)', async ({ demo }) => {
   const tarjeta = k.locator('a.card').filter({ hasText: VACANTE.nombre });
   await expect(tarjeta).toContainText('Cubierta');
   await expect(tarjeta).toContainText('2 de 2 contratados');
+
+  await paso(k, 'En la vacante, cada contratado muestra su fecha de ingreso, ya sin la entrevista ni el % de documentos');
+  await click(tarjeta);
+  const juan = k.locator('.candidate').filter({ hasText: JUAN.prosa });
+  await expect(juan).toContainText('Fecha de ingreso');
+  await expect(juan).not.toContainText('Documentos');
+  await expect(juan).not.toContainText('Entrevista:');
 });
 
 test('HU-A10 · Cerrar la vacante y medir resultados', async ({ page, demo }) => {
@@ -108,6 +120,57 @@ test('HU-A10 · Cerrar la vacante y medir resultados', async ({ page, demo }) =>
   await expect(lateral.getByRole('link', { name: 'Vacantes', exact: true })).toBeVisible();
   await expect(lateral.getByRole('link', { name: 'Reportes', exact: true })).toHaveCount(0);
   await carla.context().close();
+});
+
+test('HU-R9 · Reutilizar a una persona ya capturada', async ({ page }) => {
+  await presentador(page);
+
+  await paso(page, 'HEB abrió también «Cajero». Carlos Rangel ya está en el registro (postuló a Distribuidora Norte)');
+  await menu(page, 'Vacantes');
+  await click(page.locator('tr').filter({ hasText: 'Cajero' }).first());
+  await expect(page.getByRole('heading', { name: /HEB – Cajero/ })).toBeVisible();
+
+  await paso(page, 'Nuevo candidato → Buscar persona ya capturada: con 3 caracteres aparece, con su CURP o celular');
+  await pestana(page, 'Pipeline');
+  await click(page.getByRole('button', { name: 'Nuevo candidato' }));
+  const p = panel(page);
+  await click(p.getByText('Buscar persona ya capturada'));
+  await fill(p.getByRole('combobox', { name: 'Nombre, CURP o celular' }), 'Rangel');
+  await click(page.getByRole('option').filter({ hasText: CARLOS.nombre }).first());
+  await expect(p.getByText(`Seleccionada: ${CARLOS.nombre}`)).toBeVisible();
+
+  await paso(page, 'Fuente → Guardar: no se capturan sus datos otra vez y conserva sus documentos');
+  await opcion(p.getByRole('combobox', { name: 'Fuente' }), 'Bolsa de trabajo');
+  await click(p.getByRole('button', { name: 'Guardar' }));
+  await aviso(page, `${CARLOS.prosa} agregado`);
+  await expect(page.locator('.kanban-card').filter({ hasText: CARLOS.prosa })).toBeVisible();
+});
+
+test('HU-A12 · Corregir una contratación por error', async ({ page }) => {
+  await presentador(page);
+
+  await paso(page, 'Ana se contrató por error con otra fecha: como Administrador, la saco de Contratado con un motivo');
+  await menu(page, 'Candidatos');
+  await click(page.locator('tr').filter({ hasText: ANA.nombre }).first());
+  await expect(page.getByRole('heading', { name: new RegExp(ANA.prosa) })).toBeVisible();
+  await click(page.getByRole('button').filter({ hasText: 'Contratado' }).first());
+  await click(page.getByRole('menuitem', { name: 'Mover a Apto' }));
+  const dialogo = page.getByRole('dialog').filter({ hasText: `Deshacer contratación: ${ANA.prosa}` });
+  await expect(dialogo).toContainText('La vacante puede volver a quedar en proceso');
+  await fill(dialogo.getByLabel('Motivo'), 'Fecha de ingreso equivocada; se recaptura.');
+  await click(dialogo.getByRole('button', { name: 'Mover a Apto' }));
+  await aviso(page, `${ANA.prosa} → Apto`);
+  await nota(page, 'Un Reclutador no puede hacerlo: su menú no ofrece salir de Contratado');
+
+  await paso(page, 'El motivo queda en el Historial, y la vacante vuelve a En proceso');
+  await pestana(page, 'Historial');
+  await expect(page.getByRole('tabpanel').getByText('Fecha de ingreso equivocada')).toBeVisible();
+
+  await paso(page, 'La recontrato con la fecha correcta: la vacante vuelve a quedar Cubierta');
+  await click(page.getByRole('button').filter({ hasText: 'Apto' }).first());
+  await click(page.getByRole('menuitem', { name: 'Mover a Contratado' }));
+  await click(page.getByRole('dialog').getByRole('button', { name: 'Marcar como contratado' }));
+  await aviso(page, '2 de 2 cubiertas');
 });
 
 test('HU-A9 · Cubrir a un reclutador (Ver como reclutador)', async ({ page }) => {

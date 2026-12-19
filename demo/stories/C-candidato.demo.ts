@@ -37,7 +37,8 @@ test('HU-C1 · Entrar sin contraseña', async ({ page, demo }) => {
   await expect(phone.getByText('trabajarás para la empresa de la vacante')).toBeVisible();
   await marcar(phone.getByRole('checkbox', { name: /He leído el aviso de privacidad/ }));
   await click(phone.getByRole('button', { name: 'Continuar' }));
-  await expect(phone.getByRole('tab', { name: 'Mi perfil', exact: true })).toBeVisible();
+  await expect(phone.getByRole('heading', { name: 'Mi postulación' })).toBeVisible();
+  await nota(phone, 'La app abre en Mi postulación: lo primero que quiere ver un candidato');
 
   await paso(page, 'Un enlace ya usado no sirve otra vez: la app deja pedir uno nuevo con el correo');
   const viejo = await demo.ventana('correo');
@@ -97,18 +98,23 @@ test('HU-C3 · Subir mis documentos', async ({ demo }) => {
 test('HU-C4 · Seguir mi postulación', async ({ demo }) => {
   const phone = await celularDeJuan(demo);
 
-  await paso(phone, 'Mi postulación: la vacante, su etapa en palabras sencillas y el contacto de su reclutadora');
+  await paso(phone, 'Mi postulación: la vacante, su avance en palabras sencillas y su entrevista (fecha, hora y lugar)');
   await pestanaApp(phone, 'Mi postulación');
   await expect(phone.getByRole('heading', { name: VACANTE.nombre })).toBeVisible();
   await expect(phone.getByText('Estás en la etapa de entrevista.')).toBeVisible();
+  await expect(phone.getByText(/Entrevista:.*HEB Monterrey Centro/)).toBeVisible();
+
+  await paso(phone, 'Abajo, «Te acompaña»: el nombre, el celular y el correo de Mónica');
+  await expect(phone.getByText('Te acompaña')).toBeVisible();
   await expect(phone.getByText(MONICA.nombre)).toBeVisible();
+  await expect(phone.getByRole('link', { name: MONICA.celular })).toBeVisible();
 
   await paso(phone, 'No ve notas internas, otros candidatos ni el sueldo de otros');
   await expect(phone.getByRole('tabpanel').getByText('Llamada de primer contacto')).toHaveCount(0);
   await expect(phone.getByRole('tabpanel').getByText(/LÓPEZ|Ana López/i)).toHaveCount(0);
 
   await paso(phone, 'Se ve bien en un celular: las tres pestañas caben sin cortarse');
-  for (const nombre of ['Mi perfil', 'Mis documentos', 'Mi postulación']) {
+  for (const nombre of ['Mi postulación', 'Mis documentos', 'Mi perfil']) {
     const tab = phone.getByRole('tab', { name: nombre, exact: true });
     const box = (await tab.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);

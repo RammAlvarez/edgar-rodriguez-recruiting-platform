@@ -25,6 +25,13 @@ export async function signUp(email, displayName) {
 }
 
 /** Signs in with the demo password: { idToken, refreshToken, localId, expiresIn }. */
+/** Whether a password-setup link (the admin app's «Define tu contraseña», PLAN D113) still has a usable one-time code. */
+export async function setupLinkWorks(link) {
+  const code = link ? new URL(link).searchParams.get('codigo') : null;
+  if (!code) return false;
+  return (await post(identity('resetPassword'), { oobCode: code })).ok;
+}
+
 export async function signIn(email, password = DEMO_PASSWORD) {
   const r = await post(identity('signInWithPassword'), { email, password, returnSecureToken: true });
   if (!r.ok) throw new Error(`Emulator sign-in of ${email} failed: ${JSON.stringify(r.body)}`);
