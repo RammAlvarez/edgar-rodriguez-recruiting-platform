@@ -505,9 +505,10 @@ export async function presentador(page: Page, url = `${URLS.admin}/inicio`): Pro
     await sesion(page, PRESENTADOR.email, url);
     await expect(shell.or(verificar).first()).toBeVisible({ timeout: 20_000 });
   }
-  // The verified-code record lives in the database, so a restored snapshot can drop it: the API then sends the page to
-  // /verificacion only after its first answers. Let those requests settle before deciding.
-  await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+  // The verified-code record lives in the database, so a restored snapshot can drop it while the page, idle since before the
+  // restore, still looks signed in: it would land on /verificacion at its next request, in the middle of a story. Ask the
+  // API now with the page's own token, and enter the code before the story starts.
+  if (!page.url().includes('/verificacion') && (await faltaCodigo(page))) await page.goto(`${URLS.admin}/verificacion`);
   if (page.url().includes('/verificacion')) {
     await page.getByLabel('Código').fill(await codigoMfa(PRESENTADOR.email));
     await verificar.click();
@@ -517,6 +518,19 @@ export async function presentador(page: Page, url = `${URLS.admin}/inicio`): Pro
   const cubriendo = page.locator('.cover-banner').getByRole('button', { name: 'Salir' });
   if (await cubriendo.isVisible()) await cubriendo.click();
   if (!page.url().startsWith(url) && url !== `${URLS.admin}/inicio`) await page.goto(url);
+}
+
+/** Whether the API wants the verificación en dos pasos code for the page's current session (PLAN D89). */
+async function faltaCodigo(page: Page): Promise<boolean> {
+  const token = await page.evaluate(async (key) => {
+    const raw = localStorage.getItem(key);
+    return raw ? ((JSON.parse(raw) as { stsTokenManager?: { accessToken?: string } }).stsTokenManager?.accessToken ?? null) : null;
+  }, AUTH_KEY);
+  if (!token) return false;
+  const r = await fetch(`${URLS.api}/v1/me`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok) return false;
+  const me = (await r.json()) as { mfaEnabled?: boolean; mfaVerified?: boolean };
+  return !!me.mfaEnabled && !me.mfaVerified;
 }
 
 /** Whether the session the window keeps (Firebase's IndexedDB record) still works against the auth emulator. */

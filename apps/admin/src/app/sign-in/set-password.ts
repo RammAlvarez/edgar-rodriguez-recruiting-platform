@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
@@ -99,6 +100,7 @@ export class SetPassword implements OnInit {
   private readonly auth = inject(PASSWORD_AUTH);
   private readonly router = inject(Router);
   private readonly code = inject(ActivatedRoute).snapshot.queryParamMap.get('codigo') ?? '';
+  private readonly location = inject(Location);
   readonly min = MIN_PASSWORD;
 
   readonly form = inject(FormBuilder).nonNullable.group({
@@ -110,6 +112,8 @@ export class SetPassword implements OnInit {
   readonly error = signal<string | null>(null);
 
   async ngOnInit(): Promise<void> {
+    // The one-time code leaves the address bar and the history entry as soon as it is read.
+    this.location.replaceState('/entrar/contrasena');
     if (!this.code) {
       this.busy.set(false);
       this.error.set('Este enlace no es válido. Pide a quien te invitó que te reenvíe la invitación.');

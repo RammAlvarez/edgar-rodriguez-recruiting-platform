@@ -108,9 +108,20 @@ public static class PersonText
     /// A person as prose speaks of them (PLAN D111): given names first, in title case — «Juan Pérez García». Tables and
     /// exports keep the stored «PÉREZ GARCÍA JUAN» for sorting.
     /// </summary>
-    public static string Prose(string firstNames, string lastNamePaternal, string? lastNameMaternal) =>
-        Display(string.Join(' ', new[] { firstNames, lastNamePaternal, lastNameMaternal ?? "" }
-            .SelectMany(s => s.Split(' ', StringSplitOptions.RemoveEmptyEntries))));
+    public static string Prose(string firstNames, string lastNamePaternal, string? lastNameMaternal)
+    {
+        var words = Display(string.Join(' ', new[] { firstNames, lastNamePaternal, lastNameMaternal ?? "" }
+            .SelectMany(s => s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))).Split(' ');
+        // «María del Carmen de la Cruz»: the particles stay lowercase inside a name, never as its first word.
+        for (var i = 1; i < words.Length; i++)
+        {
+            if (Particles.Contains(words[i]))
+                words[i] = words[i].ToLowerInvariant();
+        }
+        return string.Join(' ', words);
+    }
+
+    private static readonly HashSet<string> Particles = new(["De", "Del", "La", "Las", "Los", "Y"], StringComparer.Ordinal);
 
     /// <summary>CURP / RFC: trimmed, uppercase, no inner spaces; empty → null.</summary>
     public static string? Id(string? value) => value.Clean()?.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();

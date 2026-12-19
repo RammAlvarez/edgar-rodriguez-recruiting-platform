@@ -16,8 +16,9 @@ const today = () => {
 /**
  * A stage move from the Kanban or the candidate detail (SPEC §4.3, PLAN D72): asks the motivo for No apto / Descartado
  * and the fecha de ingreso for Contratado, then shows "HEB – Auxiliar de limpieza: 2 de 3 cubiertas" for a hire.
- * Moving out of Contratado (D109) is for an Administrador only (the API answers 403 to a Reclutador, as it judges the
- * signed-in user even in «Ver como reclutador») and asks for the reason the API requires.
+ * Moving out of Contratado (D109) is for an Administrador only and asks for the reason the API requires. The API answers 403
+ * to a Reclutador and judges the signed-in user, so an Administrador in «Ver como reclutador» still may; this check does
+ * the same.
  */
 @Injectable({ providedIn: 'root' })
 export class StageMove {

@@ -20,31 +20,33 @@ public static partial class CandidateEmails
     private static readonly CultureInfo Mx = CultureInfo.GetCultureInfo("es-MX");
 
     /// <summary>A new interview of the application; <c>false</c> when there is no email or the provider failed.</summary>
+    /// Only an open application is told: an interview recorded for a candidate already out of the process sends nothing.
     public static Task<bool> InterviewAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs, Guid candidateId,
         DateTimeOffset scheduledAt, string? location, CancellationToken ct) =>
-        SendAsync(db, email, logs, candidateId, "interview",
+        SendAsync(db, email, logs, candidateId, "interview", openOnly: true,
             (to, first, opening) => Interview(to, first, opening, scheduledAt, location, links.Candidates), ct);
 
     /// <summary>The application was hired, starting on <paramref name="hiredAt"/>.</summary>
     public static Task<bool> HiredAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs, Guid candidateId,
         DateOnly hiredAt, CancellationToken ct) =>
-        SendAsync(db, email, logs, candidateId, "hired", (to, first, opening) => Hired(to, first, opening, hiredAt, links.Candidates), ct);
+        SendAsync(db, email, logs, candidateId, "hired", openOnly: false, (to, first, opening) => Hired(to, first, opening, hiredAt, links.Candidates), ct);
 
     /// <summary>
-    /// A document of the person was rejected. Only a person with an application is a candidate (D77): someone who is only in
-    /// the registry or in Personal gets nothing (D101).
+    /// A document of the person was rejected. Only a person with an open application is told (D77): someone only in the
+    /// registry or in Personal, or whose processes all ended, gets nothing, so a payroll document rejected by payroll staff
+    /// never reaches a former candidate (D101, D102).
     /// </summary>
     public static async Task<bool> DocumentRejectedAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs,
         Guid personId, string documentName, string reason, CancellationToken ct)
     {
-        if (!await db.Set<Candidate>().AnyAsync(c => c.PersonId == personId, ct))
-            return false;
-        var person = await db.Set<Person>().AsNoTracking().Where(p => p.Uid == personId)
-            .Select(p => new { p.FirstNames, p.Email }).SingleAsync(ct);
-        if (person.Email is null)
-            return false;
         try
         {
+            if (!await OpenApplications(db).AnyAsync(c => c.PersonId == personId, ct))
+                return false;
+            var person = await db.Set<Person>().AsNoTracking().Where(p => p.Uid == personId)
+                .Select(p => new { p.FirstNames, p.Email }).SingleAsync(ct);
+            if (person.Email is null)
+                return false;
             await email.SendAsync(DocumentRejected(person.Email, PersonText.Display(person.FirstNames), documentName, reason,
                 links.Candidates), ct);
             return true;
@@ -56,16 +58,25 @@ public static partial class CandidateEmails
         }
     }
 
+    /// <summary>Applications still in process: not hired, not out (No apto, Descartado), on a vacante neither filled nor cancelled.</summary>
+    private static IQueryable<Candidate> OpenApplications(DbContext db) =>
+        db.Set<Candidate>().AsNoTracking()
+            .Where(c => c.Stage != CandidateStage.Hired && c.Stage != CandidateStage.NotSuitable && c.Stage != CandidateStage.Discarded)
+            .Where(c => db.Set<JobOpening>().Any(o => o.Uid == c.JobOpeningId
+                && o.Status != OpeningStatus.Filled && o.Status != OpeningStatus.Cancelled));
+
+    // Everything after the commit sits in the try: an email never fails the request it follows.
     private static async Task<bool> SendAsync(DbContext db, IEmailSender email, ILoggerFactory logs, Guid candidateId, string kind,
-        Func<string, string, string, EmailMessage> build, CancellationToken ct)
+        bool openOnly, Func<string, string, string, EmailMessage> build, CancellationToken ct)
     {
-        var row = await db.Set<Candidate>().AsNoTracking().Where(c => c.Uid == candidateId)
-            .Join(db.Set<Person>(), c => c.PersonId, p => p.Uid, (c, p) => new { c.JobOpeningId, p.FirstNames, p.Email })
-            .SingleAsync(ct);
-        if (row.Email is null)
-            return false;
         try
         {
+            var rows = openOnly ? OpenApplications(db) : db.Set<Candidate>().AsNoTracking();
+            var row = await rows.Where(c => c.Uid == candidateId)
+                .Join(db.Set<Person>(), c => c.PersonId, p => p.Uid, (c, p) => new { c.JobOpeningId, p.FirstNames, p.Email })
+                .SingleOrDefaultAsync(ct);
+            if (row?.Email is null)
+                return false;
             var opening = (await OpeningQueries.DisplayNames(db, [row.JobOpeningId], ct))[row.JobOpeningId];
             await email.SendAsync(build(row.Email, PersonText.Display(row.FirstNames), opening), ct);
             return true;

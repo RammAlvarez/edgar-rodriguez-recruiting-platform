@@ -219,4 +219,22 @@ public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
             Factory.Email.Fail = false;
         }
     }
+
+    [Fact]
+    public async Task A_closed_application_gets_no_rejected_document_nor_interview_email()
+    {
+        await Arrange();
+        var email = NewEmail();
+        var (candidate, person) = await Capture(email);
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/candidates/{candidate}/stage",
+            new { stage = "discarded", reason = "No se presentó", hiredAt = (string?)null })).StatusCode);
+        var before = Factory.Email.To(email).Count;
+
+        var (doc, _) = await UploadIne(person);
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Ilegible" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await ScheduleInterview(candidate, "2027-01-06T16:00:00Z")).StatusCode);
+
+        // Out of the process (D107): staff may still keep the record, but the person is not written to about it.
+        Assert.Equal(before, Factory.Email.To(email).Count);
+    }
 }
