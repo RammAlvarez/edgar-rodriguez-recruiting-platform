@@ -155,6 +155,13 @@ public static class OpeningEndpoints
             return problem;
         if (r.ClientId != o.ClientId && await db.Set<Candidates.Candidate>().AnyAsync(c => c.JobOpeningId == o.Uid, ct))
             return ApiResults.Conflict("La vacante ya tiene candidatos; no se puede cambiar de cliente.");
+        // PLAN D110: never fewer vacantes solicitadas than candidates already hired.
+        var hired = await db.Set<Candidates.Candidate>().CountAsync(c => c.JobOpeningId == o.Uid && c.IsHired, ct);
+        if (r.HeadcountRequested < hired)
+            return ApiResults.Validation(new Dictionary<string, string[]>
+            {
+                ["headcountRequested"] = [OpeningMessages.HeadcountBelowHired(hired)],
+            });
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         OpeningRules.Apply(o, r);
         if (r.RequestedAt is { } requested)

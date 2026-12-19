@@ -18,6 +18,7 @@ import { CoverMode } from '../shell/cover-mode';
 import { AssignOpeningPanel, type AssignOpeningData } from './assign-opening-panel';
 import { conversion } from './recruiters-page';
 import { NewLeadDialog, type NewLeadData } from './new-lead-dialog';
+import { DaysPipe } from '../data/days';
 
 /**
  * «Detalle del reclutador» (SPEC §4.4, ARCHITECTURE §9.7 and §9.10): KPIs, Vacantes asignadas with «Hacer líder» / «Quitar»,
@@ -25,7 +26,7 @@ import { NewLeadDialog, type NewLeadData } from './new-lead-dialog';
  */
 @Component({
   selector: 'app-recruiter-detail',
-  imports: [MatSortModule, UiPager, RouterLink, MatButton, MatIcon, MatProgressBar, MatSlideToggle, MatTableModule, DateKeyPipe],
+  imports: [DaysPipe, MatSortModule, UiPager, RouterLink, MatButton, MatIcon, MatProgressBar, MatSlideToggle, MatTableModule, DateKeyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -58,7 +59,7 @@ import { NewLeadDialog, type NewLeadData } from './new-lead-dialog';
           <div class="kpi"><div class="label">Vacantes asignadas</div><div class="value">{{ d.recruiter.openingsAssigned }}</div></div>
           <div class="kpi"><div class="label">Candidatos presentados</div><div class="value">{{ d.recruiter.candidatesPresented }}</div></div>
           <div class="kpi"><div class="label">Contratados</div><div class="value">{{ d.recruiter.candidatesHired }}</div></div>
-          <div class="kpi"><div class="label">% conversión</div><div class="value">{{ conversion(d.recruiter) }}</div></div>
+          <div class="kpi"><div class="label">Conversión</div><div class="value">{{ conversion(d.recruiter) }}</div></div>
         </div>
         <h2 class="section">Vacantes asignadas</h2>
         <div class="table-card">
@@ -81,7 +82,7 @@ import { NewLeadDialog, type NewLeadData } from './new-lead-dialog';
             </ng-container>
             <ng-container matColumnDef="days">
               <th mat-header-cell mat-sort-header="days" *matHeaderCellDef class="num">Días abierta</th>
-              <td mat-cell *matCellDef="let a" class="num">{{ a.daysOpen }}</td>
+              <td mat-cell *matCellDef="let a" class="num">{{ a.daysOpen | days }}</td>
             </ng-container>
             <ng-container matColumnDef="candidates">
               <th mat-header-cell mat-sort-header="candidates" *matHeaderCellDef class="num">Candidatos</th>

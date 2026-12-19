@@ -109,7 +109,10 @@ public static class CandidatePortalEndpoints
             {
                 var recruiter = r.RecruiterId is { } id ? recruiters.GetValueOrDefault(id) : null;
                 var outcome = Outcome(r.Stage, r.Status);
-                var interview = outcome == ApplicationOutcome.InProcess ? interviews.GetValueOrDefault(r.Uid) : null;
+                // Apto may still meet the company (PLAN D106): the next pending interview shows until a hire or a close.
+                var interview = outcome is ApplicationOutcome.InProcess or ApplicationOutcome.Selected
+                    ? interviews.GetValueOrDefault(r.Uid)
+                    : null;
                 return new CandidateApplicationDto(r.Uid, names[r.OpeningId], Step(r.Stage, outcome), outcome, r.CapturedAt,
                     r.HiredAt, recruiter?.DisplayName, recruiter?.Phone, recruiter?.Email, interview?.ScheduledAt, interview?.Location);
             })

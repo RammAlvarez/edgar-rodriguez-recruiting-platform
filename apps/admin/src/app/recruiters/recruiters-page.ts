@@ -155,6 +155,11 @@ export class RecruitersPage {
   }
 
   invite(): void {
-    openSidePanel<UserPanel, UserPanelData>(this.dialog, UserPanel, { user: null, clients: [], myId: this.session.me()?.id ?? '' });
+    openSidePanel<UserPanel, UserPanelData>(this.dialog, UserPanel, {
+      user: null,
+      clients: [],
+      myId: this.session.me()?.id ?? '',
+      fixedRole: 'recruiter',
+    });
   }
 }

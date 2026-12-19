@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Platform.Core.Audit;
 using Platform.Core.Clients;
 using Platform.Core.Users;
@@ -34,9 +35,12 @@ public sealed class UserManagementTests(ApiFactory factory) : ApiTest(factory)
         Assert.Contains("recruiting", grants);
         Assert.DoesNotContain("recruiting_reports", grants);
         var mail = Assert.Single(Factory.Email.To(email));
-        Assert.Contains("https://auth.test/setup?email=", mail.Text, StringComparison.Ordinal);
+        Assert.Contains("/entrar/contrasena?codigo=code-", mail.Text, StringComparison.Ordinal);
         Assert.Contains("Administrador", mail.Text, StringComparison.Ordinal);
-        Assert.Contains("http://localhost:4300", mail.Text, StringComparison.Ordinal);
+        // ADMIN_APP_URL may be overridden in a developer's .env; the mail names whatever is configured.
+        var admin = Factory.Services.GetRequiredService<Platform.Core.Abstractions.AppLinks>().Admin;
+        Assert.Contains($"Después entra en {admin}", mail.Text, StringComparison.Ordinal);
+        Assert.Contains($"{admin.TrimEnd('/')}/entrar/contrasena?codigo=", mail.Text, StringComparison.Ordinal);
         Assert.Equal($"auth-{email}", await WithDb(db => db.Set<User>().Where(u => u.Email == email).Select(u => u.AuthUid).SingleAsync()));
     }
 

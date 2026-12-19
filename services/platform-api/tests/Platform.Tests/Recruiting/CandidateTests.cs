@@ -138,13 +138,76 @@ public sealed class CandidateTests(ApiFactory factory) : ApiTest(factory)
 
         Assert.Equal(CandidateMessages.HeadcountReached(1), await DetailOf(await Move(_admin, second, "hired", hiredAt: hiredAt)));
 
-        await Move(_admin, first, "suitable");
+        await Move(_admin, first, "suitable", "Se equivocó de vacante");
         opening = await Opening();
         Assert.Equal("in_progress", opening.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, opening.GetProperty("filledAt").ValueKind);
         var events = (await BodyOf(await _admin.GetAsync($"/v1/openings/{_opening}/events"))).EnumerateArray()
             .Where(e => e.GetProperty("kind").GetString() == "status_changed").Select(e => e.GetProperty("toStatus").GetString());
         Assert.Equal(["in_progress", "filled", "in_progress"], events.Reverse());
+    }
+
+    [Fact]
+    public async Task Undoing_a_hire_is_for_an_administrador_with_a_reason_kept_in_the_historial_and_reopens_the_vacante()
+    {
+        await Arrange(headcount: 1);
+        var id = (await Capture(_admin)).GetProperty("id").GetGuid();
+        var today = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        Assert.Equal(HttpStatusCode.OK, (await Move(Client(_monica.AuthUid), id, "hired", hiredAt: today)).StatusCode);
+        Assert.Equal("filled", (await Opening()).GetProperty("status").GetString());
+
+        // A Reclutador, even the vacante's líder and with a reason, cannot take a candidate out of Contratado.
+        var recruiter = await Move(Client(_monica.AuthUid), id, "suitable", "Ya no se presentó");
+        Assert.Equal(HttpStatusCode.Forbidden, recruiter.StatusCode);
+        Assert.Equal(CandidateMessages.UndoHireForbidden, await DetailOf(recruiter));
+
+        // An Administrador needs a reason.
+        Assert.Equal([CandidateMessages.UndoHireReasonRequired], (await ErrorsOf(await Move(_admin, id, "suitable")))["reason"]);
+        Assert.Equal([CandidateMessages.UndoHireReasonRequired], (await ErrorsOf(await Move(_admin, id, "interview", "  ")))["reason"]);
+        Assert.Equal("hired", (await BodyOf(await _admin.GetAsync($"/v1/candidates/{id}"))).GetProperty("stage").GetString());
+
+        var undone = await Move(_admin, id, "suitable", "No se presentó a su primer día");
+        Assert.Equal(HttpStatusCode.OK, undone.StatusCode);
+        var body = await BodyOf(undone);
+        Assert.Equal("suitable", body.GetProperty("candidate").GetProperty("stage").GetString());
+        Assert.False(body.GetProperty("candidate").GetProperty("isHired").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("candidate").GetProperty("hiredAt").ValueKind);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("candidate").GetProperty("discardReason").ValueKind);
+        Assert.Equal("in_progress", body.GetProperty("openingStatus").GetString());
+        var opening = await Opening();
+        Assert.Equal("in_progress", opening.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, opening.GetProperty("filledAt").ValueKind);
+
+        var history = (await BodyOf(await _admin.GetAsync($"/v1/candidates/{id}/history"))).EnumerateArray().First();
+        Assert.Equal("hired", history.GetProperty("fromStage").GetString());
+        Assert.Equal("suitable", history.GetProperty("toStage").GetString());
+        Assert.Equal("No se presentó a su primer día", history.GetProperty("text").GetString());
+
+        // Moves that do not leave Contratado keep needing no reason (Apto → Entrevista) and stay open to the Reclutador.
+        Assert.Equal(HttpStatusCode.OK, (await Move(Client(_monica.AuthUid), id, "interview")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Vacantes_solicitadas_cannot_go_below_the_candidates_already_hired()
+    {
+        await Arrange(headcount: 3);
+        var today = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        foreach (var first in new[] { "Ana", "Berta" })
+        {
+            var id = (await Capture(_admin, NewPerson(first))).GetProperty("id").GetGuid();
+            Assert.Equal(HttpStatusCode.OK, (await Move(_admin, id, "hired", hiredAt: today)).StatusCode);
+        }
+        var clientId = (await Opening()).GetProperty("clientId").GetGuid();
+
+        var below = await _admin.PutAsJsonAsync($"/v1/openings/{_opening}", OpeningTests.NewOpening(clientId, _monica.Uid, headcount: 1));
+        Assert.Equal(HttpStatusCode.BadRequest, below.StatusCode);
+        Assert.Equal([Platform.Recruiting.Openings.OpeningMessages.HeadcountBelowHired(2)], (await ErrorsOf(below))["headcountRequested"]);
+        Assert.Equal(3, (await Opening()).GetProperty("headcountRequested").GetInt32());
+
+        // Down to the hired count is allowed, and the vacante is Cubierta.
+        var equal = await _admin.PutAsJsonAsync($"/v1/openings/{_opening}", OpeningTests.NewOpening(clientId, _monica.Uid, headcount: 2));
+        Assert.Equal(HttpStatusCode.OK, equal.StatusCode);
+        Assert.Equal("filled", (await Opening()).GetProperty("status").GetString());
     }
 
     [Fact]

@@ -1,0 +1,222 @@
+using System.Net;
+using System.Net.Http.Json;
+using Platform.Core.Abstractions;
+using Platform.Core.Users;
+using Platform.Tests.Support;
+
+namespace Platform.Tests.Recruiting;
+
+/// <summary>
+/// PLAN D107: the candidate is emailed a rejected document (with the reason), a scheduled interview and the hire, linking to «Mi
+/// postulación», naming no internal stage and nothing payroll; nothing is sent without an email, and a failed send never fails
+/// the request (as the invitation, D77).
+/// </summary>
+public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
+{
+    private const string AppUrl = "http://localhost:4301";
+    private const string OpeningName = "HEB – Auxiliar de limpieza";
+
+    private HttpClient _admin = null!;
+    private User _monica = null!;
+    private Guid _opening;
+
+    private async Task Arrange()
+    {
+        // Monday 4 January 2027, 9:00 in Monterrey: fixed, so the interview below stays in the future.
+        Factory.Clock.SetMonterrey(new DateTime(2027, 1, 4, 9, 0, 0));
+        var heb = await WithDb(db => db.AddClient("HEB"));
+        _monica = await WithDb(db => db.AddUser(UserRole.Recruiter, "Mónica Soto"));
+        _admin = await AsOwner();
+        _opening = (await BodyOf(await _admin.PostAsJsonAsync("/v1/openings", OpeningTests.NewOpening(heb.Uid, _monica.Uid))))
+            .GetProperty("id").GetGuid();
+    }
+
+    private static string NewEmail() => $"cand-{Guid.NewGuid():N}@example.test";
+
+    /// <summary>Captures a candidate, with that email or none; returns (candidate id, person id).</summary>
+    private async Task<(Guid Candidate, Guid Person)> Capture(string? email)
+    {
+        var c = await BodyOf(await _admin.PostAsJsonAsync("/v1/candidates", CandidateTests.NewCandidate(_opening,
+            new { firstNames = "Rosa", lastNamePaternal = "Leal", lastNameMaternal = "Garza", isForeign = false, email })));
+        return (c.GetProperty("id").GetGuid(), c.GetProperty("person").GetProperty("id").GetGuid());
+    }
+
+    private Task<HttpResponseMessage> ScheduleInterview(Guid candidate, string at, string? location = "Sucursal Centro") =>
+        _admin.PostAsJsonAsync($"/v1/candidates/{candidate}/interviews",
+            new { scheduledAt = at, interviewerId = _monica.Uid, location, outcome = "pending", notes = "Nota interna" });
+
+    private Task<HttpResponseMessage> Hire(Guid candidate, string hiredAt = "2027-01-18") =>
+        _admin.PostAsJsonAsync($"/v1/candidates/{candidate}/stage", new { stage = "hired", reason = (string?)null, hiredAt });
+
+    /// <summary>Uploads an INE for the person as staff; returns (document id, the type's name).</summary>
+    private async Task<(Guid Document, string TypeName)> UploadIne(Guid personId)
+    {
+        var ine = (await BodyOf(await _admin.GetAsync("/v1/catalogs"))).GetProperty("documentTypes").EnumerateArray()
+            .Single(t => t.GetProperty("code").GetString() == "INE");
+        var presign = await BodyOf(await _admin.PostAsJsonAsync("/v1/files/presign-upload", new
+        {
+            personId,
+            documentTypeId = ine.GetProperty("id").GetGuid(),
+            fileName = "INE.jpg",
+            contentType = "image/jpeg",
+            sizeBytes = 2000,
+        }));
+        var key = presign.GetProperty("storageKey").GetString()!;
+        Factory.Storage.Put(key, 2000, "image/jpeg");
+        var doc = await BodyOf(await _admin.PostAsJsonAsync($"/v1/people/{personId}/documents", new
+        {
+            documentTypeId = ine.GetProperty("id").GetGuid(),
+            storageKey = key,
+            originalFilename = "INE.jpg",
+            issuedAt = (string?)null,
+            expiresAt = "2030-01-01",
+        }));
+        return (doc.GetProperty("id").GetGuid(), ine.GetProperty("nameEs").GetString()!);
+    }
+
+    private static void AssertCandidateSafe(EmailMessage mail)
+    {
+        Assert.Contains(AppUrl, mail.Text, StringComparison.Ordinal);
+        Assert.Contains(AppUrl, mail.Html, StringComparison.Ordinal);
+        Assert.Contains("Mi postulación", mail.Text, StringComparison.Ordinal);
+        Assert.Contains("Hola Rosa:", mail.Text, StringComparison.Ordinal);
+        foreach (var word in new[] { "Contratado", "Apto", "Nuevo", "Contactado", "nómina", "Nómina", "Personal", "Nota interna", "Mónica" })
+        {
+            Assert.DoesNotContain(word, mail.Subject, StringComparison.Ordinal);
+            Assert.DoesNotContain(word, mail.Text, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task A_rejected_document_emails_the_candidate_its_name_and_the_reason()
+    {
+        await Arrange();
+        var email = NewEmail();
+        var (_, person) = await Capture(email);
+        var (doc, typeName) = await UploadIne(person);
+
+        var rejected = await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Imagen ilegible" });
+
+        Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
+        var mail = Factory.Email.To(email).Single(m => m.Subject.StartsWith("Revisa", StringComparison.Ordinal));
+        Assert.Equal($"Revisa tu documento: {typeName}", mail.Subject);
+        Assert.Contains($"Revisamos tu documento {typeName}", mail.Text, StringComparison.Ordinal);
+        Assert.Contains("Motivo: Imagen ilegible", mail.Text, StringComparison.Ordinal);
+        AssertCandidateSafe(mail);
+
+        // Validating sends nothing.
+        var before = Factory.Email.To(email).Count;
+        var (again, _) = await UploadIne(person);
+        await _admin.PostAsync($"/v1/documents/{again}/validate", null);
+        Assert.Equal(before, Factory.Email.To(email).Count);
+    }
+
+    [Fact]
+    public async Task A_rejected_document_sends_nothing_without_an_email_or_to_someone_who_is_not_a_candidate()
+    {
+        await Arrange();
+        var (_, noEmail) = await Capture(null);
+        var registryOnly = await WithDb(async db =>
+        {
+            var p = await db.AddPerson("LUIS", "MORA");
+            p.Email = NewEmail();
+            await db.SaveChangesAsync();
+            return p;
+        });
+        var sent = Factory.Email.Sent.Count;
+
+        foreach (var person in new[] { noEmail, registryOnly.Uid })
+        {
+            var (doc, _) = await UploadIne(person);
+            Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Ilegible" })).StatusCode);
+        }
+
+        Assert.Equal(sent, Factory.Email.Sent.Count);
+        Assert.Empty(Factory.Email.To(registryOnly.Email!));
+    }
+
+    [Fact]
+    public async Task Scheduling_an_interview_emails_the_candidate_the_date_time_and_place()
+    {
+        await Arrange();
+        var email = NewEmail();
+        var (candidate, _) = await Capture(email);
+
+        Assert.Equal(HttpStatusCode.OK, (await ScheduleInterview(candidate, "2027-01-13T16:30:00Z")).StatusCode);
+
+        var mail = Factory.Email.To(email).Single(m => m.Subject.StartsWith("Tu entrevista", StringComparison.Ordinal));
+        Assert.Equal($"Tu entrevista: {OpeningName}", mail.Subject);
+        Assert.Contains($"Programamos tu entrevista para la vacante {OpeningName}.", mail.Text, StringComparison.Ordinal);
+        Assert.Contains("Fecha: miércoles 13 de enero de 2027", mail.Text, StringComparison.Ordinal); // Monterrey, UTC−6
+        Assert.Contains("Hora: 10:30 h", mail.Text, StringComparison.Ordinal);
+        Assert.Contains("Lugar: Sucursal Centro", mail.Text, StringComparison.Ordinal);
+        AssertCandidateSafe(mail);
+
+        // Without a place the line is left out; an interview recorded after the fact is not news.
+        await ScheduleInterview(candidate, "2027-01-20T16:30:00Z", location: null);
+        Assert.DoesNotContain("Lugar:", Factory.Email.To(email)[^1].Text, StringComparison.Ordinal);
+        var count = Factory.Email.To(email).Count;
+        await ScheduleInterview(candidate, "2026-12-01T16:30:00Z");
+        Assert.Equal(count, Factory.Email.To(email).Count);
+    }
+
+    [Fact]
+    public async Task An_interview_sends_nothing_without_an_email_and_a_failed_send_keeps_the_interview()
+    {
+        await Arrange();
+        var (noEmail, _) = await Capture(null);
+        var sent = Factory.Email.Sent.Count;
+        Assert.Equal(HttpStatusCode.OK, (await ScheduleInterview(noEmail, "2027-01-13T16:30:00Z")).StatusCode);
+        Assert.Equal(sent, Factory.Email.Sent.Count);
+
+        var (candidate, _) = await Capture(NewEmail());
+        Factory.Email.Fail = true;
+        try
+        {
+            Assert.Equal(HttpStatusCode.OK, (await ScheduleInterview(candidate, "2027-01-13T16:30:00Z")).StatusCode);
+        }
+        finally
+        {
+            Factory.Email.Fail = false;
+        }
+        Assert.Single((await BodyOf(await _admin.GetAsync($"/v1/candidates/{candidate}/interviews"))).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task A_hire_emails_the_candidate_the_fecha_de_ingreso()
+    {
+        await Arrange();
+        var email = NewEmail();
+        var (candidate, _) = await Capture(email);
+
+        Assert.Equal(HttpStatusCode.OK, (await Hire(candidate)).StatusCode);
+
+        var mail = Factory.Email.To(email).Single(m => m.Subject.StartsWith("¡Felicidades!", StringComparison.Ordinal));
+        Assert.Equal($"¡Felicidades! La empresa te contrató: {OpeningName}", mail.Subject);
+        Assert.Contains("Tu fecha de ingreso es el lunes 18 de enero de 2027.", mail.Text, StringComparison.Ordinal);
+        AssertCandidateSafe(mail);
+    }
+
+    [Fact]
+    public async Task A_hire_sends_nothing_without_an_email_and_a_failed_send_keeps_the_hire()
+    {
+        await Arrange();
+        var (noEmail, _) = await Capture(null);
+        var sent = Factory.Email.Sent.Count;
+        Assert.Equal(HttpStatusCode.OK, (await Hire(noEmail)).StatusCode);
+        Assert.Equal(sent, Factory.Email.Sent.Count);
+
+        var (candidate, _) = await Capture(NewEmail());
+        Factory.Email.Fail = true;
+        try
+        {
+            var hired = await Hire(candidate);
+            Assert.Equal(HttpStatusCode.OK, hired.StatusCode);
+            Assert.True((await BodyOf(hired)).GetProperty("candidate").GetProperty("isHired").GetBoolean());
+        }
+        finally
+        {
+            Factory.Email.Fail = false;
+        }
+    }
+}

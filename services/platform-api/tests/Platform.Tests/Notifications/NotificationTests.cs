@@ -118,7 +118,7 @@ public sealed class NotificationTests(ApiFactory factory) : ApiTest(factory)
         await Upload(me, person, types["INE"]);
         var told = Assert.Single(await Of(_monica.Uid));
         Assert.Equal((NotificationKind.DocumentUploaded, $"/mis-candidatos/{candidate}"), (told.Kind, told.Link));
-        Assert.StartsWith("LEAL GARZA ROSA subió", told.Title, StringComparison.Ordinal);
+        Assert.StartsWith("Rosa Leal Garza subió", told.Title, StringComparison.Ordinal);
 
         var monica = Client(_monica.AuthUid);
         var bell = await BodyOf(await monica.GetAsync("/v1/notifications"));

@@ -17,6 +17,7 @@ const ICON = {
   period_in_review: 'rule',
   user_invited: 'waving_hand',
   opening_assigned: 'assignment_ind',
+  client_comment: 'forum',
 } as const;
 
 /** How long the list waits before asking again (the API also invalidates it after each change of the user's own). */

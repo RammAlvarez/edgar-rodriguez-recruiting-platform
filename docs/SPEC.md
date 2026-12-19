@@ -179,7 +179,7 @@ Mirrors `BD_VACANTES` 1:1 so the owner recognizes his own system.
 | Estatus | **Abierta → En proceso → Cubierta**, side exits **Pausada**, **Cancelada** |
 | Fecha cubierta | set automatically when status becomes Cubierta |
 | Días abierta | computed: `(fecha_cubierta ?? hoy) − fecha_solicitud` |
-| Reclutador líder | FK user (role Reclutador); extra recruiters can be assigned |
+| Reclutador líder | FK user (role Reclutador); extra recruiters can be assigned. The portals call them «Responsable» / «Te acompaña» and show their celular (PLAN D104, D112) |
 | Observaciones | text, history kept as timeline notes |
 
 Views: list with filters (cliente, estatus, reclutador, prioridad, zona), detail with pipeline summary (count per etapa), candidates tab, documents template tab, activity timeline. Actions: assign recruiter, change status (reason required for Pausada/Cancelada), duplicate vacante, share with client (toggle visibility in the Clients app).

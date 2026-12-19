@@ -31,37 +31,38 @@ const IN_PROCESS = ['new', 'contacted', 'interview', 'suitable'];
         <p class="form-alert" role="alert">{{ e }}</p>
       }
       <div class="kpis">
-        <div class="kpi">
+        <!-- Every card opens its list (UX inspection 2026-12-19: a first-time user clicks them). -->
+        <a class="kpi" routerLink="/vacantes">
           <div class="label">Vacantes abiertas</div>
           <div class="value">{{ openOpenings().length }}</div>
           <div class="sub">{{ positionsLeft() }} posiciones por cubrir</div>
-        </div>
-        <div class="kpi">
+        </a>
+        <a class="kpi" routerLink="/candidatos">
           <div class="label">Candidatos en proceso</div>
           <div class="value">{{ inProcess() }}</div>
-          <div class="sub">{{ (candidates.value() ?? []).length }} en total</div>
-        </div>
-        <div class="kpi">
+          <div class="sub">de {{ (candidates.value() ?? []).length }} capturados</div>
+        </a>
+        <a class="kpi" routerLink="/candidatos" [queryParams]="{ etapa: 'hired' }">
           <div class="label">Contratados del mes</div>
           <div class="value">{{ hiredThisMonth() }}</div>
           <div class="sub">{{ monthLabel }}</div>
-        </div>
+        </a>
         @if (employees) {
-          <div class="kpi">
+          <a class="kpi" routerLink="/personal">
             <div class="label">Empleados activos</div>
             <div class="value">{{ activeEmployees() }}</div>
             <div class="sub">{{ onPayroll() }} en nómina</div>
-          </div>
+          </a>
         }
         @if (sites) {
-          <div class="kpi">
+          <a class="kpi" routerLink="/asistencia">
             <div class="label">Asistencia de hoy</div>
             <div class="value">{{ attendancePercent() }} %</div>
             <div class="sub">{{ captured() }} de {{ expected() }} capturados</div>
-          </div>
+          </a>
         }
         @if (periods) {
-          <div class="kpi">
+          <a class="kpi" routerLink="/prenomina">
             <div class="label">Prenómina en curso</div>
             @if (currentPeriod(); as p) {
               <div class="value text">{{ periodStatus[p.status].label }}</div>
@@ -70,7 +71,7 @@ const IN_PROCESS = ['new', 'contacted', 'interview', 'suitable'];
               <div class="value text">—</div>
               <div class="sub">Sin periodos abiertos</div>
             }
-          </div>
+          </a>
         }
       </div>
 
@@ -89,11 +90,19 @@ const IN_PROCESS = ['new', 'contacted', 'interview', 'suitable'];
         <section class="list-card">
           <h2>Documentos por vencer</h2>
           @for (d of expiring.value() ?? []; track d.documentId) {
-            <div class="row">
-              <mat-icon class="warn" fontSet="material-symbols-outlined">schedule</mat-icon>
-              <span class="grow">{{ d.fullName }} · {{ d.documentTypeName }}</span>
-              <span class="muted date">{{ d.expiresAt | dateKey }}</span>
-            </div>
+            @if (documentLink(d.personId); as link) {
+              <a class="row" [routerLink]="link">
+                <mat-icon class="warn" fontSet="material-symbols-outlined">schedule</mat-icon>
+                <span class="grow">{{ d.fullName }} · {{ d.documentTypeName }}</span>
+                <span class="muted date">{{ d.expiresAt | dateKey }}</span>
+              </a>
+            } @else {
+              <div class="row">
+                <mat-icon class="warn" fontSet="material-symbols-outlined">schedule</mat-icon>
+                <span class="grow">{{ d.fullName }} · {{ d.documentTypeName }}</span>
+                <span class="muted date">{{ d.expiresAt | dateKey }}</span>
+              </div>
+            }
           } @empty {
             <p class="list-empty">Ningún documento vence en los próximos 30 días.</p>
           }
@@ -108,7 +117,17 @@ const IN_PROCESS = ['new', 'contacted', 'interview', 'suitable'];
       margin-bottom: 24px;
     }
     .kpi {
+      display: block;
       padding: 16px;
+      color: inherit;
+      text-decoration: none;
+      &:hover {
+        background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--mat-sys-primary);
+        outline-offset: 2px;
+      }
       .label {
         font: var(--mat-sys-body-medium);
       }
@@ -210,6 +229,19 @@ export class DashboardPage {
 
   left(o: { headcountRequested: number | string; hired: number | string }): number {
     return Math.max(0, Number(o.headcountRequested) - Number(o.hired));
+  }
+
+  /**
+   * Where a document about to expire is fixed: the person's latest application (Candidatos), else their employee record
+   * (Personal, with that grant). Null when neither is in reach: the row stays plain text.
+   */
+  documentLink(personId: string): readonly string[] | null {
+    const application = (this.candidates.value() ?? [])
+      .filter((c) => c.personId === personId)
+      .sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))[0];
+    if (application) return ['/candidatos', application.id];
+    const employee = (this.employees?.value() ?? []).find((e) => e.personId === personId);
+    return employee ? ['/personal', employee.id] : null;
   }
 
   periodText(p: Parameters<typeof periodLabel>[0] & { weekly: boolean }): string {

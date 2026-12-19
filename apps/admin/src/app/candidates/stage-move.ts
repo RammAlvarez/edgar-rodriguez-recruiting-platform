@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { apiMessage } from '@platform/api-client';
+import { Session } from '@platform/ui/session';
 import type { MoveStageResultDto } from '../data/api-types';
 import { STAGE, type CandidateStage } from '../data/recruiting-labels';
 import { CandidatesRepository } from '../data/recruiting-repositories';
@@ -15,20 +16,39 @@ const today = () => {
 /**
  * A stage move from the Kanban or the candidate detail (SPEC §4.3, PLAN D72): asks the motivo for No apto / Descartado
  * and the fecha de ingreso for Contratado, then shows "HEB – Auxiliar de limpieza: 2 de 3 cubiertas" for a hire.
+ * Moving out of Contratado (D109) is for an Administrador only (the API answers 403 to a Reclutador, as it judges the
+ * signed-in user even in «Ver como reclutador») and asks for the reason the API requires.
  */
 @Injectable({ providedIn: 'root' })
 export class StageMove {
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   private readonly candidates = inject(CandidatesRepository);
+  private readonly session = inject(Session);
+
+  /** Whether the stage menu (or a drag) may take a candidate out of `stage`: Contratado only for an Administrador (D109). */
+  canLeave(stage: CandidateStage): boolean {
+    return stage !== 'hired' || this.session.me()?.role === 'administrator';
+  }
 
   /** Null when cancelled or refused (the API's message is shown). */
-  async move(candidate: { id: string; fullName: string }, to: CandidateStage): Promise<MoveStageResultDto | null> {
+  async move(candidate: { id: string; displayName: string; stage: CandidateStage }, to: CandidateStage): Promise<MoveStageResultDto | null> {
     let reason: string | null = null;
     let hiredAt: string | null = null;
-    if (to === 'not_suitable' || to === 'discarded') {
+    if (candidate.stage === 'hired' && to !== 'hired') {
+      if (!this.canLeave(candidate.stage)) return null;
       reason = await prompt(this.dialog, {
-        title: `${STAGE[to].label}: ${candidate.fullName}`,
+        title: `Deshacer contratación: ${candidate.displayName}`,
+        body: `Pasa a ${STAGE[to].label}. La vacante puede volver a quedar en proceso. El motivo queda en el historial.`,
+        label: 'Motivo',
+        confirm: `Mover a ${STAGE[to].label}`,
+        kind: 'text',
+        destructive: true,
+      });
+      if (reason === null) return null;
+    } else if (to === 'not_suitable' || to === 'discarded') {
+      reason = await prompt(this.dialog, {
+        title: `${STAGE[to].label}: ${candidate.displayName}`,
         label: 'Motivo',
         confirm: `Marcar como ${STAGE[to].label.toLowerCase()}`,
         kind: 'text',
@@ -42,7 +62,7 @@ export class StageMove {
         ? ` Faltan ${missing} ${missing === 1 ? 'documento obligatorio' : 'documentos obligatorios'} por entregar.`
         : '';
       hiredAt = await prompt(this.dialog, {
-        title: `Contratar a ${candidate.fullName}`,
+        title: `Contratar a ${candidate.displayName}`,
         body: `La vacante suma un contratado; al llegar a las solicitadas queda Cubierta.${warning}`,
         label: 'Fecha de ingreso',
         confirm: 'Marcar como contratado',
@@ -56,7 +76,7 @@ export class StageMove {
       this.snack.open(
         to === 'hired'
           ? `${result.openingName}: ${result.hired} de ${result.headcountRequested} cubiertas`
-          : `${candidate.fullName} → ${STAGE[to].label}`,
+          : `${candidate.displayName} → ${STAGE[to].label}`,
         undefined,
         { duration: 5000 },
       );

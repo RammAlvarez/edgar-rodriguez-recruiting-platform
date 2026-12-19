@@ -1,5 +1,6 @@
 using FluentValidation;
 using Platform.Core.Access;
+using Platform.Core.Http;
 
 namespace Platform.Core.Users;
 
@@ -15,7 +16,9 @@ public sealed record UserDto(
     DateTimeOffset? LastLoginAt,
     DateTimeOffset? InvitedAt,
     DateTimeOffset? AcceptedAt,
-    IReadOnlyList<GrantDto> Grants);
+    IReadOnlyList<GrantDto> Grants,
+    bool MfaEnabled,
+    string? Phone);
 
 /// <summary><see cref="InvitationSent"/> is false when the user was created but the email could not be sent (retry with «Reenviar invitación»).</summary>
 public sealed record InviteResultDto(UserDto User, bool InvitationSent);
@@ -24,12 +27,16 @@ public sealed record InviteResultDto(UserDto User, bool InvitationSent);
 /// «Invitar usuario» (SPEC §6). <see cref="Grants"/> only for Administradores; null = the defaults of a new Administrador
 /// (everything except Reportes). <see cref="ClientContactId"/> links the contact invited from a client's Contactos tab.
 /// </summary>
+/// <summary><see cref="Phone"/>: the staff member's celular, shown to clients and candidates (PLAN D104).</summary>
 public sealed record InviteUserRequest(string Email, string DisplayName, UserRole Role, Guid? ClientId,
-    IReadOnlyList<GrantDto>? Grants, Guid? ClientContactId);
+    IReadOnlyList<GrantDto>? Grants, Guid? ClientContactId, string? Phone = null);
 
 /// <summary>«Editar usuario»: same fields plus Activo and Requerir MFA. <see cref="Grants"/> replaces the set (Administradores).</summary>
 public sealed record UpdateUserRequest(string Email, string DisplayName, UserRole Role, Guid? ClientId, bool IsActive,
-    bool MfaRequired, IReadOnlyList<GrantDto>? Grants);
+    bool MfaRequired, IReadOnlyList<GrantDto>? Grants, string? Phone = null);
+
+/// <summary>«Mi perfil»: what a staff user edits about themselves (PLAN D104).</summary>
+public sealed record UpdateMyProfileRequest(string? Phone);
 
 public static class UserMessages
 {
@@ -75,14 +82,25 @@ internal static class UserRules
 
 internal sealed class InviteUserRequestValidator : AbstractValidator<InviteUserRequest>
 {
-    public InviteUserRequestValidator() =>
+    public InviteUserRequestValidator()
+    {
         this.UserFields(r => r.Email, r => r.DisplayName, r => r.Role, r => r.ClientId, r => r.Grants);
+        RuleFor(r => r.Phone).OptionalMobile();
+    }
 }
 
 internal sealed class UpdateUserRequestValidator : AbstractValidator<UpdateUserRequest>
 {
-    public UpdateUserRequestValidator() =>
+    public UpdateUserRequestValidator()
+    {
         this.UserFields(r => r.Email, r => r.DisplayName, r => r.Role, r => r.ClientId, r => r.Grants);
+        RuleFor(r => r.Phone).OptionalMobile();
+    }
+}
+
+internal sealed class UpdateMyProfileRequestValidator : AbstractValidator<UpdateMyProfileRequest>
+{
+    public UpdateMyProfileRequestValidator() => RuleFor(r => r.Phone).OptionalMobile();
 }
 
 /// <summary>The grant arithmetic behind «you can only hand out what you hold» (PLAN D67).</summary>

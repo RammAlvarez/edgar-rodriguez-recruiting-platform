@@ -241,7 +241,7 @@ Todo Reclutamiento está en el menú lateral, bajo **Reclutamiento**: *Vacantes*
 
 *Vacante → pestaña Pipeline*
 
-1. ☐ **«Nuevo candidato»** → **Buscar en el registro** (nombre, CURP o celular) para reutilizar a una persona, o
+1. ☐ **«Nuevo candidato»** → **Buscar persona ya capturada** (nombre, CURP o celular) para reutilizar a una persona, o
    **Crear nueva persona** con el correo de candidato. Elija fuente y sueldo ofrecido → **Guardar**. La tarjeta
    aparece en la columna **Nuevo**, la vacante pasa a *En proceso* y al candidato le llega el correo «Tu postulación:
    …».

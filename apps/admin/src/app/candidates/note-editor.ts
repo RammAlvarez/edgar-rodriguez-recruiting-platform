@@ -34,18 +34,20 @@ type Control = 'h1' | 'h2' | 'h3' | 'bold' | 'italic' | 'ordered' | 'bullet' | '
   imports: [MatButton, MatIconButton, MatIcon, MatTooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- mousedown would move the focus (and the caret) out of the editor: on an empty note H1–H3 then left an empty heading
+    <!-- mousedown would move the focus (and the caret) out of the editor: on an empty note a heading then left an empty heading
          and the typing went to the paragraph after it (demo run, 2026-11-25). Keyboard use is unaffected. -->
     <div class="toolbar" role="toolbar" aria-label="Formato" (mousedown)="$event.preventDefault()">
       @for (c of controls; track c.id) {
-        <button matIconButton type="button" [attr.aria-label]="c.label" [matTooltip]="c.label" [attr.aria-pressed]="active()[c.id]"
-                [class.on]="active()[c.id]" (click)="apply(c.id)">
-          @if (c.text) {
-            <span class="heading">{{ c.text }}</span>
-          } @else {
+        @if (c.text) {
+          <!-- Headings by name, not «H1 H2 H3» (UX inspection 2026-12-19). -->
+          <button matButton type="button" class="heading" [matTooltip]="c.label" [attr.aria-pressed]="active()[c.id]"
+                  [class.on]="active()[c.id]" (click)="apply(c.id)">{{ c.text }}</button>
+        } @else {
+          <button matIconButton type="button" [attr.aria-label]="c.label" [matTooltip]="c.label" [attr.aria-pressed]="active()[c.id]"
+                  [class.on]="active()[c.id]" (click)="apply(c.id)">
             <mat-icon fontSet="material-symbols-outlined">{{ c.icon }}</mat-icon>
-          }
-        </button>
+          </button>
+        }
       }
     </div>
     <div #host class="editor" [attr.aria-label]="'Nota'"></div>
@@ -70,7 +72,8 @@ type Control = 'h1' | 'h2' | 'h3' | 'bold' | 'italic' | 'ordered' | 'bullet' | '
       background: var(--mat-sys-secondary-container);
     }
     .heading {
-      font: var(--mat-sys-label-large);
+      min-width: 0;
+      padding: 0 10px;
       font-weight: 700;
     }
     .editor {
@@ -108,9 +111,9 @@ export class NoteEditor {
   readonly active = signal<Record<Control, boolean>>({ h1: false, h2: false, h3: false, bold: false, italic: false, ordered: false, bullet: false, link: false });
 
   readonly controls: readonly { id: Control; label: string; text?: string; icon?: string }[] = [
-    { id: 'h1', label: 'Título 1', text: 'H1' },
-    { id: 'h2', label: 'Título 2', text: 'H2' },
-    { id: 'h3', label: 'Título 3', text: 'H3' },
+    { id: 'h1', label: 'Título (encabezado grande)', text: 'Título' },
+    { id: 'h2', label: 'Subtítulo (encabezado mediano)', text: 'Subtítulo' },
+    { id: 'h3', label: 'Sección (encabezado pequeño)', text: 'Sección' },
     { id: 'bold', label: 'Negritas', icon: 'format_bold' },
     { id: 'italic', label: 'Cursiva', icon: 'format_italic' },
     { id: 'ordered', label: 'Lista numerada', icon: 'format_list_numbered' },

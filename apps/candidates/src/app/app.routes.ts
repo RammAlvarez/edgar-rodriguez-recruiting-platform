@@ -4,10 +4,11 @@ import { type TopNavItem } from '@platform/ui/top-nav-shell';
 import { privacyAcceptedGuard } from './privacy/privacy-guard';
 
 // Candidates have no users row: the API recognises them by their verified email (DATA_MODEL §8, PLAN D77).
+// «Mi postulación» first: it is what a candidate comes back to see (inspection, PLAN D106).
 const NAV: readonly TopNavItem[] = [
-  { path: 'perfil', label: 'Mi perfil' },
-  { path: 'documentos', label: 'Mis documentos' },
   { path: 'postulacion', label: 'Mi postulación' },
+  { path: 'documentos', label: 'Mis documentos' },
+  { path: 'perfil', label: 'Mi perfil' },
 ];
 
 const signIn = () => import('@platform/ui/email-link-sign-in').then((m) => m.EmailLinkSignIn);

@@ -10,6 +10,7 @@ public sealed record CandidateListItemDto(
     Guid Id,
     Guid PersonId,
     string FullName,
+    string DisplayName,
     string? MobilePhone,
     Guid OpeningId,
     string OpeningName,
@@ -45,7 +46,8 @@ public sealed record CandidateDetailDto(
     int DaysInProcess,
     decimal? OfferedSalary,
     string? Comments,
-    string? DiscardReason);
+    string? DiscardReason,
+    string DisplayName);
 
 /// <summary>
 /// «Nuevo candidato»: an existing person (<see cref="PersonId"/>) or a new one (<see cref="Person"/>, created in the same
@@ -56,7 +58,10 @@ public sealed record CreateCandidateRequest(Guid? PersonId, PersonRequest? Perso
 
 public sealed record UpdateCandidateRequest(CandidateSource? Source, decimal? OfferedSalary, string? Comments);
 
-/// <summary>A Kanban move. <see cref="Reason"/> for No apto / Descartado, <see cref="HiredAt"/> (fecha de ingreso) for Contratado.</summary>
+/// <summary>
+/// A Kanban move. <see cref="Reason"/> for No apto / Descartado and for a move out of Contratado (PLAN D109), <see cref="HiredAt"/>
+/// (fecha de ingreso) for Contratado.
+/// </summary>
 public sealed record MoveStageRequest(CandidateStage Stage, string? Reason, DateOnly? HiredAt);
 
 /// <summary>The moved candidate and the vacante's counters, for the toast "HEB – Auxiliar de limpieza: 2 de 3 cubiertas".</summary>
@@ -92,6 +97,8 @@ public static class CandidateMessages
     public const string HiredAtRequired = "Indica la fecha de ingreso.";
     public const string SameStage = "El candidato ya está en esa etapa.";
     public const string HiredBeforeCapture = "La fecha de ingreso no puede ser anterior a la fecha de captura.";
+    public const string UndoHireForbidden = "Solo un Administrador puede sacar a un candidato de Contratado.";
+    public const string UndoHireReasonRequired = "Indica el motivo para deshacer la contratación.";
 
     public static string OpeningClosed(OpeningStatus status) => status switch
     {

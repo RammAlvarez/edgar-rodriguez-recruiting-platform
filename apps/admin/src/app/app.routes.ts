@@ -57,6 +57,12 @@ const workspaceGuard: CanActivateFn = () => {
 
 export const routes: Routes = [
   { path: 'entrar', loadComponent: () => import('./sign-in/sign-in').then((m) => m.SignIn), canActivate: [signedOutGuard], title: 'Entrar' },
+  // The staff invitation's link (PLAN D113): open to anyone, the one-time code is the proof.
+  {
+    path: 'entrar/contrasena',
+    loadComponent: () => import('./sign-in/set-password').then((m) => m.SetPassword),
+    title: 'Define tu contraseña',
+  },
   { path: 'sin-acceso', loadComponent: () => import('@platform/ui/status-pages').then((m) => m.NoAccessPage), title: 'Sin acceso' },
   {
     path: 'verificacion',

@@ -14,6 +14,7 @@ import type { CandidateDetailDto, CandidateListItemDto } from '../data/api-types
 import { SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
 import { CandidatesRepository } from '../data/recruiting-repositories';
 import { CandidatePanel, type CandidatePanelData } from './candidate-panel';
+import { DaysPipe } from '../data/days';
 
 /**
  * Reclutamiento → Candidatos (SPEC §4.2, ARCHITECTURE §9 2b) and «Mis candidatos» (route data `workspace`): one row per
@@ -21,8 +22,14 @@ import { CandidatePanel, type CandidatePanelData } from './candidate-panel';
  */
 @Component({
   selector: 'app-candidates-page',
-  imports: [MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, MoneyPipe],
+  imports: [DaysPipe, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .suitable {
+      color: var(--mat-sys-primary);
+      vertical-align: middle;
+    }
+  `,
   template: `
     <div class="page">
       <header class="page-header">
@@ -101,7 +108,12 @@ import { CandidatePanel, type CandidatePanelData } from './candidate-panel';
           </ng-container>
           <ng-container matColumnDef="suitable">
             <th mat-header-cell mat-sort-header="suitable" *matHeaderCellDef>Apto</th>
-            <td mat-cell *matCellDef="let c">{{ c.isSuitable === true ? 'Sí' : c.isSuitable === false ? 'No' : '—' }}</td>
+            <!-- Only a check (UX inspection 2026-12-19): «Sí / No / —» read as three states; No apto shows in Etapa. -->
+            <td mat-cell *matCellDef="let c">
+              @if (c.isSuitable) {
+                <mat-icon fontSet="material-symbols-outlined" class="suitable" aria-label="Apto" role="img">check_circle</mat-icon>
+              }
+            </td>
           </ng-container>
           <ng-container matColumnDef="hired">
             <th mat-header-cell mat-sort-header="hired" *matHeaderCellDef>Contratado</th>
@@ -109,7 +121,7 @@ import { CandidatePanel, type CandidatePanelData } from './candidate-panel';
           </ng-container>
           <ng-container matColumnDef="days">
             <th mat-header-cell mat-sort-header="days" *matHeaderCellDef class="num">Días de proceso</th>
-            <td mat-cell *matCellDef="let c" class="num">{{ c.daysInProcess }}</td>
+            <td mat-cell *matCellDef="let c" class="num">{{ c.daysInProcess | days }}</td>
           </ng-container>
           <ng-container matColumnDef="salary">
             <th mat-header-cell mat-sort-header="salary" *matHeaderCellDef class="num">Sueldo ofrecido</th>
@@ -129,13 +141,15 @@ import { CandidatePanel, type CandidatePanelData } from './candidate-panel';
 export class CandidatesPage {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
-  readonly workspace = inject(ActivatedRoute).snapshot.data['workspace'] === true;
+  private readonly route = inject(ActivatedRoute);
+  readonly workspace = this.route.snapshot.data['workspace'] === true;
   readonly candidates = inject(CandidatesRepository).list();
   readonly stages = STAGES;
 
   readonly search = signal('');
   readonly opening = signal<string | null>(null);
-  readonly stage = signal<CandidateStage | null>(null);
+  /** `?etapa=hired` preselects the stage (Inicio's «Contratados del mes» links here). */
+  readonly stage = signal<CandidateStage | null>(this.stageParam());
   readonly recruiter = signal<string | null>(null);
 
   readonly columns = this.workspace
@@ -172,6 +186,11 @@ export class CandidatesPage {
   };
   readonly pager = new Pager();
   readonly paged = computed(() => this.pager.slice(this.rows(), this.sortBy));
+
+  private stageParam(): CandidateStage | null {
+    const etapa = this.route.snapshot.queryParamMap.get('etapa');
+    return STAGES.find((s) => s === etapa) ?? null;
+  }
 
   stageOf(s: CandidateStage) {
     return STAGE[s];

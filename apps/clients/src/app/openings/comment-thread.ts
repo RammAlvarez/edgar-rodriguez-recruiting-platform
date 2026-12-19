@@ -22,7 +22,7 @@ import { ClientPortal } from '../data/portal';
         </div>
       } @empty {
         @if (comments.value()) {
-          <p class="muted">Aún no hay comentarios. Escribe a tu reclutador aquí.</p>
+          <p class="muted">Aún no hay comentarios. Escribe aquí a la responsable o el responsable de la vacante.</p>
         }
       }
     </div>

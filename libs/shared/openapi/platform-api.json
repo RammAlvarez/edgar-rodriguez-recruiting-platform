@@ -45,6 +45,46 @@
         }
       }
     },
+    "/v1/me/profile": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "UpdateMyProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMyProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/files/presign-upload": {
       "post": {
         "tags": [
@@ -9909,7 +9949,8 @@
           "daysInProcess",
           "offeredSalary",
           "comments",
-          "discardReason"
+          "discardReason",
+          "displayName"
         ],
         "type": "object",
         "properties": {
@@ -10017,6 +10058,9 @@
               "null",
               "string"
             ]
+          },
+          "displayName": {
+            "type": "string"
           }
         }
       },
@@ -10040,6 +10084,7 @@
           "id",
           "personId",
           "fullName",
+          "displayName",
           "mobilePhone",
           "openingId",
           "openingName",
@@ -10066,6 +10111,9 @@
             "format": "uuid"
           },
           "fullName": {
+            "type": "string"
+          },
+          "displayName": {
             "type": "string"
           },
           "mobilePhone": {
@@ -10715,6 +10763,13 @@
               "string"
             ],
             "format": "decimal"
+          },
+          "hiredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -12983,6 +13038,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13283,6 +13344,12 @@
           "mfaVerified": {
             "type": "boolean",
             "default": false
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13540,7 +13607,8 @@
           "attendance_missing",
           "period_in_review",
           "user_invited",
-          "opening_assigned"
+          "opening_assigned",
+          "client_comment"
         ]
       },
       "NotificationsDto": {
@@ -18264,6 +18332,20 @@
           }
         }
       },
+      "UpdateMyProfileRequest": {
+        "required": [
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "UpdatePositionRequest": {
         "required": [
           "name",
@@ -18344,6 +18426,12 @@
             "items": {
               "$ref": "#/components/schemas/GrantDto"
             }
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -18360,7 +18448,9 @@
           "lastLoginAt",
           "invitedAt",
           "acceptedAt",
-          "grants"
+          "grants",
+          "mfaEnabled",
+          "phone"
         ],
         "type": "object",
         "properties": {
@@ -18422,6 +18512,15 @@
             "items": {
               "$ref": "#/components/schemas/GrantDto"
             }
+          },
+          "mfaEnabled": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

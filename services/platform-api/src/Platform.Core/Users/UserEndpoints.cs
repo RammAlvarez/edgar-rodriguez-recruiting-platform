@@ -102,6 +102,7 @@ public static partial class UserEndpoints
             Role = r.Role,
             ClientId = r.Role == UserRole.Client ? r.ClientId : null,
             InvitedAt = clock.UtcNow,
+            Phone = r.Phone.Clean(),
             Permissions = grants.Select(x => new UserPermission { Module = x.Module, ClientId = x.ClientId }).ToList(),
         };
         db.Add(user);
@@ -119,7 +120,7 @@ public static partial class UserEndpoints
         if (user.Role != UserRole.Client)
         {
             await Notifications.Notifier.NotifyAsync(db, [user.Uid], new Notifications.NotificationDraft(Notifications.NotificationKind.UserInvited,
-                $"invited:{user.Uid}", "Te damos la bienvenida a la plataforma", $"{caller.DisplayName} te dio acceso. Revisa tu perfil en Mi cuenta.", "/"),
+                $"invited:{user.Uid}", "Te damos la bienvenida a Workforce Solutions", $"{caller.DisplayName} te dio acceso. Revisa tus datos en Mi perfil.", "/perfil"),
                 clock.UtcNow, ct);
             await db.SaveChangesAsync(ct);
         }
@@ -164,6 +165,7 @@ public static partial class UserEndpoints
         user.ClientId = r.Role == UserRole.Client ? r.ClientId : null;
         user.IsActive = r.IsActive;
         user.MfaRequired = r.MfaRequired;
+        user.Phone = r.Phone.Clean();
         user.Permissions.RemoveAll(p => !after.Contains(new GrantDto(p.Module, p.ClientId)));
         foreach (var g in after.Where(g => !before.Contains(g)))
             user.Permissions.Add(new UserPermission { UserId = user.Uid, Module = g.Module, ClientId = g.ClientId });
@@ -212,7 +214,7 @@ public static partial class UserEndpoints
     {
         try
         {
-            var link = user.Role == UserRole.Client ? links.Clients : await auth.CreatePasswordSetupLinkAsync(user.Email, ct);
+            var link = user.Role == UserRole.Client ? links.Clients : await PasswordSetupLink(user.Email, auth, links, ct);
             await email.SendAsync(InvitationEmail.Build(user, ctx.RequiredPrincipal.DisplayName, link, links.Admin), ct);
             return true;
         }
@@ -223,9 +225,19 @@ public static partial class UserEndpoints
         }
     }
 
+    /// <summary>
+    /// Staff set their password on the admin app's own page, in Spanish (PLAN D113); a provider without a code falls back
+    /// to its own link.
+    /// </summary>
+    public static async Task<string> PasswordSetupLink(string email, IAuthProvider auth, AppLinks links, CancellationToken ct) =>
+        await auth.CreatePasswordSetupCodeAsync(email, ct) is { } code
+            ? $"{links.Admin.TrimEnd('/')}/entrar/contrasena?codigo={Uri.EscapeDataString(code)}"
+            : await auth.CreatePasswordSetupLinkAsync(email, ct);
+
     public static UserDto ToDto(User u, IReadOnlyDictionary<Guid, string> clients) => new(u.Uid, u.DisplayName, u.Email, u.Role,
         u.ClientId, u.ClientId is { } c ? clients.GetValueOrDefault(c) : null, u.MfaRequired, u.IsActive, u.LastLoginAt,
-        u.InvitedAt, u.AcceptedAt, u.Permissions.OrderBy(p => p.Module).Select(p => new GrantDto(p.Module, p.ClientId)).ToList());
+        u.InvitedAt, u.AcceptedAt, u.Permissions.OrderBy(p => p.Module).Select(p => new GrantDto(p.Module, p.ClientId)).ToList(),
+        u.MfaEnabledAt is not null, u.Phone);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Invitation email to user {UserId} failed")]
     private static partial void InvitationFailed(ILogger logger, Exception exception, Guid userId);

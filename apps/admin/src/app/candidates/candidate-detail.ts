@@ -18,6 +18,7 @@ import { InterviewPanel, type InterviewPanelData } from './interview-panel';
 import { NoteEditor, type NoteDraft } from './note-editor';
 import { PersonPanel, type PersonPanelData } from './person-panel';
 import { StageMove } from './stage-move';
+import { DaysPipe } from '../data/days';
 
 /**
  * «Perfil del candidato» (SPEC §4.2, ARCHITECTURE §9 2b): header with name, vacante, etapa, reclutador; left column
@@ -26,7 +27,7 @@ import { StageMove } from './stage-move';
  */
 @Component({
   selector: 'app-candidate-detail',
-  imports: [
+  imports: [DaysPipe, 
     RouterLink,
     MatButton,
     MatIcon,
@@ -57,22 +58,33 @@ import { StageMove } from './stage-move';
       @if (candidate.value(); as c) {
         <header class="page-header">
           <h1>
-            {{ c.person.fullName }}
+            {{ c.displayName }}
             <span class="subtitle">
               <a [routerLink]="[openingBase, c.openingId]">{{ c.openingName }}</a> · Reclutador: {{ c.recruiterName ?? 'Sin reclutador' }}
             </span>
           </h1>
-          <button matButton="outlined" type="button" [matMenuTriggerFor]="stages" [disabled]="!canMove(c)">
-            <span class="pill" [class]="stageOf(c.stage).tone">{{ stageOf(c.stage).label }}</span>
-            <mat-icon fontSet="material-symbols-outlined" iconPositionEnd>expand_more</mat-icon>
-          </button>
-          <mat-menu #stages="matMenu" xPosition="before">
-            @for (s of allStages; track s) {
-              @if (s !== c.stage) {
-                <button mat-menu-item type="button" (click)="move(c, s)">Mover a {{ stageOf(s).label }}</button>
+          <!-- The capture invitation, out of «Datos personales» and gone once hired (UX inspection 2026-12-19). -->
+          @if (c.person.email && c.stage !== 'hired') {
+            <button matButton="outlined" type="button" (click)="invite(c)" [disabled]="inviting()">
+              <mat-icon fontSet="material-symbols-outlined">forward_to_inbox</mat-icon>Reenviar invitación a Mi postulación
+            </button>
+          }
+          @if (stageMove.canLeave(c.stage)) {
+            <button matButton="outlined" type="button" [matMenuTriggerFor]="stages" [disabled]="!canMove(c)">
+              <span class="pill" [class]="stageOf(c.stage).tone">{{ stageOf(c.stage).label }}</span>
+              <mat-icon fontSet="material-symbols-outlined" iconPositionEnd>expand_more</mat-icon>
+            </button>
+            <mat-menu #stages="matMenu" xPosition="before">
+              @for (s of allStages; track s) {
+                @if (s !== c.stage) {
+                  <button mat-menu-item type="button" (click)="move(c, s)">Mover a {{ stageOf(s).label }}</button>
+                }
               }
-            }
-          </mat-menu>
+            </mat-menu>
+          } @else {
+            <!-- D109: only an Administrador undoes a hire; a Reclutador sees the stage without a menu. -->
+            <span class="pill stage-only" [class]="stageOf(c.stage).tone">{{ stageOf(c.stage).label }}</span>
+          }
         </header>
         @if (c.discardReason) {
           <p class="muted reason">Motivo: {{ c.discardReason }}</p>
@@ -92,20 +104,16 @@ import { StageMove } from './stage-move';
                 <dt>Domicilio</dt><dd>{{ address(c) || '—' }}</dd>
                 <dt>CURP</dt><dd class="mono">{{ c.person.curp ?? '—' }}</dd>
                 <dt>RFC</dt><dd class="mono">{{ c.person.rfc ?? '—' }}</dd>
+                <dt>NSS</dt><dd class="mono">{{ c.person.nss ?? '—' }}</dd>
                 <dt>Fecha de nacimiento</dt><dd>{{ (c.person.birthDate | dateKey) || '—' }}</dd>
                 <dt>Fuente</dt><dd>{{ c.source ? source[c.source] : '—' }}</dd>
                 <dt>Fecha de captura</dt><dd>{{ c.capturedAt | dateKey }}</dd>
-                <dt>Días de proceso</dt><dd>{{ c.daysInProcess }}</dd>
+                <dt>Días de proceso</dt><dd>{{ c.daysInProcess | days: 'text' }}</dd>
                 <dt>Sueldo ofrecido</dt><dd>{{ (c.offeredSalary | money: true) || '—' }}</dd>
                 @if (c.hiredAt) {
                   <dt>Fecha de ingreso</dt><dd>{{ c.hiredAt | dateKey }}</dd>
                 }
               </dl>
-              @if (c.person.email) {
-                <button matButton type="button" class="invite" (click)="invite(c)" [disabled]="inviting()">
-                  <mat-icon fontSet="material-symbols-outlined">forward_to_inbox</mat-icon>Reenviar invitación a Mi postulación
-                </button>
-              }
             </section>
             <section class="card">
               <div class="card-header"><h2>Notas</h2></div>
@@ -153,9 +161,14 @@ import { StageMove } from './stage-move';
                         <div class="title">{{ i.scheduledAt | timestamp }}</div>
                         <div class="muted">{{ i.interviewerName ?? 'Sin entrevistador' }} · {{ i.location ?? 'Sin lugar' }}</div>
                       </div>
-                      <span class="pill" [class.positive]="i.outcome === 'attended'" [class.negative]="i.outcome === 'no_show'">
-                        {{ outcome[i.outcome] }}
-                      </span>
+                      @if (awaitingOutcome(i)) {
+                        <!-- A past interview still «Pendiente»: the way to record what happened (D106). -->
+                        <button matButton="tonal" type="button" (click)="$event.stopPropagation(); interview(c, i)">Marcar resultado</button>
+                      } @else {
+                        <span class="pill" [class.positive]="i.outcome === 'attended'" [class.negative]="i.outcome === 'no_show'">
+                          {{ outcome[i.outcome] }}
+                        </span>
+                      }
                     </div>
                   } @empty {
                     <p class="list-empty">Sin entrevistas.</p>
@@ -187,7 +200,8 @@ import { StageMove } from './stage-move';
     }
     .columns {
       display: grid;
-      grid-template-columns: minmax(300px, 5fr) 7fr;
+      /* Wide enough for an email or a CURP on one line at 1280 px (UX inspection 2026-12-19). */
+      grid-template-columns: minmax(380px, 1fr) minmax(0, 1.3fr);
       gap: 24px;
       align-items: start;
     }
@@ -220,12 +234,12 @@ import { StageMove } from './stage-move';
       justify-content: space-between;
       margin-bottom: 8px;
     }
-    .invite {
-      margin-top: 8px;
+    .stage-only {
+      align-self: center;
     }
     dl {
       display: grid;
-      grid-template-columns: max-content 1fr;
+      grid-template-columns: max-content minmax(0, 1fr);
       gap: 6px 16px;
       margin: 0;
     }
@@ -234,7 +248,8 @@ import { StageMove } from './stage-move';
     }
     dd {
       margin: 0;
-      overflow-wrap: anywhere;
+      /* Breaks a long value only when it cannot fit on its own line. */
+      overflow-wrap: break-word;
     }
     .notes {
       display: flex;
@@ -266,7 +281,7 @@ export class CandidateDetail {
   private readonly snack = inject(MatSnackBar);
   private readonly repo = inject(CandidatesRepository);
   private readonly people = inject(PeopleRepository);
-  private readonly stageMove = inject(StageMove);
+  readonly stageMove = inject(StageMove);
   /** Route param, read from the snapshot: the live queries start in field initializers, before inputs are bound. */
   private readonly candidateId = this.route.snapshot.paramMap.get('id')!;
   readonly workspace = this.route.snapshot.data['workspace'] === true;
@@ -321,7 +336,12 @@ export class CandidateDetail {
   }
 
   async move(c: CandidateDetailDto, to: CandidateStage): Promise<void> {
-    await this.stageMove.move({ id: c.id, fullName: c.person.fullName }, to);
+    await this.stageMove.move({ id: c.id, displayName: c.displayName, stage: c.stage }, to);
+  }
+
+  /** Scheduled in the past and still «Pendiente». */
+  awaitingOutcome(i: InterviewDto): boolean {
+    return i.outcome === 'pending' && new Date(i.scheduledAt).getTime() < Date.now();
   }
 
   editPerson(c: CandidateDetailDto): void {

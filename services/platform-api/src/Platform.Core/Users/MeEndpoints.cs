@@ -37,7 +37,8 @@ public sealed record MeDto(
     ActingForDto? ActingFor,
     Guid? PersonId,
     bool MfaEnabled = false,
-    bool MfaVerified = false);
+    bool MfaVerified = false,
+    string? Phone = null);
 
 public static class MeEndpoints
 {
@@ -87,6 +88,21 @@ public static class MeEndpoints
             .WithTags("Users")
             .RequireAccess(AccessRule.AnySignedInUser)
             .Invalidates(UserEndpoints.Tag);
+
+        // «Mi perfil»: a staff user's own celular, shown to their clients and candidates (PLAN D104).
+        v1.MapPut("/me/profile", async (UpdateMyProfileRequest r, RequestContext ctx, DbContext db, CancellationToken ct) =>
+            {
+                var user = await db.Set<User>().SingleAsync(u => u.Uid == ctx.RequiredPrincipal.UserId, ct);
+                user.Phone = r.Phone.Clean();
+                await db.SaveChangesAsync(ct);
+                return Results.Ok(Me(ctx) with { Phone = user.Phone });
+            })
+            .WithName("UpdateMyProfile")
+            .WithTags("Users")
+            .Validate<UpdateMyProfileRequest>()
+            .Produces<MeDto>()
+            .RequireAccess(AccessRule.ForRoles(UserRole.Administrator, UserRole.Recruiter))
+            .Invalidates("me", UserEndpoints.Tag);
         return v1;
     }
 
@@ -103,6 +119,6 @@ public static class MeEndpoints
         };
         return new MeDto(p.UserId, p.DisplayName, p.Email, role, p.ClientId, p.MfaRequired,
             p.Grants.Select(g => new GrantDto(g.Module, g.ClientId)).ToList(),
-            ctx.ActingFor is { } a ? new ActingForDto(a.UserId, a.DisplayName) : null, null, p.MfaEnabled, p.MfaVerified);
+            ctx.ActingFor is { } a ? new ActingForDto(a.UserId, a.DisplayName) : null, null, p.MfaEnabled, p.MfaVerified, p.Phone);
     }
 }

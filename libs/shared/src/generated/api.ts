@@ -34,6 +34,22 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateMyProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/files/presign-upload": {
         parameters: {
             query?: never;
@@ -2521,6 +2537,7 @@ export type components = {
             offeredSalary: Decimal | null;
             comments: null | string;
             discardReason: null | string;
+            displayName: string;
         };
         CandidateInvitationResultDto: {
             sent: boolean;
@@ -2532,6 +2549,7 @@ export type components = {
             /** Format: uuid */
             personId: string;
             fullName: string;
+            displayName: string;
             mobilePhone: null | string;
             /** Format: uuid */
             openingId: string;
@@ -2674,6 +2692,8 @@ export type components = {
             interviewAt: Date | null;
             /** Format: decimal */
             documentsCompleteness: Decimal | null;
+            /** Format: date */
+            hiredAt?: DateKey | null;
         };
         ClientCommentDto: {
             /** Format: uuid */
@@ -3224,6 +3244,7 @@ export type components = {
             grants: null | components["schemas"]["GrantDto"][];
             /** Format: uuid */
             clientContactId: null | string;
+            phone?: null | string;
         };
         /** @enum {unknown} */
         ItemSource: "attendance" | "incident" | "position" | "manual";
@@ -3297,6 +3318,7 @@ export type components = {
             mfaEnabled: boolean;
             /** @default false */
             mfaVerified: boolean;
+            phone?: null | string;
         };
         /** @enum {unknown} */
         MeRole: "administrator" | "recruiter" | "client" | "candidate";
@@ -3360,7 +3382,7 @@ export type components = {
             read: boolean;
         };
         /** @enum {unknown} */
-        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned";
+        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment";
         NotificationsDto: {
             /** Format: int32 */
             unread: number | string;
@@ -4498,6 +4520,9 @@ export type components = {
             daysWorkedBonusOverride: Decimal | null;
             notes: null | string;
         };
+        UpdateMyProfileRequest: {
+            phone: null | string;
+        };
         UpdatePositionRequest: {
             name: string;
             isActive: boolean;
@@ -4518,6 +4543,7 @@ export type components = {
             isActive: boolean;
             mfaRequired: boolean;
             grants: null | components["schemas"]["GrantDto"][];
+            phone?: null | string;
         };
         UserDto: {
             /** Format: uuid */
@@ -4537,6 +4563,8 @@ export type components = {
             /** Format: date-time */
             acceptedAt: Date | null;
             grants: components["schemas"]["GrantDto"][];
+            mfaEnabled: boolean;
+            phone: null | string;
         };
         /** @enum {unknown} */
         UserRole: "administrator" | "recruiter" | "client";
@@ -4828,6 +4856,7 @@ export type UpdateBankAccountRequest = components['schemas']['UpdateBankAccountR
 export type UpdateCandidateRequest = components['schemas']['UpdateCandidateRequest'];
 export type UpdateClientRequest = components['schemas']['UpdateClientRequest'];
 export type UpdateEmployeeRequest = components['schemas']['UpdateEmployeeRequest'];
+export type UpdateMyProfileRequest = components['schemas']['UpdateMyProfileRequest'];
 export type UpdatePositionRequest = components['schemas']['UpdatePositionRequest'];
 export type UpdateStatusPeriodRequest = components['schemas']['UpdateStatusPeriodRequest'];
 export type UpdateUserRequest = components['schemas']['UpdateUserRequest'];
@@ -4875,6 +4904,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeDto"];
+                };
+            };
+        };
+    };
+    UpdateMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMyProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
         };

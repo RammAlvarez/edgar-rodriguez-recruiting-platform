@@ -14,6 +14,8 @@ import { CatalogsRepository } from '../data/repositories';
 export interface TemplatePanelData {
   readonly template: DocumentTemplateDto | null;
   readonly types: readonly DocumentTypeDto[];
+  /** False for a user without a payroll grant: «Empleados» templates are not offered (D108). */
+  readonly payroll?: boolean;
 }
 
 type Use = 'none' | 'optional' | 'required';
@@ -36,11 +38,13 @@ type Use = 'none' | 'optional' | 'required';
           <mat-label>Para</mat-label>
           <mat-select formControlName="scope">
             <mat-option value="candidate">Candidatos</mat-option>
-            <mat-option value="employee">Empleados</mat-option>
+            @if (data.payroll !== false || data.template?.scope === 'employee') {
+              <mat-option value="employee">Empleados</mat-option>
+            }
           </mat-select>
           <mat-error>{{ s.msg('scope') }}</mat-error>
         </mat-form-field>
-        <mat-slide-toggle formControlName="isDefault">Plantilla por omisión</mat-slide-toggle>
+        <mat-slide-toggle formControlName="isDefault">Plantilla predeterminada</mat-slide-toggle>
         <h3 class="section-title">Documentos</h3>
         <div [formGroup]="items" class="items">
           @for (t of data.types; track t.id) {

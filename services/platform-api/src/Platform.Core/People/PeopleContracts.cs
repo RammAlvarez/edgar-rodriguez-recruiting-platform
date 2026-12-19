@@ -104,6 +104,14 @@ public static class PersonText
     public static string Display(string value) =>
         System.Globalization.CultureInfo.GetCultureInfo("es-MX").TextInfo.ToTitleCase(value.Trim().ToLowerInvariant());
 
+    /// <summary>
+    /// A person as prose speaks of them (PLAN D111): given names first, in title case — «Juan Pérez García». Tables and
+    /// exports keep the stored «PÉREZ GARCÍA JUAN» for sorting.
+    /// </summary>
+    public static string Prose(string firstNames, string lastNamePaternal, string? lastNameMaternal) =>
+        Display(string.Join(' ', new[] { firstNames, lastNamePaternal, lastNameMaternal ?? "" }
+            .SelectMany(s => s.Split(' ', StringSplitOptions.RemoveEmptyEntries))));
+
     /// <summary>CURP / RFC: trimmed, uppercase, no inner spaces; empty → null.</summary>
     public static string? Id(string? value) => value.Clean()?.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();
 }

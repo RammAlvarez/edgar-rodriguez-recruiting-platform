@@ -4,32 +4,54 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { DateKeyPipe, TimestampPipe } from '@platform/ui/pipes';
 import { type ApplicationStep, CandidatePortal, type CandidateApplicationDto } from '../data/portal';
 
-export const STEPS: readonly { readonly step: ApplicationStep; readonly label: string }[] = [
+export const STEPS: readonly { readonly step: ApplicationStep | 'selected'; readonly label: string }[] = [
   { step: 'received', label: 'Recibida' },
   { step: 'contacted', label: 'Contactado' },
   { step: 'interview', label: 'Entrevista' },
-  { step: 'result', label: 'Resultado' },
+  { step: 'selected', label: 'Seleccionado' },
+  { step: 'result', label: 'Contratado' },
 ];
+
+/**
+ * Where the tracker stands: a hire completes every step; «Seleccionado» is Apto (presented to the company);
+ * a closed process stops at the last step, labelled «Concluido» (reasons stay internal, PLAN D77).
+ */
+export function trackerIndex(a: CandidateApplicationDto): number {
+  switch (a.outcome) {
+    case 'hired':
+      return STEPS.length;
+    case 'selected':
+      return 3;
+    case 'closed':
+      return STEPS.length - 1;
+    default:
+      return Math.max(0, STEPS.findIndex((s) => s.step === a.step));
+  }
+}
+
+export function stepLabel(a: CandidateApplicationDto, i: number): string {
+  return i === STEPS.length - 1 && a.outcome === 'closed' ? 'Concluido' : STEPS[i].label;
+}
 
 /** The candidate-facing sentence for an application; reasons and internal stages are never shown (PLAN D77). */
 export function statusMessage(a: CandidateApplicationDto): string {
   switch (a.outcome) {
     case 'selected':
-      return 'Te seleccionamos para presentarte con la empresa. Tu reclutador te dirá los siguientes pasos.';
+      return 'Te seleccionamos para presentarte con la empresa. Te contactaremos con los siguientes pasos.';
     case 'hired':
-      return '¡Felicidades! La empresa te contrató. Tu reclutador te dará los detalles de tu ingreso.';
+      return '¡Felicidades! La empresa te contrató. Te contactaremos con los detalles de tu ingreso.';
     case 'closed':
       return 'Este proceso ya concluyó. Gracias por tu interés.';
     default:
       return a.step === 'interview'
         ? 'Estás en la etapa de entrevista.'
         : a.step === 'contacted'
-          ? 'Tu reclutador ya está en contacto contigo.'
-          : 'Recibimos tu postulación. Tu reclutador se pondrá en contacto contigo.';
+          ? 'Ya estamos en contacto contigo.'
+          : 'Recibimos tu postulación. Nos pondremos en contacto contigo.';
   }
 }
 
-/** «Mi postulación» (SPEC §7, prototype): each application with a friendly tracker and the recruiter to contact. */
+/** «Mi postulación» (SPEC §7, prototype): each application with a friendly tracker, the next interview and who to contact. */
 @Component({
   selector: 'app-application-page',
   imports: [MatIcon, MatProgressBar, DateKeyPipe, TimestampPipe],
@@ -49,7 +71,7 @@ export function statusMessage(a: CandidateApplicationDto): string {
           <div class="muted">Registrada el {{ a.capturedAt | dateKey }}</div>
           <ol class="tracker" [attr.aria-label]="'Avance: ' + labelOf(a)">
             @for (s of steps; track s.step; let i = $index) {
-              <li [class.done]="i < indexOf(a)" [class.current]="i === indexOf(a)">
+              <li [class.done]="i < indexOf(a)" [class.current]="i === indexOf(a)" [class.stopped]="i === indexOf(a) && a.outcome === 'closed'">
                 <span class="dot">
                   @if (i < indexOf(a)) {
                     <mat-icon fontSet="material-symbols-outlined">check</mat-icon>
@@ -57,7 +79,7 @@ export function statusMessage(a: CandidateApplicationDto): string {
                     {{ i + 1 }}
                   }
                 </span>
-                <span class="label">{{ s.label }}</span>
+                <span class="label">{{ label(a, i) }}</span>
               </li>
             }
           </ol>
@@ -73,7 +95,7 @@ export function statusMessage(a: CandidateApplicationDto): string {
           }
           @if (a.recruiterName) {
             <div class="recruiter">
-              <div class="muted">Tu reclutador</div>
+              <div class="muted">Te acompaña</div>
               <div class="name">{{ a.recruiterName }}</div>
               @if (a.recruiterPhone) {
                 <a [href]="'tel:' + a.recruiterPhone"><mat-icon fontSet="material-symbols-outlined">call</mat-icon>{{ a.recruiterPhone }}</a>
@@ -164,6 +186,10 @@ export function statusMessage(a: CandidateApplicationDto): string {
         border-color: var(--mat-sys-primary);
         color: var(--mat-sys-primary);
       }
+      .stopped .dot {
+        border-color: var(--mat-sys-outline);
+        color: var(--mat-sys-on-surface-variant);
+      }
       .current .label {
         color: var(--mat-sys-on-surface);
         font-weight: 500;
@@ -213,12 +239,11 @@ export class ApplicationPage {
   readonly apps = inject(CandidatePortal).applications();
   readonly steps = STEPS;
   readonly message = statusMessage;
-
-  indexOf(a: CandidateApplicationDto): number {
-    return STEPS.findIndex((s) => s.step === a.step);
-  }
+  readonly indexOf = trackerIndex;
+  readonly label = stepLabel;
 
   labelOf(a: CandidateApplicationDto): string {
-    return STEPS[this.indexOf(a)]?.label ?? '';
+    const i = trackerIndex(a);
+    return i >= STEPS.length ? 'Contratado' : stepLabel(a, i);
   }
 }

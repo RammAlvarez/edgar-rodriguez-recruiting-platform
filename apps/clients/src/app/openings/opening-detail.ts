@@ -9,7 +9,8 @@ import { CommentThread } from './comment-thread';
 
 /**
  * Vacante detail of the portal (SPEC §4.6): the candidate list — before Apto only initials, fuente, etapa and fecha de
- * captura; from Apto the full name, sueldo ofrecido, fecha de entrevista and documents completeness — and the comment thread.
+ * captura; from Apto the full name, sueldo ofrecido, fecha de entrevista and documents completeness; once hired the fecha de
+ * ingreso instead of the interview and documents (PLAN D105) — and the comment thread.
  */
 @Component({
   selector: 'app-opening-detail',
@@ -37,7 +38,7 @@ import { CommentThread } from './comment-thread';
           <div class="kpi"><div class="label">Candidatos</div><div class="value">{{ d.candidates.length }}</div></div>
           @if (d.opening.leadRecruiterName) {
             <div class="kpi">
-              <div class="label">Reclutador líder</div>
+              <div class="label">Responsable</div>
               <div class="lead">{{ d.opening.leadRecruiterName }}</div>
               @if (d.opening.leadRecruiterPhone) {
                 <a [href]="'tel:' + d.opening.leadRecruiterPhone">{{ d.opening.leadRecruiterPhone }}</a>
@@ -56,7 +57,16 @@ import { CommentThread } from './comment-thread';
                     <div class="muted">
                       {{ sourceOf(c) }} · capturado el {{ c.capturedAt | dateKey }}
                     </div>
-                    @if (c.isIdentified) {
+                    @if (c.isIdentified && c.stage === 'hired') {
+                      <div class="facts">
+                        @if (c.hiredAt) {
+                          <span>Fecha de ingreso: <strong>{{ c.hiredAt | dateKey }}</strong></span>
+                        }
+                        @if (c.offeredSalary) {
+                          <span>Sueldo ofrecido: <strong>{{ c.offeredSalary | money: true }}</strong></span>
+                        }
+                      </div>
+                    } @else if (c.isIdentified) {
                       <div class="facts">
                         @if (c.offeredSalary) {
                           <span>Sueldo ofrecido: <strong>{{ c.offeredSalary | money: true }}</strong></span>

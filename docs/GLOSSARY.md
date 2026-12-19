@@ -7,7 +7,7 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 
 | UI term (es-MX) | Identifier | Notes |
 |---|---|---|
-| Administrador | `UserRole.Administrator` | Everything, limited by *permisos delegados* (`PermissionModule` grants, optionally scoped to one client). |
+| Administrador | `UserRole.Administrator` | Everything, limited by *permisos* (`PermissionModule` grants, optionally scoped to one client). |
 | Reclutador | `UserRole.Recruiter` | Only the vacantes assigned to them. |
 | Cliente | `UserRole.Client` | Clients-app user, scoped to its own `client_id`. |
 | Candidato | candidate | Candidates-app user, created when a recruiter captures a candidate with an email; not a managed *Usuario*. |
@@ -21,7 +21,18 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Vacante | job opening | A hire fills it (`filled`). |
 | Candidatos | candidates | One application per person × vacante. |
 | Etapa: Nuevo · Contactado · Entrevista · Apto · No apto · Contratado · Descartado | `CandidateStage`: `New` · `Contacted` · `Interview` · `Suitable` · `NotSuitable` · `Hired` · `Discarded` | *No apto* and *Descartado* need a reason; *Contratado* needs the fecha de ingreso. |
-| Apto / Contratado | `is_suitable` / `is_hired` | Follow the stage. |
+| Apto / Contratado | `is_suitable` / `is_hired` | Follow the stage. Leaving *Contratado* is Administrador-only, with a reason (D109). |
+| Responsable (portal del cliente) | `leadRecruiterName` / `leadRecruiterPhone` | The vacante's lead recruiter as the client sees it (D112). |
+| Te acompaña (Mi postulación) | `recruiterName` / `recruiterPhone` / `recruiterEmail` | The candidate's recruiter (D112). |
+| Celular (Mi perfil, usuario) | `users.phone` | Staff phone shown to clients and candidates (D104). |
+| Recibida · Contactado · Entrevista · Seleccionado · Contratado / Concluido | `ApplicationStep` + `ApplicationOutcome` | The candidate's tracker; *Seleccionado* = Apto, *Concluido* = closed without a reason (D77). |
+| Fecha de ingreso | `hiredAt` | Shown to the client and the candidate after a hire (D105). |
+| Buscar persona ya capturada | existing `personId` on «Nuevo candidato» | Reuses a person of the registry for another vacante. |
+| Marcar resultado | `InterviewOutcome` (`pending` · `attended` · `no_show`) | Closes an interview. |
+| Predeterminada | `isDefault` | Template or benefit chosen by default. |
+| Permisos | `PermissionModule` grants | An Administrador grants only the ones they hold (D67, D108). |
+| Define tu contraseña | `/entrar/contrasena?codigo=…` | The staff invitation's page in the admin app (D113). |
+| Verificación en dos pasos | MFA (TOTP) | Users column: *Activa* (`mfaEnabled`), *Requerida, sin activar* (`mfaRequired`), *No activada*. |
 
 ## Nómina
 

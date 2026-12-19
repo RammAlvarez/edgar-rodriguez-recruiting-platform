@@ -30,7 +30,7 @@ import { ClientPortal, countOf, FUNNEL, OPENING_STATUS, type ClientOpeningDto } 
             </div>
             <div class="line"><strong>{{ o.hired }} de {{ o.headcountRequested }} contratados</strong> · {{ o.daysOpen }} días abierta</div>
             @if (o.leadRecruiterName) {
-              <div class="muted">Reclutador líder: {{ o.leadRecruiterName }}@if (o.leadRecruiterPhone) { · {{ o.leadRecruiterPhone }} }</div>
+              <div class="muted">Responsable: {{ o.leadRecruiterName }}@if (o.leadRecruiterPhone) { · {{ o.leadRecruiterPhone }} }</div>
             }
             <div class="funnel" aria-label="Candidatos por etapa">
               @for (f of funnel; track f.stage) {

@@ -7,6 +7,7 @@ using Platform.Core.Abstractions;
 using Platform.Core.Access;
 using Platform.Core.Catalogs;
 using Platform.Core.Http;
+using Platform.Core.Notifications;
 using Platform.Core.People;
 using Platform.Core.Users;
 using Platform.Recruiting.Candidates;
@@ -47,7 +48,8 @@ public sealed record ClientCandidateDto(
     DateOnly CapturedAt,
     decimal? OfferedSalary,
     DateTimeOffset? InterviewAt,
-    decimal? DocumentsCompleteness);
+    decimal? DocumentsCompleteness,
+    DateOnly? HiredAt = null);
 
 public sealed record ClientOpeningDetailDto(ClientOpeningDto Opening, IReadOnlyList<ClientCandidateDto> Candidates);
 
@@ -97,7 +99,7 @@ public static class ClientPortalEndpoints
             .RequireAccess(Client);
 
         g.MapPost("/openings/{id:guid}/comments", async (Guid id, ClientCommentRequest r, DbContext db, RequestContext ctx,
-                CancellationToken ct) =>
+                IClock clock, CancellationToken ct) =>
             {
                 if (!await Openings(db, ctx).AnyAsync(o => o.Uid == id, ct))
                     return ApiResults.NotFound(NotFound);
@@ -110,6 +112,7 @@ public static class ClientPortalEndpoints
                     VisibleToClient = true,
                 };
                 db.Add(comment);
+                await NotifyRecruitersAsync(db, clock, id, comment, ct);
                 await db.SaveChangesAsync(ct);
                 return TypedResults.Ok((await Comments(db, db.Set<OpeningComment>().Where(c => c.Uid == comment.Uid), false, ct)).Single());
             })
@@ -126,6 +129,21 @@ public static class ClientPortalEndpoints
             .WithName("ListClientComments").RequireAccess(Client);
 
         return v1;
+    }
+
+    /// <summary>
+    /// PLAN D107: the vacante's líder and apoyo hear of a client's comment in the bell (and the daily digest), linking to the
+    /// vacante in «Mis vacantes» (only Reclutadores are assigned). Saved with the comment.
+    /// </summary>
+    private static async Task NotifyRecruitersAsync(DbContext db, IClock clock, Guid openingId, OpeningComment comment, CancellationToken ct)
+    {
+        var recruiters = await db.Set<JobOpeningRecruiter>().Where(x => x.JobOpeningId == openingId).Select(x => x.UserId).ToListAsync(ct);
+        if (recruiters.Count == 0)
+            return;
+        var name = (await OpeningQueries.DisplayNames(db, [openingId], ct)).GetValueOrDefault(openingId) ?? "una vacante";
+        await Notifier.NotifyAsync(db, recruiters, new NotificationDraft(NotificationKind.ClientComment, $"client-comment:{comment.Uid}",
+                $"El cliente comentó en {name}", comment.Body, $"/mis-vacantes/{openingId}"),
+            clock.UtcNow, ct);
     }
 
     /// <summary>DATA_MODEL §8: <c>client_id = :client_id AND visible_to_client</c>.</summary>
@@ -177,7 +195,7 @@ public static class ClientPortalEndpoints
                 .Select(t => (Guid?)t.Uid).SingleOrDefaultAsync(ct);
         var rows = await db.Set<Candidate>().AsNoTracking().Where(c => c.JobOpeningId == id)
             .OrderByDescending(c => c.CapturedAt).ThenByDescending(c => c.Id)
-            .Join(db.Set<Person>(), c => c.PersonId, p => p.Uid, (c, p) => new { c, p.FirstNames, p.LastNamePaternal, p.FullName })
+            .Join(db.Set<Person>(), c => c.PersonId, p => p.Uid, (c, p) => new { c, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal })
             .ToListAsync(ct);
         var identifiedIds = rows.Where(r => Identified.Contains(r.c.Stage)).Select(r => r.c.Uid).ToList();
         var now = clock.UtcNow;
@@ -193,12 +211,20 @@ public static class ClientPortalEndpoints
                     r.c.CapturedAt, null, null, null));
                 continue;
             }
+            var name = PersonText.Prose(r.FirstNames, r.LastNamePaternal, r.LastNameMaternal);
+            // A hire shows the fecha de ingreso, not the past interview nor the documents % (PLAN D105).
+            if (r.c.Stage == CandidateStage.Hired)
+            {
+                candidates.Add(new ClientCandidateDto(r.c.Uid, true, name, r.c.Source, r.c.Stage, r.c.CapturedAt, r.c.OfferedSalary,
+                    null, null, r.c.HiredAt));
+                continue;
+            }
             // The next pending interview, otherwise the latest one held.
             var mine = interviews[r.c.Uid].ToList();
             var interview = mine.Where(i => i.ScheduledAt >= now && i.Outcome == InterviewOutcome.Pending).MinBy(i => i.ScheduledAt)
                 ?? mine.MaxBy(i => i.ScheduledAt);
             var completeness = templateId is { } t ? await DocumentEndpoints.Completeness(db, r.c.PersonId, t, ct) : (decimal?)null;
-            candidates.Add(new ClientCandidateDto(r.c.Uid, true, r.FullName, r.c.Source, r.c.Stage, r.c.CapturedAt, r.c.OfferedSalary,
+            candidates.Add(new ClientCandidateDto(r.c.Uid, true, name, r.c.Source, r.c.Stage, r.c.CapturedAt, r.c.OfferedSalary,
                 interview?.ScheduledAt, completeness));
         }
         return TypedResults.Ok(new ClientOpeningDetailDto(card, candidates));

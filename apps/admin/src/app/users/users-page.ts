@@ -56,16 +56,29 @@ import { UserPanel, type UserPanelData } from './user-panel';
             <td mat-cell *matCellDef="let u">{{ clientOf(u) }}</td>
           </ng-container>
           <ng-container matColumnDef="mfa">
-            <th mat-header-cell mat-sort-header="mfa" *matHeaderCellDef>MFA</th>
+            <th mat-header-cell mat-sort-header="mfa" *matHeaderCellDef>Verificación en dos pasos</th>
             <td mat-cell *matCellDef="let u">
-              <mat-icon fontSet="material-symbols-outlined" [matTooltip]="u.mfaRequired ? 'MFA requerido' : 'MFA opcional'">
-                {{ u.mfaRequired ? 'verified_user' : 'remove_moderator' }}
-              </mat-icon>
+              @if (u.role === 'client') {
+                <span class="muted">—</span>
+              } @else if (u.mfaEnabled) {
+                <span class="pill positive">Activa</span>
+              } @else if (u.mfaRequired) {
+                <span class="pill tertiary">Requerida, sin activar</span>
+              } @else {
+                <span class="muted">No activada</span>
+              }
             </td>
           </ng-container>
           <ng-container matColumnDef="lastLogin">
             <th mat-header-cell mat-sort-header="lastLogin" *matHeaderCellDef>Último acceso</th>
-            <td mat-cell *matCellDef="let u">{{ u.lastLoginAt ? (u.lastLoginAt | timestamp) : 'Invitación pendiente' }}</td>
+            <td mat-cell *matCellDef="let u">
+              @if (u.lastLoginAt) {
+                {{ u.lastLoginAt | timestamp }}
+              } @else {
+                <!-- A status, not a date: a muted pill (UX inspection 2026-12-19). -->
+                <span class="pill">Invitación pendiente</span>
+              }
+            </td>
           </ng-container>
           <ng-container matColumnDef="active">
             <th mat-header-cell mat-sort-header="active" *matHeaderCellDef>Activo</th>
@@ -97,7 +110,7 @@ export class UsersPage {
     email: (u) => u.email,
     role: (u) => this.roleLabel(u),
     client: (u) => this.clientOf(u),
-    mfa: (u) => u.mfaRequired,
+    mfa: (u) => (u.mfaEnabled ? 2 : u.mfaRequired ? 1 : 0),
     lastLogin: (u) => u.lastLoginAt,
     active: (u) => u.isActive,
   };

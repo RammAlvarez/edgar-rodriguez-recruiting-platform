@@ -17,11 +17,12 @@ import { CatalogsRepository, ClientsRepository, UsersRepository } from '../data/
 import { ClientPanel, type ClientPanelData } from './client-panel';
 import { ContactPanel, type ContactPanelData } from './contact-panel';
 import { SitePanel, type SitePanelData } from './site-panel';
+import { DaysPipe } from '../data/days';
 
 /** Reclutamiento → Clientes → detail (SPEC §4.5): counters, Vacantes with «Nueva vacante» (Cliente preset), Contactos with «Invitar al portal», Sitios. */
 @Component({
   selector: 'app-client-detail',
-  imports: [MatTabGroup, MatTab, MatButton, MatIconButton, MatIcon, MatProgressBar, MatTooltip, RouterLink],
+  imports: [DaysPipe, MatTabGroup, MatTab, MatButton, MatIconButton, MatIcon, MatProgressBar, MatTooltip, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -64,7 +65,7 @@ import { SitePanel, type SitePanelData } from './site-panel';
                       {{ o.displayName }}
                       <span class="pill" [class]="statusOf(o).tone">{{ statusOf(o).label }}</span>
                     </div>
-                    <div class="muted">{{ o.hired }} de {{ o.headcountRequested }} contratados · {{ o.daysOpen }} días · {{ o.leadRecruiterName ?? 'Sin líder' }}</div>
+                    <div class="muted">{{ o.hired }} de {{ o.headcountRequested }} contratados · {{ o.daysOpen | days: 'text' }} · {{ o.leadRecruiterName ?? 'Sin líder' }}</div>
                   </div>
                 </div>
               } @empty {
@@ -174,8 +175,13 @@ export class ClientDetail {
       });
   }
 
+  /**
+   * Puesto · correo · celular. The client's first contact is created with the puesto «Contacto principal», which the
+   * «Principal» pill already says: it is left out then (UX inspection 2026-12-19).
+   */
   contactLine(k: ContactDto): string {
-    return [k.jobTitle, k.email, k.phone].filter(Boolean).join(' · ') || 'Sin datos de contacto';
+    const title = k.isPrimary && /^\s*(contacto\s+)?principal\s*$/i.test(k.jobTitle ?? '') ? null : k.jobTitle;
+    return [title, k.email, k.phone].filter(Boolean).join(' · ') || 'Sin datos de contacto';
   }
 
   siteLine(s: SiteDto): string {

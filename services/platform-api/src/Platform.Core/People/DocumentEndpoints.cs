@@ -73,14 +73,20 @@ public static class DocumentEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict).RequireAccess(Staff).Invalidates(Tag, PeopleEndpoints.Tag);
 
         docs.MapPost("/reject", (Guid id, RejectDocumentRequest r, DbContext db, RequestContext ctx, IClock clock, IPersonScope scope,
-                CancellationToken ct) =>
+                IEnumerable<Notifications.ICandidateDocumentListener> listeners, CancellationToken ct) =>
                 Review(db, scope, id, d =>
                 {
                     d.Status = DocumentStatus.Rejected;
                     d.RejectionReason = r.Reason.Trim();
                     d.ValidatedBy = ctx.RequiredPrincipal.UserId;
                     d.ValidatedAt = clock.UtcNow;
-                }, ct))
+                }, ct, async d =>
+                {
+                    // After the save: the candidate is emailed the reason (PLAN D107).
+                    var name = await db.Set<DocumentType>().Where(t => t.Uid == d.DocumentTypeId).Select(t => t.NameEs).SingleAsync(ct);
+                    foreach (var listener in listeners)
+                        await listener.RejectedAsync(db, d.PersonId, name, d.RejectionReason!, ct);
+                }))
             .WithName("RejectDocument").Validate<RejectDocumentRequest>().Produces<PersonDocumentDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
             .RequireAccess(Staff).Invalidates(Tag, PeopleEndpoints.Tag);
@@ -197,7 +203,8 @@ public static class DocumentEndpoints
         return TypedResults.Ok(PersonDocumentDto.From(doc));
     }
 
-    private static async Task<IResult> Review(DbContext db, IPersonScope scope, Guid id, Action<PersonDocument> apply, CancellationToken ct)
+    private static async Task<IResult> Review(DbContext db, IPersonScope scope, Guid id, Action<PersonDocument> apply, CancellationToken ct,
+        Func<PersonDocument, Task>? saved = null)
     {
         if (await db.Set<PersonDocument>().SingleOrDefaultAsync(d => d.Uid == id, ct) is not { } doc
             || !await scope.CanAccessAsync(doc.PersonId, ct))
@@ -206,6 +213,8 @@ public static class DocumentEndpoints
             return ApiResults.Conflict("Hay una versión más reciente de este documento; revisa esa.");
         apply(doc);
         await db.SaveChangesAsync(ct);
+        if (saved is not null)
+            await saved(doc);
         return TypedResults.Ok(PersonDocumentDto.From(doc));
     }
 

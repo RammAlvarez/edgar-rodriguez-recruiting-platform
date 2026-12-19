@@ -10,6 +10,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { apiMessage } from '@platform/api-client';
 import type { AssignmentRole, RecruiterDetailDto } from '../data/api-types';
 import { OpeningsRepository, RecruitersRepository } from '../data/recruiting-repositories';
+import { DaysPipe } from '../data/days';
 
 export interface AssignOpeningData {
   readonly recruiter: RecruiterDetailDto;
@@ -21,7 +22,7 @@ export interface AssignOpeningData {
  */
 @Component({
   selector: 'app-assign-opening-panel',
-  imports: [MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatPrefix, MatInput, MatIcon, MatCheckbox,
+  imports: [DaysPipe, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatPrefix, MatInput, MatIcon, MatCheckbox,
     MatButtonToggleGroup, MatButtonToggle, MatButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -40,7 +41,7 @@ export interface AssignOpeningData {
         @for (o of rows(); track o.id) {
           <div class="row">
             <mat-checkbox [checked]="selected().has(o.id)" (change)="toggle(o.id, $event.checked)">{{ o.displayName }}</mat-checkbox>
-            <span class="muted">{{ o.leadRecruiterName ?? 'Sin líder' }} · {{ o.daysOpen }} d</span>
+            <span class="muted">{{ o.leadRecruiterName ?? 'Sin líder' }} · {{ o.daysOpen | days: 'short' }}</span>
             @if (role() === 'lead' && selected().has(o.id) && o.leadRecruiterName) {
               <span class="note">{{ o.leadRecruiterName }} pasará a Apoyo</span>
             }

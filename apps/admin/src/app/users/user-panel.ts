@@ -25,6 +25,8 @@ export interface UserPanelData {
   readonly user: UserDto | null;
   readonly clients: readonly ClientOptionDto[];
   readonly myId: string;
+  /** «Invitar reclutador» (Reclutadores): the role is fixed. */
+  readonly fixedRole?: UserRole;
 }
 
 /** «Invitar usuario» / «Editar usuario»: one side panel with the same fields (ARCHITECTURE §9.12). */
@@ -49,7 +51,7 @@ export interface UserPanelData {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 mat-dialog-title>{{ editing ? 'Editar usuario' : 'Invitar usuario' }}</h2>
+    <h2 mat-dialog-title>{{ editing ? 'Editar usuario' : data.fixedRole === 'recruiter' ? 'Invitar reclutador' : 'Invitar usuario' }}</h2>
     <mat-dialog-content>
       <form class="panel-form" [formGroup]="form" (ngSubmit)="save()" id="user-form" novalidate>
         <mat-form-field>
@@ -65,6 +67,14 @@ export interface UserPanelData {
           }
           <mat-error>{{ msg('email') }}</mat-error>
         </mat-form-field>
+        @if (role() !== 'client') {
+          <mat-form-field>
+            <mat-label>Celular</mat-label>
+            <input matInput formControlName="phone" inputmode="tel" autocomplete="off" maxlength="10" />
+            <mat-hint>10 dígitos; lo ven sus clientes y candidatos</mat-hint>
+            <mat-error>{{ msg('phone') }}</mat-error>
+          </mat-form-field>
+        }
         <mat-form-field>
           <mat-label>Rol</mat-label>
           <mat-select formControlName="role">
@@ -98,7 +108,7 @@ export interface UserPanelData {
           }
         }
         @if (role() === 'administrator') {
-          <h3 class="section-title">Permisos delegados</h3>
+          <h3 class="section-title">Permisos</h3>
           <div formGroupName="grants" class="checks">
             @for (g of grantOptions; track g.module) {
               <mat-checkbox [formControlName]="g.module">{{ g.label }}</mat-checkbox>
@@ -124,9 +134,11 @@ export interface UserPanelData {
         }
         @if (editing) {
           <div class="secondary-actions">
-            <button matButton="outlined" type="button" (click)="resend()" [disabled]="busy() || !data.user!.isActive">
-              <mat-icon fontSet="material-symbols-outlined">forward_to_inbox</mat-icon>Reenviar invitación
-            </button>
+            @if (!data.user!.acceptedAt) {
+              <button matButton="outlined" type="button" (click)="resend()" [disabled]="busy() || !data.user!.isActive">
+                <mat-icon fontSet="material-symbols-outlined">forward_to_inbox</mat-icon>Reenviar invitación
+              </button>
+            }
             @if (data.user!.id !== data.myId && data.user!.role !== 'client') {
               <button matButton="outlined" type="button" (click)="resetMfa()" [disabled]="busy()">Restablecer verificación en dos pasos</button>
             }
@@ -174,8 +186,10 @@ export class UserPanel {
     : null;
   readonly emailLocked = !!this.data.user?.acceptedAt;
   readonly roles = (Object.keys(ROLE_LABELS) as UserRole[]).map((value) => ({ value, label: ROLE_LABELS[value] }));
-  readonly grantOptions = GRANTS;
   private readonly initial = fromGrants(this.data.user?.grants ?? []);
+  /** Only what the inviter holds (PLAN D67, D108) — plus what the edited user already has, so nothing is hidden from view. */
+  private readonly held = new Set((this.session.me()?.grants ?? []).map((g) => g.module));
+  readonly grantOptions = GRANTS.filter((g) => this.held.has(g.module) || this.initial.modules.includes(g.module));
   readonly scopeHint = this.initial.mixed
     ? 'Los permisos tenían distintos clientes; al guardar se aplica el cliente elegido.'
     : 'Reclutamiento, Usuarios y Reportes de reclutamiento aplican siempre a todos los clientes.';
@@ -183,7 +197,11 @@ export class UserPanel {
   readonly form = inject(FormBuilder).group({
     displayName: [this.data.user?.displayName ?? '', [Validators.required, Validators.maxLength(120)]],
     email: [this.data.user?.email ?? '', [Validators.required, zodValidator(emailSchema)]],
-    role: [(this.data.user?.role ?? 'recruiter') as UserRole, Validators.required],
+    role: [
+      { value: (this.data.user?.role ?? this.data.fixedRole ?? 'recruiter') as UserRole, disabled: !!this.data.fixedRole },
+      Validators.required,
+    ],
+    phone: [this.data.user?.phone ?? '', [Validators.pattern(/^\d{10}$/)]],
     clientId: [this.data.user?.clientId ?? (null as string | null)],
     isActive: [this.data.user?.isActive ?? true],
     mfaRequired: [this.data.user?.mfaRequired ?? false],
@@ -191,7 +209,7 @@ export class UserPanel {
       Object.fromEntries(
         GRANTS.map((g) => [
           g.module,
-          this.data.user ? this.initial.modules.includes(g.module) : DEFAULT_ADMIN_GRANTS.includes(g.module),
+          this.data.user ? this.initial.modules.includes(g.module) : DEFAULT_ADMIN_GRANTS.includes(g.module) && this.held.has(g.module),
         ]),
       ) as Record<PermissionModule, boolean>,
     ),
@@ -223,6 +241,7 @@ export class UserPanel {
     const modules = GRANTS.map((g) => g.module).filter((m) => v.grants[m]);
     const grants = role === 'administrator' ? toGrants(modules, v.onlyClientId ?? null) : null;
     const clientId = role === 'client' ? (v.clientId ?? null) : null;
+    const phone = role === 'client' ? null : v.phone?.trim() || null;
     await this.run(async () => {
       if (this.data.user) {
         await this.users.update(this.data.user.id, {
@@ -233,6 +252,7 @@ export class UserPanel {
           isActive: v.isActive!,
           mfaRequired: v.mfaRequired!,
           grants,
+          phone,
         });
         this.snack.open('Usuario actualizado', undefined, { duration: 4000 });
       } else {
@@ -243,6 +263,7 @@ export class UserPanel {
           clientId,
           grants,
           clientContactId: null,
+          phone,
         });
         this.snack.open(
           result.invitationSent ? `Invitación enviada a ${result.user.email}` : 'Usuario creado; no se pudo enviar el correo',

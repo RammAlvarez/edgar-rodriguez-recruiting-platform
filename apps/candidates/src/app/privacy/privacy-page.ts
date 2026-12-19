@@ -27,7 +27,7 @@ import { CandidatePortal } from '../data/portal';
             <li>Tus datos personales y los documentos que subas se usan solo para tu proceso de reclutamiento. Si te contratan, trabajarás para la empresa de la vacante.</li>
             <li>Los consulta el equipo de reclutamiento. La empresa de la vacante ve tus iniciales y en qué etapa vas; cuando te seleccionamos para presentarte, ve también tu nombre, el sueldo ofrecido, la fecha de tu entrevista y cuántos documentos entregaste. Nunca ve tus documentos ni tus datos de contacto.</li>
             <li>Tus documentos se guardan en un almacenamiento privado y cada vez que alguien del equipo los consulta queda registrado.</li>
-            <li>Puedes pedir que se corrijan o eliminen tus datos con tu reclutador.</li>
+            <li>Puedes pedir que se corrijan o eliminen tus datos con quien te acompaña en el proceso.</li>
           </ul>
           <mat-checkbox [checked]="agreed()" (change)="agreed.set($event.checked)">He leído el aviso de privacidad y acepto el uso de mis datos</mat-checkbox>
           @if (error()) {

@@ -85,11 +85,14 @@ public static class CandidateEndpoints
     public static async Task<List<CandidateListItemDto>> ListItems(DbContext db, IQueryable<Candidate> q, IClock clock, CancellationToken ct)
     {
         var rows = await q.OrderByDescending(c => c.CapturedAt).ThenByDescending(c => c.Id)
-            .Join(db.Set<Person>(), c => c.PersonId, p => p.Uid, (c, p) => new { c, p.FullName, p.MobilePhone })
+            .Join(db.Set<Person>(), c => c.PersonId, p => p.Uid, (c, p) => new { c, p.FullName, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal, p.MobilePhone })
             .Join(db.Set<JobOpening>(), x => x.c.JobOpeningId, o => o.Uid, (x, o) => new
             {
                 x.c,
                 x.FullName,
+                x.FirstNames,
+                x.LastNamePaternal,
+                x.LastNameMaternal,
                 x.MobilePhone,
                 Client = db.Set<Client>().Where(cl => cl.Uid == o.ClientId).Select(cl => cl.ShortName).First(),
                 Recruiter = db.Set<User>().Where(u => u.Uid == x.c.RecruiterId).Select(u => u.DisplayName).FirstOrDefault(),
@@ -97,7 +100,8 @@ public static class CandidateEndpoints
             .AsNoTracking().Take(500).ToListAsync(ct);
         var names = await OpeningQueries.DisplayNames(db, rows.Select(r => r.c.JobOpeningId).Distinct().ToList(), ct);
         var today = clock.Today();
-        return rows.Select(r => new CandidateListItemDto(r.c.Uid, r.c.PersonId, r.FullName, r.MobilePhone, r.c.JobOpeningId,
+        return rows.Select(r => new CandidateListItemDto(r.c.Uid, r.c.PersonId, r.FullName,
+            PersonText.Prose(r.FirstNames, r.LastNamePaternal, r.LastNameMaternal), r.MobilePhone, r.c.JobOpeningId,
             names[r.c.JobOpeningId], r.Client, r.c.RecruiterId, r.Recruiter, r.c.Source, r.c.Stage, r.c.IsSuitable, r.c.IsHired,
             r.c.CapturedAt, r.c.HiredAt, r.c.DaysInProcess(today), r.c.OfferedSalary)).ToList();
     }
@@ -116,7 +120,7 @@ public static class CandidateEndpoints
         var name = (await OpeningQueries.DisplayNames(db, [o.Uid], ct))[o.Uid];
         return new CandidateDetailDto(c.Uid, PersonDto.From(person), o.Uid, name, o.ClientId, client, o.Status, o.DocumentTemplateId,
             c.RecruiterId, recruiter, c.Source, c.Stage, c.IsSuitable, c.IsHired, c.CapturedAt, c.HiredAt, c.DaysInProcess(clock.Today()),
-            c.OfferedSalary, c.Comments, c.DiscardReason);
+            c.OfferedSalary, c.Comments, c.DiscardReason, PersonText.Prose(person.FirstNames, person.LastNamePaternal, person.LastNameMaternal));
     }
 
     private static async Task<IResult> Create(CreateCandidateRequest r, DbContext db, RequestContext ctx, IClock clock,
@@ -191,7 +195,7 @@ public static class CandidateEndpoints
     }
 
     private static async Task<IResult> MoveStage(Guid id, MoveStageRequest r, DbContext db, RequestContext ctx, IClock clock,
-        CancellationToken ct)
+        IEmailSender email, AppLinks links, ILoggerFactory logs, CancellationToken ct)
     {
         if (await RecruitingScope.Candidates(db, ctx).SingleOrDefaultAsync(c => c.Uid == id, ct) is not { } c)
             return ApiResults.NotFound(RecruitingScope.CandidateNotFound);
@@ -200,6 +204,12 @@ public static class CandidateEndpoints
             return ApiResults.Conflict(CandidateMessages.SameStage);
         if (opening.Status is OpeningStatus.Paused or OpeningStatus.Cancelled)
             return ApiResults.Conflict(CandidateMessages.OpeningClosed(opening.Status));
+        // PLAN D109: undoing a hire is an Administrador's, with a reason kept in the Historial.
+        var undoesHire = c.Stage == CandidateStage.Hired;
+        if (undoesHire && ctx.RequiredPrincipal.Role != UserRole.Administrator)
+            return ApiResults.Forbidden(CandidateMessages.UndoHireForbidden);
+        if (undoesHire && r.Reason.Clean() is null)
+            return ApiResults.Validation(new Dictionary<string, string[]> { ["reason"] = [CandidateMessages.UndoHireReasonRequired] });
         if (r.Stage == CandidateStage.Hired)
         {
             if (r.HiredAt < c.CapturedAt)
@@ -210,7 +220,8 @@ public static class CandidateEndpoints
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var reason = r.Stage is CandidateStage.NotSuitable or CandidateStage.Discarded ? r.Reason.Clean() : null;
+        var discards = r.Stage is CandidateStage.NotSuitable or CandidateStage.Discarded;
+        var reason = discards || undoesHire ? r.Reason.Clean() : null;
         db.Add(StageChange(ctx, clock, c, c.Stage, r.Stage, reason));
         c.Stage = r.Stage;
         c.IsSuitable = r.Stage switch
@@ -221,11 +232,14 @@ public static class CandidateEndpoints
         };
         c.IsHired = r.Stage == CandidateStage.Hired;
         c.HiredAt = c.IsHired ? r.HiredAt : null;
-        c.DiscardReason = reason;
+        c.DiscardReason = discards ? reason : null;
         await db.SaveChangesAsync(ct);
         await OpeningRules.RecomputeAsync(db, opening, ctx, clock, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+        // PLAN D107: the candidate hears of the hire and the fecha de ingreso, after the commit.
+        if (c.IsHired)
+            await CandidateEmails.HiredAsync(db, email, links, logs, c.Uid, c.HiredAt!.Value, ct);
 
         var detail = (await Detail(db, ctx, id, clock, ct))!;
         var hiredNow = await db.Set<Candidate>().CountAsync(x => x.JobOpeningId == opening.Uid && x.IsHired, ct);

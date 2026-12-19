@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatCheckbox } from '@angular/material/checkbox';
+import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
@@ -24,6 +24,7 @@ import { AssignRecruiterPanel, type AssignRecruiterData } from './assign-recruit
 import { Kanban } from './kanban';
 import { OpeningPanel, type OpeningPanelData } from './opening-panel';
 import { prompt } from './prompt-dialog';
+import { DaysPipe } from '../data/days';
 
 /**
  * «Detalle de vacante» (SPEC §4.1, ARCHITECTURE §9 2a): "Cliente – Puesto", status, counters, líder; tabs Pipeline (Kanban),
@@ -32,7 +33,7 @@ import { prompt } from './prompt-dialog';
  */
 @Component({
   selector: 'app-opening-detail',
-  imports: [MatSortModule, UiPager, 
+  imports: [DaysPipe, MatSortModule, UiPager, 
     FormsModule,
     RouterLink,
     MatButton,
@@ -47,7 +48,8 @@ import { prompt } from './prompt-dialog';
     MatFormField,
     MatLabel,
     MatInput,
-    MatCheckbox,
+    MatButtonToggleGroup,
+    MatButtonToggle,
     Kanban,
     MoneyPipe,
     DateKeyPipe,
@@ -107,12 +109,12 @@ import { prompt } from './prompt-dialog';
             </mat-menu>
           }
         </header>
-        <div class="kpis">
+        <div class="kpis stats">
           <div class="kpi"><div class="label">Solicitadas</div><div class="value">{{ o.headcountRequested }}</div></div>
           <div class="kpi"><div class="label">Contratados</div><div class="value">{{ o.hired }}</div></div>
           <div class="kpi"><div class="label">Candidatos</div><div class="value">{{ total(o) }}</div></div>
-          <div class="kpi"><div class="label">Días abierta</div><div class="value">{{ o.daysOpen }}</div></div>
-          <div class="kpi"><div class="label">Sueldo mensual</div><div class="value">{{ o.monthlySalary | money: true }}</div></div>
+          <div class="kpi"><div class="label">Días abierta</div><div class="value">{{ o.daysOpen | days }}</div></div>
+          <div class="kpi wide"><div class="label">Sueldo mensual</div><div class="value">{{ (o.monthlySalary | money: true) || '—' }}</div></div>
         </div>
         <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
           <mat-tab label="Pipeline">
@@ -147,7 +149,7 @@ import { prompt } from './prompt-dialog';
                 </ng-container>
                 <ng-container matColumnDef="days">
                   <th mat-header-cell mat-sort-header="days" *matHeaderCellDef class="num">Días de proceso</th>
-                  <td mat-cell *matCellDef="let c" class="num">{{ c.daysInProcess }}</td>
+                  <td mat-cell *matCellDef="let c" class="num">{{ c.daysInProcess | days }}</td>
                 </ng-container>
                 <tr mat-header-row *matHeaderRowDef="candidateColumns"></tr>
                 <tr mat-row *matRowDef="let c; columns: candidateColumns" class="clickable" tabindex="0"
@@ -164,7 +166,7 @@ import { prompt } from './prompt-dialog';
               <p class="list-empty">Plantilla: <strong>{{ template(o)?.nameEs ?? '—' }}</strong></p>
               @for (i of templateItems(o); track i.code) {
                 <div class="list-row">
-                  <mat-icon fontSet="material-symbols-outlined" class="muted">description</mat-icon>
+                  <mat-icon fontSet="material-symbols-outlined" class="muted" aria-hidden="true">description</mat-icon>
                   <div class="grow"><div class="title">{{ i.name }}</div></div>
                   <span class="pill" [class.positive]="i.required">{{ i.required ? 'Obligatorio' : 'Opcional' }}</span>
                 </div>
@@ -180,7 +182,7 @@ import { prompt } from './prompt-dialog';
                     <div>{{ c.body }}</div>
                   </div>
                   @if (!c.visibleToClient) {
-                    <span class="pill">Interno</span>
+                    <span class="pill">Nota interna</span>
                   }
                 </div>
               } @empty {
@@ -188,12 +190,20 @@ import { prompt } from './prompt-dialog';
               }
             </div>
             <form class="comment-form" (ngSubmit)="postComment(o)">
-              <mat-form-field class="grow">
-                <mat-label>Escribe un comentario</mat-label>
-                <textarea matInput name="comment" [(ngModel)]="commentText" rows="2" maxlength="2000"></textarea>
-              </mat-form-field>
-              <mat-checkbox name="visible" [(ngModel)]="commentVisible">Visible para el cliente</mat-checkbox>
-              <button matButton="filled" type="submit" [disabled]="!commentText.trim() || posting()">Publicar</button>
+              <!-- Both choices named (UX inspection 2026-12-19): a reply the client reads in the portal, or a note only staff see. -->
+              <mat-button-toggle-group name="visible" [(ngModel)]="commentVisible" aria-label="Quién lo ve" hideSingleSelectionIndicator>
+                <mat-button-toggle [value]="true">Respuesta visible para el cliente</mat-button-toggle>
+                <mat-button-toggle [value]="false">Nota interna (solo el equipo)</mat-button-toggle>
+              </mat-button-toggle-group>
+              <div class="comment-row">
+                <mat-form-field class="grow" subscriptSizing="dynamic">
+                  <mat-label>{{ commentVisible ? 'Respuesta para el cliente' : 'Nota interna' }}</mat-label>
+                  <textarea matInput name="comment" [(ngModel)]="commentText" rows="2" maxlength="2000"></textarea>
+                </mat-form-field>
+                <button matButton="filled" type="submit" [disabled]="!commentText.trim() || posting()">
+                  {{ commentVisible ? 'Enviar al cliente' : 'Guardar nota' }}
+                </button>
+              </div>
             </form>
           </mat-tab>
           <mat-tab label="Actividad">
@@ -219,9 +229,13 @@ import { prompt } from './prompt-dialog';
             <dt>Fecha cubierta</dt><dd>{{ (o.filledAt | dateKey) || '—' }}</dd>
             <dt>Horario</dt><dd>{{ o.schedule ?? '—' }}</dd>
             <dt>Prestaciones</dt><dd>{{ o.benefits.join(', ') || '—' }}</dd>
-            <dt>Banco de pago</dt><dd>{{ banksOf(o) || '—' }}</dd>
+            <dt>Banco de pago</dt>
+            <dd>
+              {{ banksOf(o) || '—' }}
+              <div class="muted hint">Banco en el que el cliente paga la nómina; hay candidatos que no aceptan si tienen adeudo en ese banco.</div>
+            </dd>
             <dt>Nivel de estudios</dt><dd>{{ educationOf(o) ?? '—' }}</dd>
-            <dt>Experiencia</dt><dd>{{ o.yearsExperience ?? 0 }} años · {{ o.requiredExperience ?? '—' }}</dd>
+            <dt>Experiencia</dt><dd>{{ experience(o) }}</dd>
             @if (!workspace) {
               <dt>Sexo / Edad (interno)</dt><dd>{{ gender(o) }} · {{ o.ageRange ?? '—' }}</dd>
             }
@@ -240,14 +254,38 @@ import { prompt } from './prompt-dialog';
     }
     .comment-form {
       display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .comment-row {
+      display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 12px;
-      margin-top: 12px;
+      align-self: stretch;
       .grow {
         flex: 1;
         min-width: 240px;
       }
+    }
+    /* One row at 1280 px, the amount never split over two lines (UX inspection 2026-12-19). */
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      .kpi {
+        flex: 1 1 120px;
+      }
+      .kpi.wide {
+        flex: 2 1 200px;
+      }
+      .value {
+        white-space: nowrap;
+      }
+    }
+    .hint {
+      font: var(--mat-sys-body-small);
     }
     .details {
       margin-top: 32px;
@@ -334,11 +372,21 @@ export class OpeningDetail {
 
   templateItems(o: OpeningDetailDto) {
     const types = new Map((this.catalogs.value()?.documentTypes ?? []).map((t) => [t.id, t]));
-    return (this.template(o)?.items ?? []).map((i) => ({
-      code: types.get(i.documentTypeId)?.code ?? i.documentTypeId,
-      name: types.get(i.documentTypeId)?.nameEs ?? '—',
-      required: i.isRequired,
-    }));
+    // Mandatory first, each group in the template's order (UX inspection 2026-12-19).
+    return (this.template(o)?.items ?? [])
+      .map((i) => ({
+        code: types.get(i.documentTypeId)?.code ?? i.documentTypeId,
+        name: types.get(i.documentTypeId)?.nameEs ?? '—',
+        required: i.isRequired,
+      }))
+      .sort((a, b) => Number(b.required) - Number(a.required));
+  }
+
+  /** «2 años · Atención a clientes», «Atención a clientes», or «Sin requisito» when neither was captured. */
+  experience(o: OpeningDetailDto): string {
+    const years = Number(o.yearsExperience ?? 0);
+    const parts = [years > 0 ? (years === 1 ? '1 año' : `${years} años`) : null, o.requiredExperience?.trim() || null].filter(Boolean);
+    return parts.length ? parts.join(' · ') : 'Sin requisito';
   }
 
   banksOf(o: OpeningDetailDto): string {

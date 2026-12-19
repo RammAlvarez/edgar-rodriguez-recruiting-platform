@@ -9,10 +9,10 @@ import { MatTableModule } from '@angular/material/table';
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { MatTooltip } from '@angular/material/tooltip';
 import { apiMessage } from '@platform/api-client';
-import { confirm, openSidePanel, Pager, type SortValue, UiPager } from '@platform/ui';
+import { confirm, openSidePanel, Pager, Session, type SortValue, UiPager } from '@platform/ui';
 import type { DocumentTemplateDto } from '../data/api-types';
 import { CatalogsRepository } from '../data/repositories';
-import { CATALOGS, type CatalogDef, type Row } from './catalog-defs';
+import { CATALOGS, catalogsFor, type CatalogDef, hasPayrollGrant, isPayrollDocumentType, type Row } from './catalog-defs';
 import { CatalogPanel, type CatalogPanelData } from './catalog-panel';
 import { TemplatePanel, type TemplatePanelData } from './template-panel';
 
@@ -43,9 +43,11 @@ import { TemplatePanel, type TemplatePanelData } from './template-panel';
                     <mat-icon fontSet="material-symbols-outlined">event_available</mat-icon>Agregar festivos de ley {{ year }}
                   </button>
                 }
-                <button matButton="filled" type="button" (click)="open(def, null)">
-                  <mat-icon fontSet="material-symbols-outlined">add</mat-icon>Agregar
-                </button>
+                @if (def.canCreate !== false) {
+                  <button matButton="filled" type="button" (click)="open(def, null)">
+                    <mat-icon fontSet="material-symbols-outlined">add</mat-icon>Agregar
+                  </button>
+                }
               </div>
               <div class="table-card">
                 <table mat-table matSort [matSortActive]="pagers[def.key].sort().active" [matSortDirection]="pagers[def.key].sort().direction" (matSortChange)="pagers[def.key].sortChange($event)" [dataSource]="pagers[def.key].slice(def.rows(c), rowValue)">
@@ -75,7 +77,6 @@ import { TemplatePanel, type TemplatePanelData } from './template-panel';
                     <td [attr.colspan]="columnsOf(def).length">Sin registros. Los que agregues aparecerán aquí.</td>
                   </tr>
                 </table>
-              <ui-pager [pager]="templatePager" [total]="c.documentTemplates.length" />
                 <ui-pager [pager]="pagers[def.key]" [total]="def.rows(c).length" />
               </div>
             </mat-tab>
@@ -87,7 +88,7 @@ import { TemplatePanel, type TemplatePanelData } from './template-panel';
               </button>
             </div>
             <div class="table-card">
-              <table mat-table matSort [matSortActive]="templatePager.sort().active" [matSortDirection]="templatePager.sort().direction" (matSortChange)="templatePager.sortChange($event)" [dataSource]="templatePager.slice(c.documentTemplates, templateSortBy)">
+              <table mat-table matSort [matSortActive]="templatePager.sort().active" [matSortDirection]="templatePager.sort().direction" (matSortChange)="templatePager.sortChange($event)" [dataSource]="templatePager.slice(templatesOf(c), templateSortBy)">
                 <ng-container matColumnDef="name">
                   <th mat-header-cell mat-sort-header="name" *matHeaderCellDef>Plantilla</th>
                   <td mat-cell *matCellDef="let t">{{ t.nameEs }}</td>
@@ -105,12 +106,13 @@ import { TemplatePanel, type TemplatePanelData } from './template-panel';
                   <td mat-cell *matCellDef="let t" class="num">{{ t.items.length - requiredCount(t) }}</td>
                 </ng-container>
                 <ng-container matColumnDef="default">
-                  <th mat-header-cell mat-sort-header="default" *matHeaderCellDef>Por omisión</th>
+                  <th mat-header-cell mat-sort-header="default" *matHeaderCellDef>Predeterminada</th>
                   <td mat-cell *matCellDef="let t">{{ t.isDefault ? 'Sí' : 'No' }}</td>
                 </ng-container>
                 <tr mat-header-row *matHeaderRowDef="templateColumns"></tr>
                 <tr mat-row *matRowDef="let t; columns: templateColumns" class="clickable" tabindex="0" (click)="template(t)" (keydown.enter)="template(t)"></tr>
               </table>
+              <ui-pager [pager]="templatePager" [total]="templatesOf(c).length" />
             </div>
           </mat-tab>
         </mat-tab-group>
@@ -135,7 +137,9 @@ export class CatalogsPage {
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   readonly catalogs = this.repo.catalogs();
-  readonly defs = CATALOGS;
+  /** Without a payroll grant: no «Días festivos», no bank-account type, no SPEI / bulk-file data (D108). */
+  readonly payroll = hasPayrollGrant(inject(Session).me());
+  readonly defs = catalogsFor(this.payroll);
   readonly pagers: Record<string, Pager> = Object.fromEntries(CATALOGS.map((d) => [d.key, new Pager()]));
   readonly rowValue = (key: string, row: Record<string, unknown>): SortValue => row[key] as SortValue;
   readonly templatePager = new Pager();
@@ -155,6 +159,11 @@ export class CatalogsPage {
     return [...def.columns.map((c) => c.key), def.hasActive ? 'isActive' : 'actions'];
   }
 
+  /** The «Empleados» templates are payroll's (D108). */
+  templatesOf(c: { documentTemplates: readonly DocumentTemplateDto[] }): readonly DocumentTemplateDto[] {
+    return this.payroll ? c.documentTemplates : c.documentTemplates.filter((t) => t.scope !== 'employee');
+  }
+
   requiredCount(t: DocumentTemplateDto): number {
     return t.items.filter((i) => i.isRequired).length;
   }
@@ -166,7 +175,12 @@ export class CatalogsPage {
   template(template: DocumentTemplateDto | null): void {
     openSidePanel<TemplatePanel, TemplatePanelData>(this.dialog, TemplatePanel, {
       template,
-      types: this.types().filter((t) => t.isActive || template?.items.some((i) => i.documentTypeId === t.id)),
+      payroll: this.payroll,
+      // A type the template already uses always stays, so saving never drops it (inactive or, without payroll, the bank account).
+      types: this.types().filter((t) => {
+        const used = template?.items.some((i) => i.documentTypeId === t.id) ?? false;
+        return used || (t.isActive && (this.payroll || !isPayrollDocumentType(t.code)));
+      }),
     });
   }
 

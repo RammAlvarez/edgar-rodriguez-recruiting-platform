@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Platform.Core.Abstractions;
 using Platform.Core.Access;
 using Platform.Core.Http;
 using Platform.Core.Users;
@@ -25,7 +27,8 @@ internal static class CandidateInterviews
             .WithName("ListInterviews").Produces<List<InterviewDto>>().ProducesProblem(StatusCodes.Status404NotFound)
             .RequireAccess(RecruitingScope.Staff);
 
-        g.MapPost("/{id:guid}/interviews", async (Guid id, InterviewRequest r, DbContext db, RequestContext ctx, CancellationToken ct) =>
+        g.MapPost("/{id:guid}/interviews", async (Guid id, InterviewRequest r, DbContext db, RequestContext ctx, IClock clock,
+                IEmailSender email, AppLinks links, ILoggerFactory logs, CancellationToken ct) =>
             {
                 if (!await RecruitingScope.Candidates(db, ctx).AnyAsync(c => c.Uid == id, ct))
                     return ApiResults.NotFound(RecruitingScope.CandidateNotFound);
@@ -35,6 +38,9 @@ internal static class CandidateInterviews
                 Apply(interview, r);
                 db.Add(interview);
                 await db.SaveChangesAsync(ct);
+                // PLAN D107: the candidate hears of an upcoming interview (not of one recorded after the fact).
+                if (interview.ScheduledAt > clock.UtcNow)
+                    await CandidateEmails.InterviewAsync(db, email, links, logs, id, interview.ScheduledAt, interview.Location, ct);
                 return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct)));
             })
             .WithName("CreateInterview").Validate<InterviewRequest>().Produces<InterviewDto>()

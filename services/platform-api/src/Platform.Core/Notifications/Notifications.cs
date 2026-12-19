@@ -22,6 +22,8 @@ public enum NotificationKind
     UserInvited,
     /// <summary>A vacante was assigned to the user, as líder or apoyo (SPEC §4.4).</summary>
     OpeningAssigned,
+    /// <summary>The client commented on a vacante in the Clients app; told to its líder and apoyo (PLAN D107).</summary>
+    ClientComment,
 }
 
 /// <summary>
@@ -62,12 +64,15 @@ internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notif
 }
 
 /// <summary>
-/// Told when a candidate uploads a document from the Candidates app (the document module is Core; who recruits the person is
-/// the Recruiting module's, which implements this).
+/// Told when a candidate uploads a document from the Candidates app, and when staff reject a document (the document module is
+/// Core; who recruits the person is the Recruiting module's, which implements this).
 /// </summary>
 public interface ICandidateDocumentListener
 {
     Task UploadedAsync(DbContext db, Guid personId, Guid documentId, string documentName, DateTimeOffset now, CancellationToken ct);
+
+    /// <summary>After the rejection is saved: the candidate hears of it by email (PLAN D107); never fails the request.</summary>
+    Task RejectedAsync(DbContext db, Guid personId, string documentName, string reason, CancellationToken ct);
 }
 
 /// <summary>What a module asks to tell: the same text to every recipient, once per <see cref="Key"/> and user.</summary>

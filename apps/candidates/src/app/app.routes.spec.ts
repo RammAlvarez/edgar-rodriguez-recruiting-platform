@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { CanActivateFn } from '@angular/router';
 import { guardHarness, makeMe } from '@platform/ui/testing/guard-harness';
 import { describe, expect, it } from 'vitest';
-import { statusMessage, STEPS } from './application/application-page';
+import { statusMessage, stepLabel, STEPS, trackerIndex } from './application/application-page';
 import { routes } from './app.routes';
 import type { CandidateApplicationDto } from './data/portal';
 
@@ -55,9 +55,23 @@ describe('routes', () => {
   });
 });
 
+const shell = () => routes.find((r) => r.path === '')!;
+
 describe('Mi postulación', () => {
-  it('tracks four friendly steps', () => {
-    expect(STEPS.map((s) => s.label)).toEqual(['Recibida', 'Contactado', 'Entrevista', 'Resultado']);
+  it('tracks five friendly steps', () => {
+    expect(STEPS.map((s) => s.label)).toEqual(['Recibida', 'Contactado', 'Entrevista', 'Seleccionado', 'Contratado']);
+  });
+
+  it('completes every step on a hire, stops at «Seleccionado» for Apto and at «Concluido» when closed', () => {
+    expect(trackerIndex(app({ step: 'result', outcome: 'hired' }))).toBe(STEPS.length);
+    expect(trackerIndex(app({ step: 'result', outcome: 'selected' }))).toBe(3);
+    const closed = app({ step: 'result', outcome: 'closed' });
+    expect(stepLabel(closed, trackerIndex(closed))).toBe('Concluido');
+    expect(trackerIndex(app({ step: 'interview' }))).toBe(2);
+  });
+
+  it('opens on «Mi postulación»', () => {
+    expect((shell().data?.['items'] as { path: string }[])[0].path).toBe('postulacion');
   });
 
   it('never tells the candidate why a process closed', () => {

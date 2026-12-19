@@ -130,7 +130,7 @@ public sealed class DemoPathTests(ApiFactory factory) : ApiTest(factory)
         var seen = Assert.Single((await BodyOf(await portal.GetAsync($"/v1/client-portal/openings/{vacanteId}")))
             .GetProperty("candidates").EnumerateArray());
         Assert.True(seen.GetProperty("isIdentified").GetBoolean());
-        Assert.Equal("LEAL GARZA ROSA", seen.GetProperty("name").GetString());
+        Assert.Equal("Rosa Leal Garza", seen.GetProperty("name").GetString());
         Assert.NotEqual("0.00", seen.GetProperty("documentsCompleteness").GetString());
         var mine = Assert.Single((await BodyOf(await candidate.GetAsync("/v1/candidate-portal/applications"))).EnumerateArray());
         Assert.Equal("selected", mine.GetProperty("outcome").GetString());

@@ -38,7 +38,7 @@ const rfc = z
         <mat-form-field>
           <mat-label>Nombre corto</mat-label>
           <input matInput formControlName="shortName" autocomplete="off" />
-          <mat-hint>Como lo llamas a diario: ECOVIA, HEB</mat-hint>
+          <mat-hint>Como lo llamas a diario, por ejemplo «Bodegas del Norte»</mat-hint>
           <mat-error>{{ s.msg('shortName') }}</mat-error>
         </mat-form-field>
         <mat-form-field>

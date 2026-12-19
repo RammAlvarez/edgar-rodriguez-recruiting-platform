@@ -24,7 +24,7 @@ import { CandidatePortal } from '../data/portal';
         <p class="form-alert" role="alert">{{ e.message }}</p>
       }
       @if (docs.value(); as list) {
-        <ui-document-checklist [checklist]="list" [uploading]="uploading()" uploadLabel="Subir foto o PDF" replaceLabel="Subir otra vez"
+        <ui-document-checklist [checklist]="list" [uploading]="uploading()" [showTemplateName]="false" uploadLabel="Subir foto o PDF" replaceLabel="Subir otra vez"
                                (upload)="upload(list.personId, $event.item, $event.file)" (view)="view($event)" />
       }
     </div>
@@ -48,7 +48,7 @@ export class DocumentsPage {
     this.uploading.set({ documentTypeId: item.documentTypeId, progress: 0 });
     try {
       await this.portal.upload(personId, item, file, (progress) => this.uploading.set({ documentTypeId: item.documentTypeId, progress }));
-      this.snack.open(`${item.nameEs}: entregado. Tu reclutador lo revisará.`, undefined, { duration: 5000 });
+      this.snack.open(`${item.nameEs}: entregado. Lo revisaremos y te avisaremos si hace falta algo.`, undefined, { duration: 5000 });
     } catch (e) {
       this.snack.open(apiMessage(e, 'No se pudo subir el archivo. Revisa tu conexión e inténtalo de nuevo.'),
         undefined, { duration: 6000 });

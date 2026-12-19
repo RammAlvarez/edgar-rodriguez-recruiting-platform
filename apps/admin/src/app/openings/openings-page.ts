@@ -8,11 +8,13 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router } from '@angular/router';
-import { openSidePanel, Pager, type SortValue, UiPager } from '@platform/ui';
+import { openSidePanel, Pager, Session, type SortValue, UiPager } from '@platform/ui';
 import type { OpeningDetailDto, OpeningListItemDto } from '../data/api-types';
 import { OPENING_STATUS, PRIORITY, type OpeningStatus } from '../data/recruiting-labels';
 import { OpeningsRepository } from '../data/recruiting-repositories';
+import { CoverMode } from '../shell/cover-mode';
 import { OpeningPanel, type OpeningPanelData } from './opening-panel';
+import { DaysPipe } from '../data/days';
 
 /**
  * Reclutamiento → Vacantes (SPEC §4.1, ARCHITECTURE §9 2a) and the recruiter's «Mis vacantes» (route data `workspace`):
@@ -20,7 +22,7 @@ import { OpeningPanel, type OpeningPanelData } from './opening-panel';
  */
 @Component({
   selector: 'app-openings-page',
-  imports: [MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatSelect, MatOption],
+  imports: [DaysPipe, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatSelect, MatOption],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -103,7 +105,11 @@ import { OpeningPanel, type OpeningPanelData } from './opening-panel';
           </ng-container>
           <ng-container matColumnDef="days">
             <th mat-header-cell mat-sort-header="days" *matHeaderCellDef class="num">Días abierta</th>
-            <td mat-cell *matCellDef="let o" class="num">{{ o.daysOpen }}</td>
+            <td mat-cell *matCellDef="let o" class="num">{{ o.daysOpen | days }}</td>
+          </ng-container>
+          <ng-container matColumnDef="role">
+            <th mat-header-cell mat-sort-header="role" *matHeaderCellDef>Mi rol</th>
+            <td mat-cell *matCellDef="let o"><span class="pill" [class.primary]="roleOf(o) === 'Líder'">{{ roleOf(o) }}</span></td>
           </ng-container>
           <ng-container matColumnDef="lead">
             <th mat-header-cell mat-sort-header="lead" *matHeaderCellDef>Reclutador líder</th>
@@ -126,6 +132,8 @@ export class OpeningsPage {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   readonly workspace = inject(ActivatedRoute).snapshot.data['workspace'] === true;
+  private readonly session = inject(Session);
+  private readonly coverMode = inject(CoverMode);
   readonly openings = inject(OpeningsRepository).list();
   readonly statuses = (Object.keys(OPENING_STATUS) as OpeningStatus[]).map((value) => ({ value, label: OPENING_STATUS[value].label }));
 
@@ -134,7 +142,7 @@ export class OpeningsPage {
   readonly recruiter = signal<string | null>(null);
 
   readonly columns = this.workspace
-    ? ['client', 'position', 'zone', 'requested', 'hired', 'priority', 'status', 'days']
+    ? ['client', 'position', 'role', 'zone', 'requested', 'hired', 'priority', 'status', 'days']
     : ['client', 'position', 'zone', 'requested', 'hired', 'priority', 'status', 'days', 'lead'];
   readonly clientOptions = computed(() => [...new Set((this.openings.value() ?? []).map((o) => o.clientName))].sort());
   readonly recruiterOptions = computed(() =>
@@ -159,6 +167,7 @@ export class OpeningsPage {
     status: (o) => this.statusOf(o).label,
     days: (o) => o.daysOpen,
     lead: (o) => o.leadRecruiterName,
+    role: (o) => this.roleOf(o),
   };
   readonly pager = new Pager();
   readonly paged = computed(() => this.pager.slice(this.rows(), this.sortBy));
@@ -166,6 +175,15 @@ export class OpeningsPage {
   /** The puesto as the display name shows it: everything after "Cliente – " (keeps the date suffix of duplicates). */
   positionOf(o: OpeningListItemDto): string {
     return o.displayName.slice(o.clientName.length + 3);
+  }
+
+  /**
+   * «Mis vacantes» lists only her vacantes (the API limits it), so she is Líder where she is the lead and Apoyo
+   * elsewhere; in «Ver como reclutador», the covered recruiter's role.
+   */
+  roleOf(o: OpeningListItemDto): 'Líder' | 'Apoyo' {
+    const me = this.coverMode.recruiterId() ?? this.session.me()?.id;
+    return o.leadRecruiterId && o.leadRecruiterId === me ? 'Líder' : 'Apoyo';
   }
 
   priorityOf(o: OpeningListItemDto): string {

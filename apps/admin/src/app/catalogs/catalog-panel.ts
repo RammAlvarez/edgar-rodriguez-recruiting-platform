@@ -25,7 +25,7 @@ export interface CatalogPanelData {
     <h2 mat-dialog-title>{{ (data.row ? 'Editar ' : 'Nuevo: ') + data.def.singular }}</h2>
     <mat-dialog-content>
       <form class="panel-form" [formGroup]="form" (ngSubmit)="save()" id="catalog-form" novalidate>
-        @for (f of data.def.fields; track f.key) {
+        @for (f of shown; track f.key) {
           @switch (f.type) {
             @case ('toggle') {
               <mat-slide-toggle [formControlName]="f.key">{{ f.label }}</mat-slide-toggle>
@@ -86,6 +86,8 @@ export class CatalogPanel {
     ),
   );
   readonly s = new PanelState(this.form);
+  /** Payroll fields hidden from a user without a payroll grant keep their control, so an edit sends them back (D108). */
+  readonly shown = this.data.def.fields.filter((f) => !f.hidden);
 
   save(): Promise<void> {
     return this.s.run(async () => {

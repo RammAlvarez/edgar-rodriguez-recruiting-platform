@@ -13,7 +13,8 @@ import type {
   SummaryReportDto,
 } from '../data/api-types';
 import { PRIORITY, SOURCE, STAGE } from '../data/recruiting-labels';
-import { average, count, delta, percent } from './report-format';
+import { daysText, daysValue } from '../data/days';
+import { count, delta, percent } from './report-format';
 
 /** Shared table look of the six bodies (dense, numbers right-aligned, group and total rows shaded). */
 const TABLE_STYLES = `
@@ -49,7 +50,8 @@ const TABLE_STYLES = `
   }
 `;
 
-const FORMAT = { percent, average, count };
+/** Days read «Menos de 1 día» under one day, never «0» or «0.0» (UX inspection 2026-12-19). */
+const FORMAT = { percent, average: daysValue, count, days: daysValue, daysText };
 
 /** 1 · Rendimiento por reclutador: a total row per recruiter, then her vacantes (click opens the vacante). */
 @Component({
@@ -61,26 +63,29 @@ const FORMAT = { percent, average, count };
       <table>
         <thead>
           <tr>
-            <th>Vacante</th><th>Cliente</th><th>Puesto</th><th>Fecha de asignación</th><th class="num">Presentados</th>
-            <th class="num">Aptos</th><th class="num">Contratados</th><th class="num">% conversión</th><th class="num">Días para cubrir</th>
+            <th>Reclutador / vacante</th><th>Cliente</th><th>Puesto</th><th>Fecha de asignación</th><th class="num">Presentados</th>
+            <th class="num">Aptos</th><th class="num">Contratados</th><th class="num">Conversión</th><th class="num">Días para cubrir</th>
           </tr>
         </thead>
         <tbody>
           @for (g of data().recruiters; track g.recruiterId) {
             <tr class="group">
-              <td colspan="3">{{ g.recruiterName }}</td>
+              <th scope="rowgroup" colspan="3" class="recruiter">
+                <span class="muted kind">Reclutador</span>{{ g.recruiterName }}
+              </th>
               <td colspan="6">
                 <span class="facts">
                   <span><strong>{{ g.assigned }}</strong> {{ +g.assigned === 1 ? 'vacante asignada' : 'vacantes asignadas' }}</span>
                   <span><strong>{{ g.filled }}</strong> {{ +g.filled === 1 ? 'cubierta' : 'cubiertas' }}</span>
-                  <span><strong>{{ f.percent(g.effectiveness) }}</strong> efectividad</span>
-                  <span><strong>{{ f.average(g.avgDaysToFill) }}</strong> días promedio</span>
+                  <!-- Not «conversión» (contratados / presentados): this is vacantes cubiertas / asignadas. -->
+                  <span><strong>{{ f.percent(g.effectiveness) }}</strong> de sus vacantes cubiertas</span>
+                  <span><strong>{{ f.daysText(g.avgDaysToFill) }}</strong> en promedio para cubrir</span>
                 </span>
               </td>
             </tr>
             @for (o of g.openings; track o.openingId) {
               <tr class="clickable" (click)="open(o.openingId)">
-                <td>{{ o.openingName }}</td>
+                <td class="opening">{{ o.openingName }}</td>
                 <td>{{ o.clientName }}</td>
                 <td>{{ o.positionName }}</td>
                 <td class="nowrap">{{ o.assignedAt | dateKey }}@if (o.isLead) { <span class="muted"> · líder</span> }</td>
@@ -88,7 +93,7 @@ const FORMAT = { percent, average, count };
                 <td class="num">{{ o.suitable }}</td>
                 <td class="num">{{ o.hired }}</td>
                 <td class="num">{{ f.percent(o.conversion) }}</td>
-                <td class="num">{{ f.count(o.daysToFill) }}</td>
+                <td class="num">{{ f.days(o.daysToFill) }}</td>
               </tr>
             }
           } @empty {
@@ -101,7 +106,10 @@ const FORMAT = { percent, average, count };
   styles: [
     TABLE_STYLES,
     `.facts { display: flex; flex-wrap: wrap; gap: 4px 24px; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
-     .facts strong { color: var(--mat-sys-on-surface); }`,
+     .facts strong { color: var(--mat-sys-on-surface); }
+     tr.group th.recruiter { background: var(--mat-sys-surface-container); color: var(--mat-sys-on-surface); font: var(--mat-sys-label-large); }
+     .kind { display: block; font: var(--mat-sys-label-small); }
+     td.opening { padding-left: 24px; }`,
   ],
 })
 export class RecruiterPerformanceBody {
@@ -135,7 +143,7 @@ const INDICATORS: readonly Indicator[] = [
 ];
 
 function shown(value: number | string | null, kind: Indicator['kind']): string {
-  return kind === 'rate' ? percent(value as string | null) : kind === 'average' ? average(value as string | null) : count(value);
+  return kind === 'rate' ? percent(value as string | null) : kind === 'average' ? daysValue(value as string | null) : count(value);
 }
 
 /** 2 · Resumen: tiles with the Δ against the previous equal range, and the same indicators per client. */
@@ -224,7 +232,7 @@ export class SummaryBody {
               <td>{{ o.positionName }}</td>
               <td>{{ priority[o.priority] }}</td>
               <td>{{ o.hired }} de {{ o.requested }}</td>
-              <td class="num"><strong>{{ o.daysOpen }}</strong></td>
+              <td class="num"><strong>{{ f.days(o.daysOpen) }}</strong></td>
               <td>
                 <span class="stages">
                   <span class="chip">{{ stage.new.label }} {{ o.new }}</span>
@@ -259,6 +267,7 @@ export class SummaryBody {
 })
 export class OpenOpeningsBody {
   readonly data = input.required<OpenOpeningsReportDto>();
+  readonly f = FORMAT;
   readonly priority = PRIORITY;
   readonly stage = STAGE;
   readonly sortBy: Record<string, (o: OpenOpeningsReportDto['openings'][number]) => SortValue> = {
@@ -359,7 +368,7 @@ export class StageFunnelBody {
         <thead>
           <tr>
             <th>Fuente</th><th class="num">Candidatos</th><th class="num">Aptos</th><th class="num">Contratados</th>
-            <th class="num">% conversión</th><th class="num">Días promedio a contratación</th>
+            <th class="num">Conversión</th><th class="num">Días promedio a contratación</th>
           </tr>
         </thead>
         <tbody>

@@ -74,7 +74,7 @@ export class EmailLinkSignIn implements OnInit {
   private readonly auth = inject(EMAIL_LINK_AUTH);
   private readonly router = inject(Router);
 
-  readonly appName = input('Plataforma de Reclutamiento');
+  readonly appName = input('Workforce Solutions');
   readonly form = inject(FormBuilder).nonNullable.group({ email: ['', [Validators.required, Validators.email]] });
   readonly busy = signal(false);
   readonly sent = signal(false);

@@ -37,7 +37,9 @@ const STATUS: Record<string, { label: string; tone: string }> = {
       </div>
       <div>
         <div class="title">{{ doneCount() }} de {{ requiredCount() }} obligatorios entregados</div>
-        <div class="muted">{{ list.templateName }}</div>
+        @if (showTemplateName()) {
+          <div class="muted">{{ list.templateName }}</div>
+        }
       </div>
     </div>
     <div class="rows">
@@ -160,6 +162,8 @@ const STATUS: Record<string, { label: string; tone: string }> = {
 export class DocumentChecklist {
   readonly checklist = input.required<Checklist>();
   readonly canReview = input(false);
+  /** The template's name means something to staff only; the candidate app hides it. */
+  readonly showTemplateName = input(true);
   /** The candidate's wording ("Subir foto o PDF"); staff keep the short labels. */
   readonly uploadLabel = input('Subir');
   readonly replaceLabel = input('Reemplazar');

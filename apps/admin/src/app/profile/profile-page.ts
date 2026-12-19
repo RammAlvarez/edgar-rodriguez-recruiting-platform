@@ -1,17 +1,29 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
+import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
+import { MatInput } from '@angular/material/input';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
+import { apiMessage } from '@platform/api-client';
 import { Session, ThemePicker } from '@platform/ui';
+import { ProfileRepository } from '../data/profile-repository';
 
 const ROLE_LABELS = { administrator: 'Administrador', recruiter: 'Reclutador', client: 'Cliente', candidate: 'Candidato' } as const;
 
-/** «Mi perfil» of staff: who is signed in, the theme of this device and the way to the two-step verification. */
+/** «Mi perfil» of staff: who is signed in, their celular (PLAN D104), the theme of this device and the two-step verification. */
 @Component({
   selector: 'app-profile-page',
-  imports: [RouterLink, MatButton, MatIcon, ThemePicker],
+  imports: [RouterLink, ReactiveFormsModule, MatButton, MatIcon, MatFormField, MatLabel, MatHint, MatError, MatInput, ThemePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    .phone {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
     .section {
       display: flex;
       flex-direction: column;
@@ -57,10 +69,23 @@ const ROLE_LABELS = { administrator: 'Administrador', recruiter: 'Reclutador', c
             <dd>{{ role() }}</dd>
           </dl>
         </section>
+        <section class="section">
+          <h2>Contacto</h2>
+          <p class="muted">Tus clientes y candidatos ven este celular para comunicarse contigo.</p>
+          <form class="phone" (ngSubmit)="savePhone()">
+            <mat-form-field>
+              <mat-label>Celular</mat-label>
+              <input matInput [formControl]="phone" inputmode="tel" autocomplete="tel" maxlength="10" />
+              <mat-hint>10 dígitos</mat-hint>
+              <mat-error>El celular debe tener 10 dígitos.</mat-error>
+            </mat-form-field>
+            <button matButton="filled" type="submit" [disabled]="busy()">Guardar</button>
+          </form>
+        </section>
       }
       <section class="section">
         <h2>Apariencia</h2>
-        <p class="muted">Claro es el predeterminado. Automático sigue el tema de tu dispositivo. Se guarda en este navegador.</p>
+        <p class="muted">Automático sigue el tema de tu dispositivo.</p>
         <ui-theme-picker />
       </section>
       <section class="section">
@@ -78,6 +103,32 @@ const ROLE_LABELS = { administrator: 'Administrador', recruiter: 'Reclutador', c
 })
 export class ProfilePage {
   readonly me = inject(Session).me;
+  private readonly profile = inject(ProfileRepository);
+  private readonly snack = inject(MatSnackBar);
+  readonly busy = signal(false);
+  readonly phone = new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^\d{10}$/)] });
+
+  constructor() {
+    effect(() => {
+      const current = this.me()?.phone ?? '';
+      if (!this.phone.dirty) this.phone.setValue(current);
+    });
+  }
+
+  async savePhone(): Promise<void> {
+    this.phone.markAsTouched();
+    if (this.phone.invalid) return;
+    this.busy.set(true);
+    try {
+      await this.profile.update(this.phone.value.trim() || null);
+      this.phone.markAsPristine();
+      this.snack.open('Celular guardado', undefined, { duration: 4000 });
+    } catch (e) {
+      this.snack.open(apiMessage(e, 'No se pudo guardar el celular.'), 'Cerrar', { duration: 8000 });
+    } finally {
+      this.busy.set(false);
+    }
+  }
   readonly role = computed(() => {
     const m = this.me();
     return m ? ROLE_LABELS[m.role] : '';

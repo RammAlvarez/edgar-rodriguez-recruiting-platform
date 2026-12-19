@@ -59,7 +59,7 @@ interface Field {
           <mat-form-field class="full">
             <mat-label>Correo</mat-label>
             <input matInput [value]="p.email ?? ''" readonly />
-            <mat-hint>Es el correo con el que entras; para cambiarlo, pídeselo a tu reclutador</mat-hint>
+            <mat-hint>Es el correo con el que entras; para cambiarlo, pídeselo a quien te acompaña en el proceso</mat-hint>
           </mat-form-field>
           @for (f of contact; track f.name) {
             <mat-form-field [class.full]="f.full">

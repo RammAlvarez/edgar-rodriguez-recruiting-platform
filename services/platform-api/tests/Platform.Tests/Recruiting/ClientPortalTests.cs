@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Platform.Core.Clients;
+using Platform.Core.Notifications;
 using Platform.Core.Users;
 using Platform.Tests.Support;
 
@@ -120,13 +122,19 @@ public sealed class ClientPortalTests(ApiFactory factory) : ApiTest(factory)
         await Move(candidate, "suitable");
         var apto = await PortalCandidate(candidate);
         Assert.True(apto.GetProperty("isIdentified").GetBoolean());
-        Assert.Equal("RAMÍREZ SOTO JUAN", apto.GetProperty("name").GetString());
+        Assert.Equal("Juan Ramírez Soto", apto.GetProperty("name").GetString());
         Assert.Equal("9500.00", apto.GetProperty("offeredSalary").GetString());
         Assert.Equal("0.00", apto.GetProperty("documentsCompleteness").GetString());
         Assert.Equal(at.ToUnixTimeSeconds(), apto.GetProperty("interviewAt").GetDateTimeOffset().ToUnixTimeSeconds());
 
-        await Move(candidate, "hired", hiredAt: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
-        Assert.True((await PortalCandidate(candidate)).GetProperty("isIdentified").GetBoolean());
+        var start = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        await Move(candidate, "hired", hiredAt: start);
+        var hired = await PortalCandidate(candidate);
+        Assert.True(hired.GetProperty("isIdentified").GetBoolean());
+        // After the hire the client sees the fecha de ingreso, not the interview nor the documents % (PLAN D105).
+        Assert.Equal(start, hired.GetProperty("hiredAt").GetString());
+        Assert.Equal(JsonValueKind.Null, hired.GetProperty("interviewAt").ValueKind);
+        Assert.Equal(JsonValueKind.Null, hired.GetProperty("documentsCompleteness").ValueKind);
 
         // Back out of Apto (e.g. the client rejected them): anonymous again.
         await Move(candidate, "discarded", reason: "El cliente lo rechazó");
@@ -162,6 +170,40 @@ public sealed class ClientPortalTests(ApiFactory factory) : ApiTest(factory)
         Assert.DoesNotContain(feed, c => c.GetProperty("body").GetString()!.StartsWith("Interno", StringComparison.Ordinal));
 
         Assert.Contains("body", (await ErrorsOf(await _heb.PostAsJsonAsync($"/v1/client-portal/openings/{_opening}/comments", new { body = "  " }))).Keys);
+    }
+
+    [Fact]
+    public async Task A_clients_comment_rings_the_bell_of_the_vacantes_lider_and_apoyo_only()
+    {
+        await Arrange();
+        var pricila = await WithDb(db => db.AddUser(UserRole.Recruiter, "Pricila de León"));
+        var outsider = await WithDb(db => db.AddUser(UserRole.Recruiter, "Otra Reclutadora"));
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/openings/{_opening}/recruiters",
+            new { userIds = new[] { pricila.Uid }, role = "support" })).StatusCode);
+
+        var posted = await _heb.PostAsJsonAsync($"/v1/client-portal/openings/{_opening}/comments", new { body = "¿Pueden venir el lunes?" });
+        Assert.Equal(HttpStatusCode.OK, posted.StatusCode);
+
+        Task<List<Notification>> Of(Guid user) => WithDb(db => db.Set<Notification>()
+            .Where(n => n.UserId == user && n.Kind == NotificationKind.ClientComment).ToListAsync());
+        foreach (var user in new[] { _monica.Uid, pricila.Uid })
+        {
+            var n = Assert.Single(await Of(user));
+            Assert.Equal("El cliente comentó en HEB – Auxiliar de limpieza", n.Title);
+            Assert.Equal("¿Pueden venir el lunes?", n.Body);
+            Assert.Equal($"/mis-vacantes/{_opening}", n.Link);
+        }
+        Assert.Empty(await Of(outsider.Uid));
+
+        // The lead sees it in her bell; a second comment is a second notice.
+        var bell = await BodyOf(await Client(_monica.AuthUid).GetAsync("/v1/notifications"));
+        Assert.Contains(bell.GetProperty("items").EnumerateArray(), i => i.GetProperty("kind").GetString() == "client_comment");
+        await _heb.PostAsJsonAsync($"/v1/client-portal/openings/{_opening}/comments", new { body = "Gracias" });
+        Assert.Equal(2, (await Of(_monica.Uid)).Count);
+
+        // A staff comment tells nobody.
+        await _admin.PostAsJsonAsync($"/v1/openings/{_opening}/comments", new { body = "Sí, el lunes", visibleToClient = true });
+        Assert.Equal(2, (await Of(_monica.Uid)).Count);
     }
 
     [Fact]

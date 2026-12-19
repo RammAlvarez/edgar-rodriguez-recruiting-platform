@@ -114,6 +114,10 @@ public static class OpeningMessages
 {
     public const string ReasonRequired = "Indica el motivo.";
     public const string NotARecruiter = "Solo un Reclutador activo puede asignarse a una vacante.";
+
+    public static string HeadcountBelowHired(int hired) =>
+        (hired == 1 ? "La vacante ya tiene 1 contratado" : $"La vacante ya tiene {hired} contratados")
+        + $"; las vacantes solicitadas no pueden ser menos de {hired}.";
 }
 
 internal sealed class OpeningRequestValidator : AbstractValidator<OpeningRequest>

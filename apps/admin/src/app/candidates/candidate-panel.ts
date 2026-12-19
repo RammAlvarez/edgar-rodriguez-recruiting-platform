@@ -63,7 +63,7 @@ interface Duplicate {
       <form class="panel-form" [formGroup]="form" (ngSubmit)="save()" id="candidate-form" novalidate>
         <h3 class="section-title">Persona</h3>
         <mat-button-toggle-group [value]="mode()" (change)="mode.set($event.value)" aria-label="Persona" hideSingleSelectionIndicator>
-          <mat-button-toggle value="existing">Buscar en el registro</mat-button-toggle>
+          <mat-button-toggle value="existing">Buscar persona ya capturada</mat-button-toggle>
           <mat-button-toggle value="new">Crear nueva persona</mat-button-toggle>
         </mat-button-toggle-group>
         @if (mode() === 'existing') {
@@ -81,7 +81,7 @@ interface Duplicate {
             @if (person()) {
               <mat-hint>Seleccionada: {{ person()!.fullName }}</mat-hint>
             } @else {
-              <mat-hint>Escribe al menos 3 letras</mat-hint>
+              <mat-hint>Escribe al menos 3 caracteres</mat-hint>
             }
           </mat-form-field>
         } @else {
@@ -305,7 +305,7 @@ export class CandidatePanel {
         comments: text(v.comments),
         capturedAt: null,
       });
-      this.snack.open(`${created.person.fullName} agregado a ${created.openingName}`, undefined, { duration: 5000 });
+      this.snack.open(`${created.displayName} agregado a ${created.openingName}`, undefined, { duration: 5000 });
       this.ref.close(created);
     });
   }
