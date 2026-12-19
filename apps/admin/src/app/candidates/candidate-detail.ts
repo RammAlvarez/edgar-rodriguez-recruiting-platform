@@ -64,7 +64,7 @@ import { DaysPipe } from '../data/days';
             </span>
           </h1>
           <!-- The capture invitation, out of «Datos personales» and gone once hired (UX inspection 2026-12-19). -->
-          @if (c.person.email && c.stage !== 'hired') {
+          @if (c.person.email && isOpen(c)) {
             <button matButton="outlined" type="button" (click)="invite(c)" [disabled]="inviting()">
               <mat-icon fontSet="material-symbols-outlined">forward_to_inbox</mat-icon>Reenviar invitación a Mi postulación
             </button>
@@ -315,6 +315,11 @@ export class CandidateDetail {
 
   stageOf(s: CandidateStage) {
     return STAGE[s];
+  }
+
+  /** An application still in process: the invitation to «Mi postulación» only makes sense there (not once it closed). */
+  isOpen(c: CandidateDetailDto): boolean {
+    return !['hired', 'not_suitable', 'discarded'].includes(c.stage) && c.openingStatus !== 'filled' && c.openingStatus !== 'cancelled';
   }
 
   canMove(c: CandidateDetailDto): boolean {

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { CanActivateFn } from '@angular/router';
 import { guardHarness, makeMe } from '@platform/ui/testing/guard-harness';
 import { describe, expect, it } from 'vitest';
-import { statusMessage, stepLabel, STEPS, trackerIndex } from './application/application-page';
+import { statusMessage, stepDone, stepLabel, STEPS, trackerIndex } from './application/application-page';
 import { routes } from './app.routes';
 import type { CandidateApplicationDto } from './data/portal';
 
@@ -67,6 +67,10 @@ describe('Mi postulación', () => {
     expect(trackerIndex(app({ step: 'result', outcome: 'selected' }))).toBe(3);
     const closed = app({ step: 'result', outcome: 'closed' });
     expect(stepLabel(closed, trackerIndex(closed))).toBe('Concluido');
+    // A closed process never claims a step it may not have reached: only «Recibida» is ticked.
+    expect(STEPS.map((_, i) => stepDone(closed, i))).toEqual([true, false, false, false, false]);
+    const hired = app({ step: 'result', outcome: 'hired' });
+    expect(STEPS.every((_, i) => stepDone(hired, i))).toBe(true);
     expect(trackerIndex(app({ step: 'interview' }))).toBe(2);
   });
 

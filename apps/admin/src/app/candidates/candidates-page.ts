@@ -62,6 +62,12 @@ import { DaysPipe } from '../data/days';
             }
           </mat-select>
         </mat-form-field>
+        @if (hiredMonth()) {
+          <button matButton="tonal" type="button" (click)="hiredMonth.set(null)" class="month-filter">
+            Ingreso en {{ hiredMonthLabel() }}
+            <mat-icon fontSet="material-symbols-outlined">close</mat-icon>
+          </button>
+        }
         @if (!workspace) {
           <mat-form-field subscriptSizing="dynamic">
             <mat-label>Reclutador</mat-label>
@@ -151,6 +157,16 @@ export class CandidatesPage {
   /** `?etapa=hired` preselects the stage (Inicio's «Contratados del mes» links here). */
   readonly stage = signal<CandidateStage | null>(this.stageParam());
   readonly recruiter = signal<string | null>(null);
+  /** `?ingreso=2026-12`: only the hires of that month (Inicio's «Contratados del mes»). */
+  readonly hiredMonth = signal<string | null>(
+    /^\d{4}-\d{2}$/.test(this.route.snapshot.queryParamMap.get('ingreso') ?? '') ? this.route.snapshot.queryParamMap.get('ingreso') : null,
+  );
+  readonly hiredMonthLabel = computed(() => {
+    const m = this.hiredMonth();
+    if (!m) return '';
+    const [y, mo] = m.split('-').map(Number);
+    return new Date(y, mo - 1, 1).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+  });
 
   readonly columns = this.workspace
     ? ['name', 'phone', 'opening', 'source', 'stage', 'suitable', 'hired', 'days', 'salary']
@@ -168,6 +184,7 @@ export class CandidatesPage {
           (c.mobilePhone ?? '').includes(q)) &&
         (!this.opening() || c.openingName === this.opening()) &&
         (!this.stage() || c.stage === this.stage()) &&
+        (!this.hiredMonth() || !!c.hiredAt?.startsWith(this.hiredMonth()!)) &&
         (!this.recruiter() || c.recruiterName === this.recruiter()),
     );
   });

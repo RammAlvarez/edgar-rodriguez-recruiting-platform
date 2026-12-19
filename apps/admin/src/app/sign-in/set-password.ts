@@ -140,7 +140,15 @@ export class SetPassword implements OnInit {
       this.busy,
       async () => {
         await this.auth.setPassword(this.code, password);
-        await this.auth.signInWithPassword(this.email()!, password);
+        // Whoever was signed in in this browser leaves first: the page signs in the account the link belongs to.
+        await this.auth.signOut();
+        try {
+          await this.auth.signInWithPassword(this.email()!, password);
+        } catch {
+          // The password is saved and the code is used: entering again is the way forward, not this link.
+          await this.router.navigateByUrl('/entrar');
+          return;
+        }
         await this.router.navigateByUrl('/');
       },
       (e) => this.error.set(e instanceof SignInError ? e.message : 'No se pudo guardar la contraseña. Inténtalo de nuevo.'),

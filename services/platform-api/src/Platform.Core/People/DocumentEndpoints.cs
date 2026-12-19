@@ -82,10 +82,9 @@ public static class DocumentEndpoints
                     d.ValidatedAt = clock.UtcNow;
                 }, ct, async d =>
                 {
-                    // After the save: the candidate is emailed the reason (PLAN D107).
-                    var name = await db.Set<DocumentType>().Where(t => t.Uid == d.DocumentTypeId).Select(t => t.NameEs).SingleAsync(ct);
+                    // After the save: the candidate is emailed the reason (PLAN D107); the listener never throws.
                     foreach (var listener in listeners)
-                        await listener.RejectedAsync(db, d.PersonId, name, d.RejectionReason!, ct);
+                        await listener.RejectedAsync(db, d.PersonId, d.DocumentTypeId, d.RejectionReason!, ct);
                 }))
             .WithName("RejectDocument").Validate<RejectDocumentRequest>().Produces<PersonDocumentDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)

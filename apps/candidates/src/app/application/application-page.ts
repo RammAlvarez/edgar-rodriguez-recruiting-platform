@@ -29,6 +29,13 @@ export function trackerIndex(a: CandidateApplicationDto): number {
   }
 }
 
+/**
+ * A ticked step. A closed process does not say how far it got (PLAN D77): only «Recibida» is ticked, never «Seleccionado».
+ */
+export function stepDone(a: CandidateApplicationDto, i: number): boolean {
+  return a.outcome === 'closed' ? i === 0 : i < trackerIndex(a);
+}
+
 export function stepLabel(a: CandidateApplicationDto, i: number): string {
   return i === STEPS.length - 1 && a.outcome === 'closed' ? 'Concluido' : STEPS[i].label;
 }
@@ -71,9 +78,9 @@ export function statusMessage(a: CandidateApplicationDto): string {
           <div class="muted">Registrada el {{ a.capturedAt | dateKey }}</div>
           <ol class="tracker" [attr.aria-label]="'Avance: ' + labelOf(a)">
             @for (s of steps; track s.step; let i = $index) {
-              <li [class.done]="i < indexOf(a)" [class.current]="i === indexOf(a)" [class.stopped]="i === indexOf(a) && a.outcome === 'closed'">
+              <li [class.done]="isDone(a, i)" [class.current]="i === indexOf(a)" [class.stopped]="i === indexOf(a) && a.outcome === 'closed'">
                 <span class="dot">
-                  @if (i < indexOf(a)) {
+                  @if (isDone(a, i)) {
                     <mat-icon fontSet="material-symbols-outlined">check</mat-icon>
                   } @else {
                     {{ i + 1 }}
@@ -241,6 +248,7 @@ export class ApplicationPage {
   readonly message = statusMessage;
   readonly indexOf = trackerIndex;
   readonly label = stepLabel;
+  readonly isDone = stepDone;
 
   labelOf(a: CandidateApplicationDto): string {
     const i = trackerIndex(a);

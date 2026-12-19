@@ -3,6 +3,7 @@ using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Platform.Core.Abstractions;
+using Platform.Core.Catalogs;
 using Platform.Core.People;
 using Platform.Recruiting.Openings;
 
@@ -32,17 +33,23 @@ public static partial class CandidateEmails
         SendAsync(db, email, logs, candidateId, "hired", openOnly: false, (to, first, opening) => Hired(to, first, opening, hiredAt, links.Candidates), ct);
 
     /// <summary>
-    /// A document of the person was rejected. Only a person with an open application is told (D77): someone only in the
-    /// registry or in Personal, or whose processes all ended, gets nothing, so a payroll document rejected by payroll staff
-    /// never reaches a former candidate (D101, D102).
+    /// A document of the person was rejected. Only a person with an open application whose vacante asks for that document is
+    /// told (D77): someone only in the registry or in Personal, someone whose processes all ended, and a payroll document
+    /// (an employee template's) rejected by payroll staff never reach a candidate (D101, D102).
     /// </summary>
     public static async Task<bool> DocumentRejectedAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs,
-        Guid personId, string documentName, string reason, CancellationToken ct)
+        Guid personId, Guid documentTypeId, string reason, CancellationToken ct)
     {
         try
         {
-            if (!await OpenApplications(db).AnyAsync(c => c.PersonId == personId, ct))
+            var defaultTemplate = await db.Set<DocumentTemplate>()
+                .Where(t => t.Scope == DocumentTemplateScope.Candidate && t.IsDefault).Select(t => (Guid?)t.Uid).FirstOrDefaultAsync(ct);
+            var templates = await OpenApplications(db).Where(c => c.PersonId == personId)
+                .Join(db.Set<JobOpening>(), c => c.JobOpeningId, o => o.Uid, (c, o) => o.DocumentTemplateId ?? defaultTemplate)
+                .ToListAsync(ct);
+            if (!await db.Set<DocumentTemplateItem>().AnyAsync(i => templates.Contains(i.TemplateId) && i.DocumentTypeId == documentTypeId, ct))
                 return false;
+            var documentName = await db.Set<DocumentType>().Where(t => t.Uid == documentTypeId).Select(t => t.NameEs).SingleAsync(ct);
             var person = await db.Set<Person>().AsNoTracking().Where(p => p.Uid == personId)
                 .Select(p => new { p.FirstNames, p.Email }).SingleAsync(ct);
             if (person.Email is null)

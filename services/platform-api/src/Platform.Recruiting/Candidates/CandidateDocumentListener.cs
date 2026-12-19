@@ -27,6 +27,6 @@ public sealed class CandidateDocumentListener(IEmailSender email, AppLinks links
                 a.Role == UserRole.Recruiter ? $"/mis-candidatos/{a.Candidate}" : $"/candidatos/{a.Candidate}"), now, ct);
     }
 
-    public Task RejectedAsync(DbContext db, Guid personId, string documentName, string reason, CancellationToken ct) =>
-        CandidateEmails.DocumentRejectedAsync(db, email, links, logs, personId, documentName, reason, ct);
+    public Task RejectedAsync(DbContext db, Guid personId, Guid documentTypeId, string reason, CancellationToken ct) =>
+        CandidateEmails.DocumentRejectedAsync(db, email, links, logs, personId, documentTypeId, reason, ct);
 }

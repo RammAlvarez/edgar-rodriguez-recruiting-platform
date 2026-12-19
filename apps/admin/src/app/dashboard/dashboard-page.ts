@@ -42,7 +42,7 @@ const IN_PROCESS = ['new', 'contacted', 'interview', 'suitable'];
           <div class="value">{{ inProcess() }}</div>
           <div class="sub">de {{ (candidates.value() ?? []).length }} capturados</div>
         </a>
-        <a class="kpi" routerLink="/candidatos" [queryParams]="{ etapa: 'hired' }">
+        <a class="kpi" routerLink="/candidatos" [queryParams]="{ etapa: 'hired', ingreso: today.slice(0, 7) }">
           <div class="label">Contratados del mes</div>
           <div class="value">{{ hiredThisMonth() }}</div>
           <div class="sub">{{ monthLabel }}</div>
@@ -194,7 +194,7 @@ export class DashboardPage {
 
   /** Payroll tiles only for Administradores holding those grants (the API refuses the rest). */
   readonly employees = this.session.hasGrant('payroll_staff') ? inject(EmployeesRepository).list(() => ({ includeTerminated: false })) : null;
-  private readonly today = todayKey();
+  readonly today = todayKey();
   readonly sites = this.session.hasGrant('payroll_attendance') ? inject(AttendanceRepository).sites(() => this.today) : null;
   readonly periods = this.session.hasGrant('payroll_prepayroll') ? inject(PrepayrollRepository).periods() : null;
 

@@ -49,10 +49,10 @@ public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
         _admin.PostAsJsonAsync($"/v1/candidates/{candidate}/stage", new { stage = "hired", reason = (string?)null, hiredAt });
 
     /// <summary>Uploads an INE for the person as staff; returns (document id, the type's name).</summary>
-    private async Task<(Guid Document, string TypeName)> UploadIne(Guid personId)
+    private async Task<(Guid Document, string TypeName)> UploadIne(Guid personId, string code = "INE")
     {
         var ine = (await BodyOf(await _admin.GetAsync("/v1/catalogs"))).GetProperty("documentTypes").EnumerateArray()
-            .Single(t => t.GetProperty("code").GetString() == "INE");
+            .Single(t => t.GetProperty("code").GetString() == code);
         var presign = await BodyOf(await _admin.PostAsJsonAsync("/v1/files/presign-upload", new
         {
             personId,
@@ -235,6 +235,21 @@ public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(HttpStatusCode.OK, (await ScheduleInterview(candidate, "2027-01-06T16:00:00Z")).StatusCode);
 
         // Out of the process (D107): staff may still keep the record, but the person is not written to about it.
+        Assert.Equal(before, Factory.Email.To(email).Count);
+    }
+
+    [Fact]
+    public async Task A_payroll_document_rejected_for_an_open_candidate_sends_no_email()
+    {
+        await Arrange();
+        var email = NewEmail();
+        var (_, person) = await Capture(email);
+        var before = Factory.Email.To(email).Count;
+
+        // The bank-account statement is an employee document (Personal), not in the candidate template (D101, D102).
+        var (doc, _) = await UploadIne(person, "CUENTA_BANCO");
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "CLABE ilegible" })).StatusCode);
+
         Assert.Equal(before, Factory.Email.To(email).Count);
     }
 }
