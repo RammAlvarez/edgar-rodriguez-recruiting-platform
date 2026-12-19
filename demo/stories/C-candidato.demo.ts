@@ -1,0 +1,118 @@
+/**
+ * Sección C · Candidato en el celular (HU-C1 → C4): Juan Pérez in a phone-sized window («celular»).
+ * Snapshot «C» = after section B (Juan in Entrevista with an interview tomorrow; Ana in Nuevo).
+ * Rejected documents (HU-C3) and the new stage (HU-C4) come back in section D; «¡Felicidades!» in section E.
+ */
+import { resolve } from 'node:path';
+import { oobCount, waitForOobLink } from '../lib/api.mjs';
+import { demoDir } from '../lib/config.mjs';
+import { JUAN, MONICA, VACANTE } from './datos';
+import { celularDeJuan } from './roles';
+import { URLS, aviso, click, correo, expect, fill, marcar, mostrarCorreo, navega, nota, paso, test, type Demo, type Page } from './demo';
+
+const INE = resolve(demoDir, 'fixtures/ine-demo.pdf');
+const COMPROBANTE = resolve(demoDir, 'fixtures/comprobante-demo.jpg');
+
+const pestanaApp = (page: Page, nombre: string) => click(page.getByRole('tab', { name: nombre, exact: true }));
+
+test('HU-C1 · Entrar sin contraseña', async ({ page, demo }) => {
+  await paso(page, 'El correo «Tu postulación: …» lleva a Juan a la app Mi postulación');
+  const mail = await correo(demo, JUAN.correo, 'Tu postulación');
+
+  const phone = await demo.ventana('celular', { telefono: true });
+  await paso(phone, 'En el celular abre el enlace, escribe su correo y pide el enlace de acceso');
+  await navega(phone, mail.link ?? URLS.candidates);
+  const antes = await oobCount(JUAN.correo);
+  await fill(phone.getByLabel('Correo', { exact: true }), JUAN.correo);
+  await click(phone.getByRole('button', { name: 'Enviar enlace' }));
+  await expect(phone.getByRole('status')).toContainText('Te enviamos un enlace');
+
+  await paso(phone, 'Le llega el enlace a su correo; con él entra, sin contraseña');
+  const link = await waitForOobLink(JUAN.correo, { after: antes });
+  await mostrarCorreo(demo, JUAN.correo, 'Inicia sesión en Mi postulación', `Para entrar a Mi postulación, abre este enlace:\n\n${link}\n\nSi no lo pediste, ignora este correo.`);
+  await navega(phone, link);
+
+  await paso(phone, 'La primera vez acepta el aviso de privacidad: sus datos se usan solo para el reclutamiento');
+  await expect(phone.getByText('se usan solo para tu proceso de reclutamiento')).toBeVisible();
+  await expect(phone.getByText('trabajarás para la empresa de la vacante')).toBeVisible();
+  await marcar(phone.getByRole('checkbox', { name: /He leído el aviso de privacidad/ }));
+  await click(phone.getByRole('button', { name: 'Continuar' }));
+  await expect(phone.getByRole('tab', { name: 'Mi perfil', exact: true })).toBeVisible();
+
+  await paso(page, 'Un enlace ya usado no sirve otra vez: la app deja pedir uno nuevo con el correo');
+  const viejo = await demo.ventana('correo');
+  await navega(viejo, link);
+  await expect(viejo.getByRole('alert').or(viejo.getByRole('button', { name: /Enviar enlace|Entrar/ })).first()).toBeVisible();
+  await expect(viejo.getByLabel('Correo', { exact: true })).toBeVisible();
+});
+
+test('HU-C2 · Completar mi perfil', async ({ demo }) => {
+  const phone = await celularDeJuan(demo);
+
+  await paso(phone, 'Mi perfil: una CURP con formato inválido muestra el error en español');
+  await pestanaApp(phone, 'Mi perfil');
+  await fill(phone.getByLabel('CURP', { exact: true }), 'PEGJ95');
+  await phone.getByLabel('RFC', { exact: true }).focus();
+  await expect(phone.locator('mat-error').first()).toBeVisible();
+
+  await paso(phone, 'Captura CURP, RFC, NSS, celular y domicilio → Guardar');
+  await fill(phone.getByLabel('CURP', { exact: true }), JUAN.curp);
+  await fill(phone.getByLabel('RFC', { exact: true }), JUAN.rfc);
+  await fill(phone.getByLabel(/^NSS/), JUAN.nss);
+  await fill(phone.getByLabel('Celular', { exact: true }), JUAN.celular);
+  await fill(phone.getByLabel('Calle', { exact: true }), 'Calle Ficticia');
+  await fill(phone.getByLabel('Número', { exact: true }), '123');
+  await fill(phone.getByLabel('Colonia', { exact: true }), 'Centro');
+  await fill(phone.getByLabel('Código postal', { exact: true }), '64000');
+  await fill(phone.getByLabel('Municipio', { exact: true }), 'Monterrey');
+  await fill(phone.getByLabel('Estado', { exact: true }), 'Nuevo León');
+  await click(phone.getByRole('button', { name: 'Guardar' }));
+  await aviso(phone, 'Tus datos se guardaron');
+
+  await paso(phone, 'No hay ninguna sección de cuenta bancaria ni menciones de nómina o pago');
+  // Inside the app only: the caption itself names what must not be there.
+  await expect(phone.getByRole('tabpanel').getByText(/cuenta bancaria|CLABE|nómina|pago/i)).toHaveCount(0);
+});
+
+test('HU-C3 · Subir mis documentos', async ({ demo }) => {
+  const phone = await celularDeJuan(demo);
+
+  await paso(phone, 'Mis documentos muestra los que pide la vacante');
+  await pestanaApp(phone, 'Mis documentos');
+  const fila = (nombre: string | RegExp) => phone.locator('.row').filter({ hasText: nombre });
+  await expect(fila(/Identificación oficial/)).toBeVisible();
+  await expect(fila('Comprobante de domicilio')).toBeVisible();
+
+  await paso(phone, 'Sube la INE en PDF → Entregado');
+  await fila(/Identificación oficial/).locator('input[type=file]').setInputFiles(INE);
+  await aviso(phone, /entregado/);
+  await expect(fila(/Identificación oficial/)).toContainText('Entregado');
+
+  await paso(phone, 'Y el comprobante de domicilio en JPG (en el celular, con la cámara) → Entregado');
+  await fila('Comprobante de domicilio').locator('input[type=file]').setInputFiles(COMPROBANTE);
+  await expect(fila('Comprobante de domicilio')).toContainText('Entregado');
+  await nota(phone, 'Si el reclutador rechaza uno, Juan verá «Rechazado» con el motivo (sección D)');
+});
+
+test('HU-C4 · Seguir mi postulación', async ({ demo }) => {
+  const phone = await celularDeJuan(demo);
+
+  await paso(phone, 'Mi postulación: la vacante, su etapa en palabras sencillas y el contacto de su reclutadora');
+  await pestanaApp(phone, 'Mi postulación');
+  await expect(phone.getByRole('heading', { name: VACANTE.nombre })).toBeVisible();
+  await expect(phone.locator('ol.tracker')).toContainText('Entrevista');
+  await expect(phone.getByText(MONICA.nombre)).toBeVisible();
+
+  await paso(phone, 'No ve notas internas, otros candidatos ni el sueldo de otros');
+  await expect(phone.getByRole('tabpanel').getByText('Llamada de primer contacto')).toHaveCount(0);
+  await expect(phone.getByRole('tabpanel').getByText(/LÓPEZ|Ana López/i)).toHaveCount(0);
+
+  await paso(phone, 'Se ve bien en un celular: las tres pestañas caben sin cortarse');
+  for (const nombre of ['Mi perfil', 'Mis documentos', 'Mi postulación']) {
+    const tab = phone.getByRole('tab', { name: nombre, exact: true });
+    const box = (await tab.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  }
+  await nota(phone, 'Cuando su etapa cambie en la App Administración, la verá al actualizar (sección D)');
+});

@@ -32,7 +32,7 @@ interface Ventana {
   page: Page;
 }
 
-interface Demo {
+export interface Demo {
   browser: Browser;
   /** The presenter's window (the browser's own profile: its session survives between runs). */
   main: Page;
@@ -237,7 +237,8 @@ export async function fill(target: Locator, value: string): Promise<void> {
     await target.fill(value);
     return;
   }
-  await target.click();
+  // Focus, not click: on a phone a long floating label can sit over its own input.
+  await target.focus();
   await target.fill('');
   if (TYPE_MS && value) await target.pressSequentially(value, { delay: TYPE_MS });
   else await target.fill(value);
@@ -481,22 +482,28 @@ export const panel = (page: Page): Locator => page.getByRole('dialog').last();
  */
 export async function correo(demo: Demo, para: string, asunto: string, since?: string): Promise<{ link: string | null; texto: string; asunto: string }> {
   const mail = await waitForMail(para, { subject: asunto, since });
+  await mostrarCorreo(demo, para, mail.subject, mail.text, mail.at);
+  return { link: /https?:\/\/[^\s)>"]+/.exec(mail.text)?.[0] ?? null, texto: mail.text, asunto: mail.subject };
+}
+
+/** Shows a message in the «Correo» window (also the sign-in links the auth emulator holds instead of emailing them). */
+export async function mostrarCorreo(demo: Demo, para: string, asunto: string, texto: string, at = new Date().toISOString()): Promise<Page> {
   const page = await demo.ventana('correo');
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-  const body = esc(mail.text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>');
+  const body = esc(texto).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>');
   await alFrente(page);
   await page.setContent(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Correo · ${esc(para)}</title></head>
     <body style="margin:0;font:15px/1.5 system-ui,-apple-system,sans-serif;background:#f3f4f6;color:#111">
       <div style="max-width:720px;margin:32px auto;background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08);overflow:hidden">
         <div style="padding:14px 22px;background:#1f2937;color:#e5e7eb;font-size:13px">Bandeja de entrada de <b>${esc(para)}</b> · correo de la demo (no se envía)</div>
         <div style="padding:22px">
-          <div style="font-size:20px;font-weight:600;margin-bottom:4px">${esc(mail.subject)}</div>
-          <div style="color:#6b7280;font-size:13px;margin-bottom:18px">Para: ${esc(para)} · ${new Date(mail.at).toLocaleString('es-MX')}</div>
+          <div style="font-size:20px;font-weight:600;margin-bottom:4px">${esc(asunto)}</div>
+          <div style="color:#6b7280;font-size:13px;margin-bottom:18px">Para: ${esc(para)} · ${new Date(at).toLocaleString('es-MX')}</div>
           <div style="word-break:break-word">${body}</div>
         </div>
       </div>
     </body></html>`);
-  return { link: /https?:\/\/[^\s)>"]+/.exec(mail.text)?.[0] ?? null, texto: mail.text, asunto: mail.subject };
+  return page;
 }
 
 /** Now, as the API writes it in the log (ISO), to wait only for emails sent after this moment. */

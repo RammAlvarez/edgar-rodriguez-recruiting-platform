@@ -3,19 +3,12 @@
  * the presenter's window is the Administrador. Snapshot «B» = after section A.
  */
 import { as, firstLink, mails } from '../lib/api.mjs';
+import { monica } from './roles';
 import { ANA, JUAN, LAURA, MONICA, OTRA_VACANTE, VACANTE } from './datos';
 import {
   DEMO_PASSWORD, URLS, ahora, arrastrar, cerrarTodo, aviso, click, correo, escribe, expect, fill, menu, nota, opcion, panel, paso, pestana,
-  presentador, preparado, sesion, test, type Page,
+  presentador, preparado, test, type Page,
 } from './demo';
-
-/** Mónica's window, signed in (her login is shown once, in HU-R1). */
-async function monica(demo: { ventana(n: string): Promise<Page> }): Promise<Page> {
-  const page = await demo.ventana('reclutadora');
-  if (!page.url().startsWith(URLS.admin)) await sesion(page, MONICA.correo, `${URLS.admin}/mis-vacantes`);
-  await expect(page.locator('mat-sidenav')).toBeVisible();
-  return page;
-}
 
 /** Opens the HEB vacante from «Mis vacantes» (recruiter) or «Vacantes» (Administrador), unless already on it. */
 async function abrirVacante(page: Page, recruiter: boolean): Promise<void> {
