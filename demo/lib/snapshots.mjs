@@ -30,11 +30,12 @@ export async function saveSnapshot(name) {
   psql(`CREATE DATABASE ${snapshotDb(name)} TEMPLATE platform`);
   await startApi();
   for (const bucket of BUCKETS) {
-    execFileSync('docker', ['exec', s3Container, 'rm', '-rf', `/tmp/snap/${bucket}`]);
-    execFileSync('docker', ['exec', s3Container, 'mkdir', '-p', `/tmp/snap/${bucket}`]);
+    execFileSync('docker', ['exec', '-u', '0', s3Container, 'rm', '-rf', `/tmp/snap/${bucket}`]);
+    execFileSync('docker', ['exec', '-u', '0', s3Container, 'mkdir', '-p', `/tmp/snap/${bucket}`]);
     mc('mirror', '--quiet', '--overwrite', `demo/${bucket}`, `/tmp/snap/${bucket}`);
   }
   execFileSync('docker', ['cp', `${s3Container}:/tmp/snap`, resolve(dir, 's3')]);
+  if (existsSync(files.mfa)) cpSync(files.mfa, resolve(dir, 'mfa.json'));
   writeFileSync(files.current, name);
   log(`snapshot «${name}» saved in ${((Date.now() - started) / 1000).toFixed(1)} s`);
 }
@@ -50,9 +51,11 @@ export async function restoreSnapshot(name) {
   rmSync(files.authData, { recursive: true, force: true });
   cpSync(resolve(dir, 'auth'), files.authData, { recursive: true });
   cloneDatabase(snapshotDb(name));
-  execFileSync('docker', ['exec', s3Container, 'rm', '-rf', '/tmp/snap']);
+  execFileSync('docker', ['exec', '-u', '0', s3Container, 'rm', '-rf', '/tmp/snap']);
   execFileSync('docker', ['cp', resolve(dir, 's3'), `${s3Container}:/tmp/snap`]);
   for (const bucket of BUCKETS) mc('mirror', '--quiet', '--overwrite', '--remove', `/tmp/snap/${bucket}`, `demo/${bucket}`);
+  if (existsSync(resolve(dir, 'mfa.json'))) cpSync(resolve(dir, 'mfa.json'), files.mfa);
+  else rmSync(files.mfa, { force: true });
   await startAuth();
   await startApi();
   writeFileSync(files.current, name);

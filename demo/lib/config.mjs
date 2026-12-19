@@ -100,4 +100,6 @@ export const files = {
   browserProfile: resolve(stateDir, 'chrome-profile'),
   session: resolve(stateDir, 'session.json'),
   current: resolve(stateDir, 'current-snapshot.txt'),
+  /** The verificación en dos pasos keys the stories turned on, by email (part of each snapshot). */
+  mfa: resolve(stateDir, 'mfa.json'),
 };
