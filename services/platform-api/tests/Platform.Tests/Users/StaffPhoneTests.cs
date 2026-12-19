@@ -61,8 +61,13 @@ public sealed class StaffPhoneTests(ApiFactory factory) : ApiTest(factory)
         });
         var edit = await owner.PutAsJsonAsync($"/v1/users/{client.Uid}", new
         {
-            email = client.Email, displayName = client.DisplayName, role = "client", clientId = client.ClientId, isActive = true,
-            mfaRequired = false, grants = (object?)null,
+            email = client.Email,
+            displayName = client.DisplayName,
+            role = "client",
+            clientId = client.ClientId,
+            isActive = true,
+            mfaRequired = false,
+            grants = (object?)null,
         });
         Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
         Assert.Equal("8110000000", await WithDb(db => db.Set<User>().Where(u => u.Uid == client.Uid).Select(u => u.Phone).SingleAsync()));
