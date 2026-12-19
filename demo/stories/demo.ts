@@ -508,7 +508,12 @@ export async function presentador(page: Page, url = `${URLS.admin}/inicio`): Pro
   // The verified-code record lives in the database, so a restored snapshot can drop it while the page, idle since before the
   // restore, still looks signed in: it would land on /verificacion at its next request, in the middle of a story. Ask the
   // API now with the page's own token, and enter the code before the story starts.
-  if (!page.url().includes('/verificacion') && (await faltaCodigo(page))) await page.goto(`${URLS.admin}/verificacion`);
+  if (!page.url().includes('/verificacion') && (await faltaCodigo(page))) {
+    // A fresh sign-in, rather than a jump to /verificacion with a session the restored emulator may refuse at reload.
+    await sesion(page, PRESENTADOR.email, url);
+    await expect(shell.or(verificar).first()).toBeVisible({ timeout: 20_000 });
+    await page.waitForURL(/\/verificacion/, { timeout: 5_000 }).catch(() => undefined);
+  }
   if (page.url().includes('/verificacion')) {
     await page.getByLabel('Código').fill(await codigoMfa(PRESENTADOR.email));
     await verificar.click();
