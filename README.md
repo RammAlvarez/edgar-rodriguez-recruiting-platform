@@ -15,6 +15,7 @@ services/platform-api                         ASP.NET Core 10 · EF Core 10 · P
 services/scheduler                            cron → POST /internal/jobs/{name}
 libs/shared · libs/api-client · libs/ui        generated wire types · fetch wrapper · shared Angular pieces
 db/  deploy/  scripts/  docs/
+demo/                                         guided Playwright demo of the Reclutamiento user stories (demo/README.md)
 ```
 
 ## Run locally

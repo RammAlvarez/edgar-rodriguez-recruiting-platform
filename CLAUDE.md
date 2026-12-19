@@ -15,11 +15,12 @@ Es-MX back-office platform. Read [README.md](README.md) for the layout; the auth
 | Provider neutrality | `npm run check:neutrality` |
 | Pending EF model changes | `npm run check:migrations` |
 | After changing API DTOs/endpoints | `npm run generate:api-types` and commit `libs/shared/src/generated` |
+| Guided demo (its own stack on other ports; demo/README.md) | `npm run demo:env`, `npm run demo:prepare`, `npm run demo:ui`, `npm run demo:stop` |
 | Local stack | `npm run db:up && npm run db:migrate`, `npm run emulators`, `npm run api`, `npm run seed`, `npm start -- admin` |
 
 ## Ports
 
-API 5080; admin 4300, candidates 4301, clients 4302; Postgres 5433 by default (override with `PLATFORM_DB_PORT` in `.env`); S3 emulator 9000 (`PLATFORM_S3_PORT`); Firebase auth emulator 9199, emulator UI 4010 (`firebase.json`). Another project on this machine may hold the default ports, so check `.env` before assuming.
+API 5080; admin 4300, candidates 4301, clients 4302; Postgres 5433 by default (override with `PLATFORM_DB_PORT` in `.env`); S3 emulator 9000 (`PLATFORM_S3_PORT`); Firebase auth emulator 9199, emulator UI 4010 (`firebase.json`). Another project on this machine may hold the default ports, so check `.env` before assuming. The guided demo uses its own: API 5090, apps 4320–4322, Postgres 5444, MinIO 9010, auth emulator 9299, Chrome CDP 9333.
 
 ## Rules
 

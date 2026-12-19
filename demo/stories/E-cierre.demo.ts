@@ -4,7 +4,7 @@
  */
 import { as, signUp } from '../lib/api.mjs';
 import { ANA, HEB, JUAN, MONICA, OTRA_VACANTE, VACANTE } from './datos';
-import { URLS, aviso, click, escribe, expect, menu, nota, paso, pestana, presentador, preparado, sesion, test, type Page } from './demo';
+import { URLS, aviso, click, escribe, expect, menu, nota, paso, presentador, preparado, sesion, test, type Page } from './demo';
 import { celularDeJuan, monica, portalHeb } from './roles';
 
 const actualizar = (page: Page) => click(page.getByRole('button', { name: 'Actualizar' }).first());

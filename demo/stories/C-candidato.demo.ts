@@ -8,7 +8,7 @@ import { oobCount, waitForOobLink } from '../lib/api.mjs';
 import { demoDir } from '../lib/config.mjs';
 import { JUAN, MONICA, VACANTE } from './datos';
 import { celularDeJuan } from './roles';
-import { URLS, aviso, click, correo, expect, fill, marcar, mostrarCorreo, navega, nota, paso, test, type Demo, type Page } from './demo';
+import { URLS, aviso, click, correo, expect, fill, marcar, mostrarCorreo, navega, nota, paso, test, type Page } from './demo';
 
 const INE = resolve(demoDir, 'fixtures/ine-demo.pdf');
 const COMPROBANTE = resolve(demoDir, 'fixtures/comprobante-demo.jpg');

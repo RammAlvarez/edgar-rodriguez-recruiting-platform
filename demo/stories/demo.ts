@@ -58,6 +58,7 @@ async function colocar(page: Page, bounds: { left: number; top: number; width: n
 
 export const test = base.extend<{ demo: Demo }, { demoWorker: Demo }>({
   demoWorker: [
+    // eslint-disable-next-line no-empty-pattern -- a worker fixture with no dependencies (Playwright's required shape)
     async ({}, use) => {
       await ensureBrowser();
       const browser = await chromium.connectOverCDP(cdpUrl(), { slowMo: SLOWMO });
@@ -78,13 +79,13 @@ export const test = base.extend<{ demo: Demo }, { demoWorker: Demo }>({
           );
           const page = await ctx.newPage();
           const offset = 60 + 40 * ventanas.size;
-          await colocar(page, phone ? { left: 980, top: 40, width: 420, height: 960 } : { left: offset + 40, top: offset, width: 1360, height: 860 }).catch(() => {});
+          await colocar(page, phone ? { left: 980, top: 40, width: 420, height: 960 } : { left: offset + 40, top: offset, width: 1360, height: 860 }).catch(() => undefined);
           ventanas.set(nombre, { context: ctx, page });
           return page;
         },
       };
       await use(demo);
-      for (const v of ventanas.values()) await v.context.close().catch(() => {});
+      for (const v of ventanas.values()) await v.context.close().catch(() => undefined);
       // Disconnects only: the presenter's Chrome stays open for the next run (demo:stop closes it).
       await browser.close();
     },
@@ -234,14 +235,14 @@ async function senalar(target: Locator): Promise<void> {
   await alFrente(target.page());
   await target.waitFor({ state: 'visible' });
   if (!STEP_MS) return;
-  await target.scrollIntoViewIfNeeded().catch(() => {});
+  await target.scrollIntoViewIfNeeded().catch(() => undefined);
   await target
     .evaluate((el: HTMLElement) => {
       el.dataset.demoOutline = el.style.outline;
       el.style.outline = '3px solid #f59e0b';
       el.style.outlineOffset = '2px';
     })
-    .catch(() => {});
+    .catch(() => undefined);
   await target.page().waitForTimeout(STEP_MS);
   await target
     .evaluate((el: HTMLElement) => {
@@ -249,7 +250,7 @@ async function senalar(target: Locator): Promise<void> {
       el.style.outlineOffset = '';
       delete el.dataset.demoOutline;
     })
-    .catch(() => {});
+    .catch(() => undefined);
 }
 
 export async function click(target: Locator): Promise<void> {
@@ -282,6 +283,12 @@ export async function opcion(select: Locator, option: string | RegExp): Promise<
   await select.click();
   const page = select.page();
   await page.getByRole('option', { name: option, exact: typeof option === 'string' }).first().click();
+}
+
+/** Closes an open multi-select list (one Escape, then waits for it to go: a second Escape would close the form). */
+export async function cerrarLista(page: Page): Promise<void> {
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.mat-mdc-select-panel')).toHaveCount(0);
 }
 
 /** Ticks a checkbox / toggle (if not ticked yet). */
@@ -333,7 +340,8 @@ export async function cerrarTodo(page: Page): Promise<void> {
     const open = await page.locator('mat-dialog-container:visible, .mat-mdc-menu-panel:visible, .mat-mdc-select-panel:visible, .mat-mdc-autocomplete-panel:visible').count();
     if (!open) return;
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(200);
+    // Let the closing animation end before counting again (an overlay still closing must not take a second Escape).
+    await page.waitForTimeout(450);
   }
 }
 
@@ -418,7 +426,13 @@ export async function sesion(page: Page, email: string, url: string): Promise<vo
       }),
     { key: AUTH_KEY, value },
   );
+  // The apps keep the session in localStorage (browserLocalPersistence); IndexedDB is the SDK's default store.
+  await page.evaluate(({ key, value }) => localStorage.setItem(key, JSON.stringify(value)), { key: AUTH_KEY, value });
+  // The app's first API answer (its session: /v1/me in the admin app, the portal's own data in the others).
+  const me = page.waitForResponse((r) => r.url().startsWith(`${URLS.api}/v1/`), { timeout: 20_000 }).catch(() => null);
   await page.goto(url);
+  await me;
+  await page.waitForTimeout(400);
 }
 
 /** Signs a window out without showing it (clears the SDK's session at the app's origin). */
@@ -441,7 +455,10 @@ export async function sinSesion(page: Page, url: string): Promise<void> {
       }),
     AUTH_KEY,
   );
-  await page.evaluate(() => sessionStorage.clear());
+  await page.evaluate((key) => {
+    localStorage.removeItem(key);
+    sessionStorage.clear();
+  }, AUTH_KEY);
   await page.goto(url);
 }
 
@@ -476,7 +493,7 @@ export async function codigoMfa(email: string): Promise<string> {
  */
 export async function presentador(page: Page, url = `${URLS.admin}/inicio`): Promise<void> {
   await alFrente(page);
-  await cerrarTodo(page).catch(() => {});
+  await cerrarTodo(page).catch(() => undefined);
   if (!page.url().startsWith(URLS.admin)) await page.goto(url);
   const shell = page.locator('mat-sidenav');
   const entrar = page.getByRole('button', { name: 'Entrar' });
@@ -501,7 +518,9 @@ export async function presentador(page: Page, url = `${URLS.admin}/inicio`): Pro
 
 /** Whether the session the window keeps (Firebase's IndexedDB record) still works against the auth emulator. */
 async function sesionVigente(page: Page): Promise<boolean> {
-  const refreshToken = await page.evaluate(
+  const local = await page.evaluate((key) => localStorage.getItem(key), AUTH_KEY);
+  const fromLocal = local ? ((JSON.parse(local) as { stsTokenManager?: { refreshToken?: string } }).stsTokenManager?.refreshToken ?? null) : null;
+  const refreshToken = fromLocal ?? await page.evaluate(
     (key) =>
       new Promise<string | null>((resolve) => {
         const open = indexedDB.open('firebaseLocalStorageDb', 1);

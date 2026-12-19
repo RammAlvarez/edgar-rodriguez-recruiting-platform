@@ -165,11 +165,21 @@ export async function stopAuth() {
 export async function exportAuth(dir) {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const response = await fetch(`${URLS.authHub}/_admin/export`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path: dir, initiatedBy: 'export' }),
-  });
+  // The hub sometimes drops the first connection after the emulator restarted: try a few times.
+  let response;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      response = await fetch(`${URLS.authHub}/_admin/export`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Connection: 'close' },
+        body: JSON.stringify({ path: dir, initiatedBy: 'export' }),
+      });
+      break;
+    } catch (error) {
+      if (attempt === 4) throw error;
+      await sleep(1000);
+    }
+  }
   if (!response.ok) throw new Error(`Auth emulator export failed: ${response.status} ${await response.text()}`);
 }
 

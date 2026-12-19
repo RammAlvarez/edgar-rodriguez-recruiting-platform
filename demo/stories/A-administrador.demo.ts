@@ -1,8 +1,8 @@
 /** Sección A · Administrador — primer acceso y configuración (HU-A1 → A7). Snapshot «A» = the seed («base»). */
 import { HEB, MONICA, VACANTE } from './datos';
 import {
-  PRESENTADOR, URLS, DEMO_PASSWORD, ahora, aviso, cerrarTodo, click, codigoMfa, correo, expect, fill, guardarClaveMfa, marcar,
-  menu, navega, opcion, panel, paso, pestana, presentador, preparado, sinSesion, test,
+  PRESENTADOR, URLS, DEMO_PASSWORD, ahora, aviso, cerrarLista, cerrarTodo, click, codigoMfa, correo, expect, fill, guardarClaveMfa, marcar,
+  menu, opcion, panel, paso, pestana, presentador, preparado, sinSesion, test,
 } from './demo';
 
 test('HU-A1 · Entrar por primera vez y proteger la cuenta', async ({ page }) => {
@@ -176,10 +176,10 @@ test('HU-A6 · Crear una vacante', async ({ page }) => {
 
   await paso(page, 'Prestaciones (incluida «Bono de asistencia»), horario y banco de pago');
   await opcion(p.getByRole('combobox', { name: 'Prestaciones' }), 'Bono de asistencia');
-  await cerrarTodo(page);
+  await cerrarLista(page);
   await fill(p.getByLabel('Horario'), VACANTE.horario);
   await opcion(p.getByRole('combobox', { name: 'Banco de pago' }), 'BBVA');
-  await cerrarTodo(page);
+  await cerrarLista(page);
 
   await paso(page, 'Sexo, edad y documentos requeridos');
   await opcion(p.getByRole('combobox', { name: 'Sexo' }), 'Indistinto');
@@ -218,11 +218,9 @@ test('HU-A7 · Asignar la vacante al reclutador', async ({ page }) => {
   await expect(asignada.getByRole('button', { name: 'Quitar' })).toBeVisible();
 
   await paso(page, 'La actividad de la vacante registra la asignación (Mónica la verá en su campana: HU-R2)');
-  await click(asignada.getByText(VACANTE.nombre));
-  if (!/\/vacantes\/./.test(page.url())) {
-    await menu(page, 'Vacantes');
-    await click(page.getByText(VACANTE.nombre).first());
-  }
+  await menu(page, 'Vacantes');
+  await click(page.locator('tr').filter({ hasText: VACANTE.puesto }).first());
+  await expect(page.getByRole('heading', { name: VACANTE.nombre })).toBeVisible();
   await pestana(page, 'Actividad');
   await expect(page.getByRole('tabpanel').getByText(MONICA.nombre).first()).toBeVisible();
   await cerrarTodo(page);
