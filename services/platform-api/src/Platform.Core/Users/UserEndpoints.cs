@@ -165,8 +165,8 @@ public static partial class UserEndpoints
         user.ClientId = r.Role == UserRole.Client ? r.ClientId : null;
         user.IsActive = r.IsActive;
         user.MfaRequired = r.MfaRequired;
-        // A Cliente has no staff phone (its contact's phone lives on the client); the panel hides the field for them.
-        if (r.Role != UserRole.Client)
+        // Null keeps the phone (the «Activo» toggle and older callers send none); "" clears it. A Cliente has no staff phone.
+        if (r.Role != UserRole.Client && r.Phone is not null)
             user.Phone = r.Phone.Clean();
         user.Permissions.RemoveAll(p => !after.Contains(new GrantDto(p.Module, p.ClientId)));
         foreach (var g in after.Where(g => !before.Contains(g)))

@@ -72,4 +72,35 @@ public sealed class StaffPhoneTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
         Assert.Equal("8110000000", await WithDb(db => db.Set<User>().Where(u => u.Uid == client.Uid).Select(u => u.Phone).SingleAsync()));
     }
+
+    [Fact]
+    public async Task An_edit_without_phone_keeps_it_and_an_empty_one_clears_it()
+    {
+        var (_, owner) = await SignedIn(UserRole.Administrator, AllGrants);
+        var recruiter = await WithDb(async db =>
+        {
+            var u = await db.AddUser(UserRole.Recruiter, "Laura Treviño");
+            u.Phone = "8115550177";
+            await db.SaveChangesAsync();
+            return u;
+        });
+        object Edit(bool active, string? phone) => new
+        {
+            email = recruiter.Email,
+            displayName = recruiter.DisplayName,
+            role = "recruiter",
+            clientId = (Guid?)null,
+            isActive = active,
+            mfaRequired = false,
+            grants = (object?)null,
+            phone,
+        };
+        Task<string?> Phone() => WithDb(db => db.Set<User>().Where(u => u.Uid == recruiter.Uid).Select(u => u.Phone).SingleAsync());
+
+        // The «Activo» toggle of Reclutadores sends no phone (audit E-1).
+        Assert.Equal(HttpStatusCode.OK, (await owner.PutAsJsonAsync($"/v1/users/{recruiter.Uid}", Edit(false, null))).StatusCode);
+        Assert.Equal("8115550177", await Phone());
+        Assert.Equal(HttpStatusCode.OK, (await owner.PutAsJsonAsync($"/v1/users/{recruiter.Uid}", Edit(true, ""))).StatusCode);
+        Assert.Null(await Phone());
+    }
 }

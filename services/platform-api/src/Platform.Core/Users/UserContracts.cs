@@ -32,6 +32,7 @@ public sealed record InviteUserRequest(string Email, string DisplayName, UserRol
     IReadOnlyList<GrantDto>? Grants, Guid? ClientContactId, string? Phone = null);
 
 /// <summary>«Editar usuario»: same fields plus Activo and Requerir MFA. <see cref="Grants"/> replaces the set (Administradores).</summary>
+/// <remarks><see cref="Phone"/>: null keeps the stored celular, an empty string clears it (PLAN D104).</remarks>
 public sealed record UpdateUserRequest(string Email, string DisplayName, UserRole Role, Guid? ClientId, bool IsActive,
     bool MfaRequired, IReadOnlyList<GrantDto>? Grants, string? Phone = null);
 
@@ -94,7 +95,7 @@ internal sealed class UpdateUserRequestValidator : AbstractValidator<UpdateUserR
     public UpdateUserRequestValidator()
     {
         this.UserFields(r => r.Email, r => r.DisplayName, r => r.Role, r => r.ClientId, r => r.Grants);
-        RuleFor(r => r.Phone).OptionalMobile();
+        RuleFor(r => r.Phone).OptionalMobile().When(r => !string.IsNullOrWhiteSpace(r.Phone));
     }
 }
 

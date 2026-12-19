@@ -241,7 +241,8 @@ export class UserPanel {
     const modules = GRANTS.map((g) => g.module).filter((m) => v.grants[m]);
     const grants = role === 'administrator' ? toGrants(modules, v.onlyClientId ?? null) : null;
     const clientId = role === 'client' ? (v.clientId ?? null) : null;
-    const phone = role === 'client' ? null : v.phone?.trim() || null;
+    // On edit an empty field clears the phone (""), while null means «unchanged» to the API (PLAN D104).
+    const phone = role === 'client' ? null : (v.phone?.trim() ?? '') || (this.data.user ? '' : null);
     await this.run(async () => {
       if (this.data.user) {
         await this.users.update(this.data.user.id, {
