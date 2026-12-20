@@ -52,6 +52,7 @@ export type InterviewRequest = S['InterviewRequest'];
 export type PersonDto = S['PersonDto'];
 export type PersonRequest = S['PersonRequest'];
 export type PersonSummaryDto = S['PersonSummaryDto'];
+export type DuplicatePersonDto = S['DuplicatePersonDto'];
 export type DocumentChecklistDto = S['DocumentChecklistDto'];
 export type ChecklistItemDto = S['ChecklistItemDto'];
 export type PersonDocumentDto = S['PersonDocumentDto'];

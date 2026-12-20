@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField, MatLabel, MatPrefix } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
 import { MatIcon } from '@angular/material/icon';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router } from '@angular/router';
+import { matchesSearch } from '@platform/shared';
 import { openSidePanel, Pager, Session, type SortValue, UiPager } from '@platform/ui';
 import type { OpeningDetailDto, OpeningListItemDto } from '../data/api-types';
 import { OPENING_STATUS, PRIORITY, type OpeningStatus } from '../data/recruiting-labels';
@@ -22,7 +24,7 @@ import { DaysPipe } from '../data/days';
  */
 @Component({
   selector: 'app-openings-page',
-  imports: [DaysPipe, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatSelect, MatOption],
+  imports: [DaysPipe, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -35,6 +37,11 @@ import { DaysPipe } from '../data/days';
         }
       </header>
       <div class="filter-bar">
+        <mat-form-field subscriptSizing="dynamic" class="search">
+          <mat-label>Buscar vacante</mat-label>
+          <mat-icon matPrefix fontSet="material-symbols-outlined">search</mat-icon>
+          <input matInput [value]="search()" (input)="search.set($any($event.target).value)" autocomplete="off" />
+        </mat-form-field>
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>Cliente</mat-label>
           <mat-select [value]="client()" (valueChange)="client.set($event)">
@@ -64,6 +71,14 @@ import { DaysPipe } from '../data/days';
             </mat-select>
           </mat-form-field>
         }
+        <mat-form-field subscriptSizing="dynamic" class="date">
+          <mat-label>Solicitada desde</mat-label>
+          <input matInput type="date" [value]="from()" (change)="from.set($any($event.target).value)" />
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" class="date">
+          <mat-label>Hasta</mat-label>
+          <input matInput type="date" [value]="to()" (change)="to.set($any($event.target).value)" />
+        </mat-form-field>
       </div>
       @if (openings.loading() && !openings.value()) {
         <mat-progress-bar mode="indeterminate" />
@@ -137,6 +152,11 @@ export class OpeningsPage {
   readonly openings = inject(OpeningsRepository).list();
   readonly statuses = (Object.keys(OPENING_STATUS) as OpeningStatus[]).map((value) => ({ value, label: OPENING_STATUS[value].label }));
 
+  /** PLAN D131: the same normaliser as the API (accents, any word order). */
+  readonly search = signal('');
+  /** «Fecha de solicitud» range (UX inspection §2 Vacantes): `yyyy-MM-dd`, empty = open. */
+  readonly from = signal('');
+  readonly to = signal('');
   readonly client = signal<string | null>(null);
   readonly status = signal<OpeningStatus | null>(null);
   readonly recruiter = signal<string | null>(null);
@@ -151,6 +171,9 @@ export class OpeningsPage {
   readonly rows = computed(() =>
     (this.openings.value() ?? []).filter(
       (o) =>
+        matchesSearch(this.search(), { text: [o.displayName, o.zoneName, o.leadRecruiterName] }) &&
+        (!this.from() || o.requestedAt >= this.from()) &&
+        (!this.to() || o.requestedAt <= this.to()) &&
         (!this.client() || o.clientName === this.client()) &&
         (!this.status() || o.status === this.status()) &&
         (!this.recruiter() || o.leadRecruiterName === this.recruiter()),

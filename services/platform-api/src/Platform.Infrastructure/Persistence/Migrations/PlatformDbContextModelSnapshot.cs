@@ -1849,6 +1849,13 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("rfc");
 
+                    b.Property<string>("SearchKey")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("search_key")
+                        .HasComputedColumnSql("translate(lower(first_names || ' ' || last_name_paternal || ' ' || COALESCE(last_name_maternal, '')), 'ÁÉÍÓÚÜÑÀÈÌÒÙáéíóúüñàèìòù', 'aeiouunaeiouaeiouunaeiou')", true);
+
                     b.Property<CandidateSource?>("Source")
                         .HasColumnType("platform.candidate_source")
                         .HasColumnName("source");
@@ -1906,6 +1913,12 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_people_rfc")
                         .HasFilter("rfc IS NOT NULL");
+
+                    b.HasIndex("SearchKey")
+                        .HasDatabaseName("ix_people_search_key_trgm");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchKey"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchKey"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("people", "platform", t =>
                         {

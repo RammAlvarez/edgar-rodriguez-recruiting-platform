@@ -2505,6 +2505,20 @@
             }
           },
           {
+            "name": "phone",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "excludeId",
             "in": "query",
             "schema": {
@@ -10516,7 +10530,8 @@
           "hiredAt",
           "daysInProcess",
           "offeredSalary",
-          "clientTransferAuthorized"
+          "clientTransferAuthorized",
+          "curp"
         ],
         "type": "object",
         "properties": {
@@ -10614,6 +10629,12 @@
           },
           "clientTransferAuthorized": {
             "type": "boolean"
+          },
+          "curp": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -28,7 +28,8 @@ public sealed record CandidateListItemDto(
     DateOnly? HiredAt,
     int DaysInProcess,
     decimal? OfferedSalary,
-    bool ClientTransferAuthorized);
+    bool ClientTransferAuthorized,
+    string? Curp);
 
 public sealed record CandidateDetailDto(
     Guid Id,

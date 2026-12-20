@@ -45,7 +45,7 @@ App texts are quoted verbatim in «».
 - Suggestion: show this screen in HU-A10 or at the start of section A (it is what the owner sees every day).
 
 ### `/vacantes` (list)
-- Filters «Cliente», «Estatus», «Reclutador»; no search, no date filter. Not shown: the filters, sorting, «Sin líder» state, «Prioridad».
+- Filters «Cliente», «Estatus», «Reclutador»; no search, no date filter. **Resuelto (2026-12-20, D131): «Buscar vacante» and «Solicitada desde / Hasta».** Not shown: the filters, sorting, «Sin líder» state, «Prioridad».
 - (Medium) A vacancy that was opened and covered the same day shows «Días abierta 0»; reads like a bug. Show «menos de 1 día» or hours.
 - (Medium, X6) Columns cut off.
 

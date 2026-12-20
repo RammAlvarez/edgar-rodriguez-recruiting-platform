@@ -188,6 +188,7 @@ The shared registry. Columns were chosen so every bank layout can be produced wi
 | last_name_paternal | text NOT NULL | |
 | last_name_maternal | text | |
 | full_name | text GENERATED | `paternal ‖ ' ' ‖ maternal ‖ ' ' ‖ first_names` — matches the Excel "APELLIDOS NOMBRES" order |
+| search_key | text GENERATED | the names lowercase with accents and «ñ» folded (`translate(lower(…))`), what every name search matches (PLAN D131) |
 | birth_date | date | |
 | birth_state | text | Banregio list ("NUEVO LEON", "COAHUILA", …) |
 | gender | gender default `unspecified` | |
@@ -204,7 +205,7 @@ The shared registry. Columns were chosen so every bank layout can be produced wi
 | deleted_at | timestamptz | soft delete (LFPDPPP erasure handled by anonymization job) |
 | xmin (system column) | xid | the row version, mapped as `Person.Version` (EF concurrency token, no column added): edits send it back and a stale one answers 409 (PLAN D121) |
 
-Indexes: `(curp)`, `(rfc)`, trigram on `full_name`, `(mobile_phone)`.
+Indexes: `(curp)`, `(rfc)`, trigram on `full_name` and on `search_key`, `(mobile_phone)`.
 
 ### 3.7 `person_bank_accounts`
 

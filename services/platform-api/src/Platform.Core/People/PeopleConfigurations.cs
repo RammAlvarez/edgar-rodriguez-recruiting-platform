@@ -21,6 +21,7 @@ internal sealed class PersonConfiguration : IEntityTypeConfiguration<Person>
         b.HasStamps();
         b.Property(p => p.FullName)
             .HasComputedColumnSql("last_name_paternal || ' ' || COALESCE(last_name_maternal || ' ', '') || first_names", stored: true);
+        b.Property(p => p.SearchKey).HasComputedColumnSql(SearchText.PersonKeySql, stored: true);
         b.Property(p => p.Gender).HasDefaultValue(Gender.Unspecified).HasSentinel(Gender.Unspecified);
         b.Property(p => p.IsForeign).HasDefaultValue(false).HasSentinel(false);
         b.Property(p => p.Email).HasColumnType("citext");
@@ -31,6 +32,7 @@ internal sealed class PersonConfiguration : IEntityTypeConfiguration<Person>
         b.HasIndex(p => p.Rfc).IsUnique().HasFilter("rfc IS NOT NULL");
         b.HasIndex(p => p.MobilePhone);
         b.HasIndex(p => p.FullName).HasMethod("gin").HasOperators("gin_trgm_ops").HasDatabaseName("ix_people_full_name_trgm");
+        b.HasIndex(p => p.SearchKey).HasMethod("gin").HasOperators("gin_trgm_ops").HasDatabaseName("ix_people_search_key_trgm");
     }
 }
 

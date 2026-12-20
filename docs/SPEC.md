@@ -102,7 +102,7 @@ client_id ∈ { null = all clients, <client> }
 
 ### 3.1 People registry (`people`)
 
-One record per physical person, keyed by CURP when available (duplicate detection on CURP and RFC). A person may be, over time: candidate for several vacantes → employee at one or more clients → inactive.
+One record per physical person, keyed by CURP when available (duplicate detection on CURP and RFC; a matching celular or correo only warns, PLAN D131). Every search box uses one normaliser on the server and the client: no accents or case, words in any order, phones by digits, CURP / RFC prefixes (D131). A person may be, over time: candidate for several vacantes → employee at one or more clients → inactive.
 
 **Two editors, one person** (PLAN D121). The recruiter's *Datos personales* panel (also used from Personal) and the candidate's *Mi perfil* edit the same record. Each save carries the version the form loaded; if someone else saved in between, nothing is written and the form says «Alguien más cambió estos datos. Recarga para ver la versión actual.» — the admin panel closes and the page shows the current data, *Mi perfil* refills with them.
 
@@ -206,7 +206,7 @@ Mirrors `BD_CANDIDATOS`. A **candidate** is a *person applying to a vacante* (on
 | Sueldo ofrecido | decimal |
 | Comentarios | recruiter notes, timeline |
 
-Views: Kanban by etapa per vacante (drag & drop), table with filters, candidate detail. **Candidate detail layout:** header (name, vacante, cliente, etapa pill, reclutador); left column: *Datos personales* card (teléfono, correo, domicilio, CURP, RFC, fuente…) and below it the **Notas** card; right column: tab group *Documentos* (checklist: «N entregados · N validados», the validated %, «Validado por … · fecha») · *Entrevistas* · *Historial* (stage history). Duplicate warning if CURP/RFC already exists.
+Views: Kanban by etapa per vacante (drag & drop), table with filters, candidate detail. **Candidate detail layout:** header (name, vacante, cliente, etapa pill, reclutador); left column: *Datos personales* card (teléfono, correo, domicilio, CURP, RFC, fuente…) and below it the **Notas** card; right column: tab group *Documentos* (checklist: «N entregados · N validados», the validated %, «Validado por … · fecha») · *Entrevistas* · *Historial* (stage history). Duplicate warning if the CURP, RFC, celular or correo already exists, with «Usar esa persona» (only CURP / RFC block, PLAN D131).
 
 **Notas (rich text).** A list of dated notes per candidate, newest first, each with author (and "cubriendo a …" in cover mode), editable by its author or an Administrador. Editor toolbar: H1, H2, H3, Bold, Italic, numbered list, bulleted list, hyperlink — nothing else (no images, tables or colours). Content is stored as sanitized HTML plus the editor's JSON; links open in a new tab; `@` is plain text (no mentions in v1). Notes are internal: never visible in the Clients app or the Candidates app. The legacy free-text `COMENTARIOS` column from the Excel is imported as the first note.
 

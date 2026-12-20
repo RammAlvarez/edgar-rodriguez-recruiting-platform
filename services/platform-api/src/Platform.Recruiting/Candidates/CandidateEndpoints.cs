@@ -75,10 +75,8 @@ public static class CandidateEndpoints
             q = q.Where(c => db.Set<JobOpening>().Any(x => x.Uid == c.JobOpeningId && x.ClientId == cl));
         if (search.Clean() is { } text)
         {
-            var id = PersonText.Id(text)!;
-            var name = PersonText.Name(text);
-            q = q.Where(c => db.Set<Person>().Any(p => p.Uid == c.PersonId
-                && (p.Curp == id || p.MobilePhone == text || EF.Functions.ILike(p.FullName, $"%{name}%"))));
+            var people = SearchText.Matching(db.Set<Person>(), text);
+            q = q.Where(c => people.Any(p => p.Uid == c.PersonId));
         }
         return TypedResults.Ok(await ListItems(db, q, clock, ct));
     }
@@ -86,7 +84,7 @@ public static class CandidateEndpoints
     public static async Task<List<CandidateListItemDto>> ListItems(DbContext db, IQueryable<Candidate> q, IClock clock, CancellationToken ct)
     {
         var rows = await q.OrderByDescending(c => c.CapturedAt).ThenByDescending(c => c.Id)
-            .Join(db.Set<Person>(), c => c.PersonId, p => p.Uid, (c, p) => new { c, p.FullName, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal, p.MobilePhone })
+            .Join(db.Set<Person>(), c => c.PersonId, p => p.Uid, (c, p) => new { c, p.FullName, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal, p.MobilePhone, p.Curp })
             .Join(db.Set<JobOpening>(), x => x.c.JobOpeningId, o => o.Uid, (x, o) => new
             {
                 x.c,
@@ -95,6 +93,7 @@ public static class CandidateEndpoints
                 x.LastNamePaternal,
                 x.LastNameMaternal,
                 x.MobilePhone,
+                x.Curp,
                 Client = db.Set<Client>().Where(cl => cl.Uid == o.ClientId).Select(cl => cl.ShortName).First(),
                 Recruiter = db.Set<User>().Where(u => u.Uid == x.c.RecruiterId).Select(u => u.DisplayName).FirstOrDefault(),
             })
@@ -105,7 +104,7 @@ public static class CandidateEndpoints
         return rows.Select(r => new CandidateListItemDto(r.c.Uid, r.c.PersonId, r.FullName,
             PersonText.Prose(r.FirstNames, r.LastNamePaternal, r.LastNameMaternal), r.MobilePhone, r.c.JobOpeningId,
             names[r.c.JobOpeningId], r.Client, r.c.RecruiterId, r.Recruiter, r.c.Source, r.c.Stage, r.c.IsSuitable, r.c.IsHired,
-            r.c.CapturedAt, r.c.HiredAt, r.c.DaysInProcess(today), r.c.OfferedSalary, authorized.Contains(r.c.PersonId))).ToList();
+            r.c.CapturedAt, r.c.HiredAt, r.c.DaysInProcess(today), r.c.OfferedSalary, authorized.Contains(r.c.PersonId), r.Curp)).ToList();
     }
 
     public static async Task<CandidateDetailDto?> Detail(DbContext db, RequestContext ctx, Guid id, IClock clock, CancellationToken ct)

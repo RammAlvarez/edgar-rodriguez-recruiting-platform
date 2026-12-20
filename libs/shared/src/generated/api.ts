@@ -2643,6 +2643,7 @@ export type components = {
             /** Format: decimal */
             offeredSalary: Decimal | null;
             clientTransferAuthorized: boolean;
+            curp: null | string;
         };
         CandidateProfileDto: {
             /** Format: uuid */
@@ -6991,6 +6992,8 @@ export interface operations {
             query?: {
                 curp?: string;
                 rfc?: string;
+                phone?: string;
+                email?: string;
                 excludeId?: string;
             };
             header?: never;

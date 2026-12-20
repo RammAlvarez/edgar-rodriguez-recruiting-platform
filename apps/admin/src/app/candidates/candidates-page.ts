@@ -9,6 +9,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router } from '@angular/router';
+import { matchesSearch } from '@platform/shared';
 import { MoneyPipe, openSidePanel, Pager, type SortValue, UiPager } from '@platform/ui';
 import type { CandidateDetailDto, CandidateListItemDto } from '../data/api-types';
 import { SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
@@ -40,7 +41,7 @@ import { DaysPipe } from '../data/days';
       </header>
       <div class="filter-bar">
         <mat-form-field subscriptSizing="dynamic" class="search">
-          <mat-label>Buscar por nombre o teléfono</mat-label>
+          <mat-label>Buscar por nombre, celular o CURP</mat-label>
           <mat-icon matPrefix fontSet="material-symbols-outlined">search</mat-icon>
           <input matInput [value]="search()" (input)="search.set($any($event.target).value)" autocomplete="off" />
         </mat-form-field>
@@ -176,12 +177,10 @@ export class CandidatesPage {
     [...new Set((this.candidates.value() ?? []).map((c) => c.recruiterName).filter((n): n is string => !!n))].sort(),
   );
   readonly rows = computed(() => {
-    const q = this.search().trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const q = this.search();
     return (this.candidates.value() ?? []).filter(
       (c) =>
-        (!q ||
-          c.fullName.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q) ||
-          (c.mobilePhone ?? '').includes(q)) &&
+        matchesSearch(q, { text: [c.fullName], phones: [c.mobilePhone], ids: [c.curp] }) &&
         (!this.opening() || c.openingName === this.opening()) &&
         (!this.stage() || c.stage === this.stage()) &&
         (!this.hiredMonth() || !!c.hiredAt?.startsWith(this.hiredMonth()!)) &&

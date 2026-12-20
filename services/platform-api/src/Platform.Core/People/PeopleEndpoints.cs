@@ -32,19 +32,20 @@ public static class PeopleEndpoints
             {
                 var q = db.Set<Person>().AsNoTracking().Where(p => p.DeletedAt == null);
                 if (search.Clean() is { } s)
-                {
-                    var id = PersonText.Id(s)!;
-                    var name = PersonText.Name(s);
-                    q = q.Where(p => p.Curp == id || p.Rfc == id || p.MobilePhone == s || EF.Functions.ILike(p.FullName, $"%{name}%"));
-                }
+                    q = SearchText.Matching(q, s);
                 var rows = await q.OrderBy(p => p.FullName).Take(50)
                     .Select(p => new PersonSummaryDto(p.Uid, p.FullName, p.Curp, p.Rfc, p.MobilePhone, p.Email)).ToListAsync(ct);
                 return TypedResults.Ok(rows);
             })
             .WithName("ListPeople").RequireAccess(Staff);
 
-        g.MapGet("/duplicates", async (string? curp, string? rfc, Guid? excludeId, DbContext db, CancellationToken ct) =>
-                TypedResults.Ok(await Duplicates(db, PersonText.Id(curp), PersonText.Id(rfc), excludeId, ct)))
+        g.MapGet("/duplicates", async (string? curp, string? rfc, string? phone, string? email, Guid? excludeId, DbContext db,
+                CancellationToken ct) =>
+                TypedResults.Ok((await Duplicates(db, PersonText.Id(curp), PersonText.Id(rfc), excludeId, ct))
+                    .Concat(await ContactMatches(db, phone, email, excludeId, ct))
+                    .GroupBy(d => d.Id)
+                    .Select(g => g.First() with { MatchedOn = [.. g.SelectMany(d => d.MatchedOn).Distinct()] })
+                    .ToList()))
             .WithName("FindDuplicatePeople").RequireAccess(Staff);
 
         g.MapGet("/{id:guid}", async (Guid id, DbContext db, DataAccess log, IPersonScope scope, CancellationToken ct) =>
@@ -117,6 +118,28 @@ public static class PeopleEndpoints
             .ToListAsync(ct);
         return matches.Select(p => new DuplicatePersonDto(p.Uid, p.FullName, p.Curp, p.Rfc, p.DeletedAt is not null,
             [.. new[] { curp is not null && p.Curp == curp ? "curp" : null, rfc is not null && p.Rfc == rfc ? "rfc" : null }
+                .OfType<string>()])).ToList();
+    }
+
+    /// <summary>
+    /// PLAN D131 (audit R-17): people with the same celular (by digits) or correo. Only a warning at capture — two people
+    /// may share a phone — so <see cref="DuplicateConflict"/> still blocks on CURP / RFC alone. Deleted people are left out.
+    /// </summary>
+    public static async Task<List<DuplicatePersonDto>> ContactMatches(DbContext db, string? phone, string? email, Guid? excludeId,
+        CancellationToken ct)
+    {
+        var digits = phone is null ? null : new string(phone.Where(char.IsAsciiDigit).ToArray());
+        if (digits is not { Length: 10 })
+            digits = null;
+        var mail = email.Clean()?.ToLowerInvariant();
+        if (digits is null && mail is null)
+            return [];
+        var matches = await db.Set<Person>().AsNoTracking()
+            .Where(p => p.Uid != excludeId && p.DeletedAt == null
+                && ((digits != null && p.MobilePhone == digits) || (mail != null && p.Email == mail)))
+            .OrderBy(p => p.FullName).Take(10).ToListAsync(ct);
+        return matches.Select(p => new DuplicatePersonDto(p.Uid, p.FullName, p.Curp, p.Rfc, false,
+            [.. new[] { digits is not null && p.MobilePhone == digits ? "phone" : null, mail is not null && p.Email == mail ? "email" : null }
                 .OfType<string>()])).ToList();
     }
 

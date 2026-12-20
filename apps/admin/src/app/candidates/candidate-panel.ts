@@ -10,7 +10,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { API_CLIENT, zodValidator } from '@platform/ui';
+import { zodValidator } from '@platform/ui';
 import { curp, decimalString, email, mobilePhone, rfcPerson } from '@platform/shared';
 import { debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs';
 import type { CandidateDetailDto, PersonSummaryDto } from '../data/api-types';
@@ -28,6 +28,16 @@ export interface CandidatePanelData {
 interface Duplicate {
   readonly id: string;
   readonly fullName: string;
+  readonly isDeleted: boolean;
+  readonly matchedOn: readonly string[];
+}
+
+const MATCHED: Record<string, string> = { curp: 'esa CURP', rfc: 'ese RFC', phone: 'ese celular', email: 'ese correo' };
+
+/** «esa CURP y ese celular». */
+export function matchedText(d: Pick<Duplicate, 'matchedOn'>): string {
+  const parts = d.matchedOn.map((m) => MATCHED[m]).filter(Boolean);
+  return parts.length <= 1 ? (parts[0] ?? 'esos datos') : `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`;
 }
 
 /**
@@ -103,32 +113,32 @@ interface Duplicate {
             </mat-form-field>
             <mat-form-field>
               <mat-label>CURP</mat-label>
-              <input matInput formControlName="curp" class="mono" autocomplete="off" (blur)="checkDuplicate()" />
+              <input matInput formControlName="curp" class="mono" autocomplete="off" (blur)="checkDuplicates()" />
               <mat-hint>La fecha de nacimiento y el sexo se toman de la CURP</mat-hint>
               <mat-error>{{ s.msg('person.curp') }}</mat-error>
             </mat-form-field>
-            @if (duplicate(); as d) {
-              <p class="form-alert duplicate">
-                Ya existe una persona con esa CURP: <strong>{{ d.fullName }}</strong>.
-                <button matButton type="button" (click)="useDuplicate(d)">Usar esta persona</button>
-              </p>
-            }
             <mat-form-field>
               <mat-label>RFC</mat-label>
-              <input matInput formControlName="rfc" class="mono" autocomplete="off" />
+              <input matInput formControlName="rfc" class="mono" autocomplete="off" (blur)="checkDuplicates()" />
               <mat-error>{{ s.msg('person.rfc') }}</mat-error>
             </mat-form-field>
             <mat-form-field>
               <mat-label>Celular</mat-label>
-              <input matInput type="tel" formControlName="mobilePhone" autocomplete="off" />
+              <input matInput type="tel" formControlName="mobilePhone" autocomplete="off" (blur)="checkDuplicates()" />
               <mat-hint>10 dígitos</mat-hint>
               <mat-error>{{ s.msg('person.mobilePhone') }}</mat-error>
             </mat-form-field>
             <mat-form-field>
               <mat-label>Correo</mat-label>
-              <input matInput type="email" formControlName="email" autocomplete="off" />
+              <input matInput type="email" formControlName="email" autocomplete="off" (blur)="checkDuplicates()" />
               <mat-error>{{ s.msg('person.email') }}</mat-error>
             </mat-form-field>
+            @for (d of duplicates(); track d.id) {
+              <p class="form-alert duplicate">
+                Ya existe una persona con {{ matchedText(d) }}: <strong>{{ d.fullName }}</strong>.
+                <button matButton type="button" (click)="useDuplicate(d)">Usar esa persona</button>
+              </p>
+            }
           </div>
         }
 
@@ -195,14 +205,15 @@ export class CandidatePanel {
   readonly ref = inject(MatDialogRef<CandidatePanel, CandidateDetailDto | undefined>);
   private readonly candidates = inject(CandidatesRepository);
   private readonly peopleRepo = inject(PeopleRepository);
-  private readonly api = inject(API_CLIENT);
   private readonly snack = inject(MatSnackBar);
   private readonly options = inject(OpeningsRepository).options();
 
   readonly sources = SOURCES;
   readonly mode = signal<'existing' | 'new'>('existing');
   readonly person = signal<PersonSummaryDto | null>(null);
-  readonly duplicate = signal<Duplicate | null>(null);
+  /** PLAN D131 (audit R-17): people with the same CURP, RFC, celular or correo; only CURP / RFC block the save. */
+  readonly duplicates = signal<Duplicate[]>([]);
+  readonly matchedText = matchedText;
 
   private readonly fb = inject(FormBuilder);
   readonly search = this.fb.nonNullable.control('');
@@ -243,20 +254,30 @@ export class CandidatePanel {
     this.person.set(p);
   }
 
-  async checkDuplicate(): Promise<void> {
-    const value = this.form.controls.person.controls.curp.value.trim().toUpperCase();
-    this.duplicate.set(null);
-    if (value.length !== 18) return;
-    const found = await this.api.get<{ id: string; fullName: string; isDeleted: boolean }[]>('/v1/people/duplicates', { curp: value });
-    const live = found.find((d) => !d.isDeleted);
-    if (live) this.duplicate.set({ id: live.id, fullName: live.fullName });
+  async checkDuplicates(): Promise<void> {
+    const p = this.form.controls.person.controls;
+    const query: Record<string, string> = {};
+    const curpValue = p.curp.value.trim().toUpperCase();
+    const rfcValue = p.rfc.value.trim().toUpperCase();
+    const phone = p.mobilePhone.value.replace(/\D/g, '');
+    const mail = p.email.value.trim();
+    if (curpValue.length === 18) query['curp'] = curpValue;
+    if (rfcValue.length === 13) query['rfc'] = rfcValue;
+    if (phone.length === 10) query['phone'] = phone;
+    if (mail.includes('@')) query['email'] = mail;
+    if (Object.keys(query).length === 0) {
+      this.duplicates.set([]);
+      return;
+    }
+    const found = await this.peopleRepo.duplicates(query);
+    this.duplicates.set(found.filter((d) => !d.isDeleted));
   }
 
   useDuplicate(d: Duplicate): void {
     this.person.set({ id: d.id, fullName: d.fullName, curp: null, rfc: null, mobilePhone: null, email: null });
     this.search.setValue(d.fullName, { emitEvent: false });
     this.mode.set('existing');
-    this.duplicate.set(null);
+    this.duplicates.set([]);
   }
 
   save(): Promise<void> {

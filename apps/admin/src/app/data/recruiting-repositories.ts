@@ -23,6 +23,7 @@ import type {
   PersonDocumentDto,
   PersonDto,
   PersonSummaryDto,
+  DuplicatePersonDto,
   RecruiterDetailDto,
   RecruiterSummaryDto,
   StaffOptionDto,
@@ -267,6 +268,11 @@ export class PeopleRepository {
 
   search(text: string): Promise<PersonSummaryDto[]> {
     return this.api.get('/v1/people', { search: text });
+  }
+
+  /** PLAN D131: same CURP, RFC, celular or correo (`matchedOn`: curp, rfc, phone, email). */
+  duplicates(query: { curp?: string; rfc?: string; phone?: string; email?: string }): Promise<DuplicatePersonDto[]> {
+    return this.api.get('/v1/people/duplicates', query);
   }
 
   get(id: string): Promise<PersonDto> {
