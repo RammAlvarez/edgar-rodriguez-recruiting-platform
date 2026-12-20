@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MAT_DIALOG_DATA, type MatDialog, MatDialogActions, MatDialogContent, MatDialogRef, MatDialogTitle } from '@angular/material/dialog';
-import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { errorMessage } from '@platform/ui';
 
@@ -17,12 +17,14 @@ export interface PromptData {
   readonly destructive?: boolean;
   /** The API's limit for this value (500 for motivos; 300 for a document's rejection). */
   readonly maxLength?: number;
+  /** A line under the field, e.g. who will read the motivo. */
+  readonly hint?: string;
 }
 
 /** One required value before an action: the motivo of Pausar / Cancelar / No apto / Descartado, or the fecha de ingreso. */
 @Component({
   selector: 'app-prompt-dialog',
-  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatInput, MatButton],
+  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
@@ -37,6 +39,9 @@ export interface PromptData {
             <input matInput type="date" [formControl]="value" />
           } @else {
             <textarea matInput [formControl]="value" rows="2" cdkFocusInitial></textarea>
+          }
+          @if (data.hint) {
+            <mat-hint>{{ data.hint }}</mat-hint>
           }
           <mat-error>{{ error() }}</mat-error>
         </mat-form-field>

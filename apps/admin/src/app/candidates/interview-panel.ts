@@ -6,6 +6,7 @@ import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/for
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { formatTimestamp } from '@platform/shared';
 import type { InterviewDto } from '../data/api-types';
 import { OUTCOME, type InterviewOutcome } from '../data/recruiting-labels';
 import { CandidatesRepository, RecruitersRepository } from '../data/recruiting-repositories';
@@ -13,7 +14,14 @@ import { PanelState } from '../clients/panel-base';
 
 export interface InterviewPanelData {
   readonly candidateId: string;
+  /** The person's name, for the clash warning (PLAN D120). */
+  readonly candidateName: string;
   readonly interview: InterviewDto | null;
+}
+
+/** PLAN D120: the same person has another pending interview within an hour. Saved anyway; the recruiter decides. */
+export function clashMessage(name: string, clash: NonNullable<InterviewDto['clash']>): string {
+  return `Ojo: ${name} ya tiene una entrevista el ${formatTimestamp(new Date(clash.scheduledAt))} (${clash.openingName}).`;
 }
 
 /** "yyyy-MM-ddTHH:mm" in the browser's zone for a datetime-local input, and back to an ISO instant. */
@@ -59,7 +67,7 @@ const toLocalInput = (d: Date) => {
               <mat-option [value]="o.value">{{ o.label }}</mat-option>
             }
           </mat-select>
-          <mat-hint>La etapa del candidato se cambia en el Pipeline</mat-hint>
+          <mat-hint>«Cancelada» le avisa al candidato por correo. La etapa se cambia en el Pipeline</mat-hint>
           <mat-error>{{ s.msg('outcome') }}</mat-error>
         </mat-form-field>
         <mat-form-field>
@@ -101,14 +109,19 @@ export class InterviewPanel {
     return this.s.run(async () => {
       const v = this.form.getRawValue();
       const text = (x: string | null | undefined) => (x == null || x.trim() === '' ? null : x.trim());
-      await this.candidates.saveInterview(this.data.candidateId, this.i?.id ?? null, {
+      const saved = await this.candidates.saveInterview(this.data.candidateId, this.i?.id ?? null, {
         scheduledAt: new Date(v.scheduledAt!),
         interviewerId: v.interviewerId ?? null,
         location: text(v.location),
         outcome: v.outcome!,
         notes: text(v.notes),
       });
-      this.snack.open(this.i ? 'Entrevista actualizada' : 'Entrevista programada', undefined, { duration: 4000 });
+      if (saved.clash) {
+        this.snack.open(clashMessage(this.data.candidateName, saved.clash), 'Entendido', { duration: 12000 });
+      } else {
+        const done = saved.outcome === 'cancelled' && this.i?.outcome !== 'cancelled' ? 'Entrevista cancelada' : this.i ? 'Entrevista actualizada' : 'Entrevista programada';
+        this.snack.open(done, undefined, { duration: 4000 });
+      }
       this.ref.close(true);
     });
   }

@@ -12,7 +12,7 @@ import { type CandidateApplicationDto, CandidatePortal } from '../data/portal';
  * the review (PLAN D107, D117).
  */
 export function uploadedMessage(documentName: string, applications: readonly Pick<CandidateApplicationDto, 'outcome'>[] | undefined): string {
-  const open = (applications ?? []).some((a) => a.outcome === 'in_process' || a.outcome === 'selected');
+  const open = (applications ?? []).some((a) => a.outcome === 'in_process' || a.outcome === 'selected' || a.outcome === 'paused');
   return open
     ? `${documentName}: entregado. Lo revisaremos y te avisaremos si hace falta algo.`
     : `${documentName}: entregado. Lo revisaremos.`;

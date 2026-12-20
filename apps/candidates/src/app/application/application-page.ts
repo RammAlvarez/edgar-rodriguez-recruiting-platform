@@ -49,6 +49,9 @@ export function statusMessage(a: CandidateApplicationDto): string {
       return '¡Felicidades! La empresa te contrató. Te contactaremos con los detalles de tu ingreso.';
     case 'closed':
       return 'Este proceso ya concluyó. Gracias por tu interés.';
+    case 'paused':
+      // PLAN D118: neutral while the vacante is paused, whatever the stage; the interview is not shown either.
+      return 'La vacante está en pausa por ahora. Te avisaremos si se reanuda.';
     default:
       return a.step === 'interview'
         ? 'Estás en la etapa de entrevista.'

@@ -33,6 +33,9 @@ import { CommentThread } from './comment-thread';
           </h1>
           <span class="pill" [class]="statusOf(d.opening.status).tone">{{ statusOf(d.opening.status).label }}</span>
         </header>
+        @if (d.opening.statusReason) {
+          <p class="status-reason">{{ statusOf(d.opening.status).label }}. Motivo: {{ d.opening.statusReason }}</p>
+        }
         <div class="kpis">
           <div class="kpi"><div class="label">Contratados</div><div class="value">{{ d.opening.hired }} de {{ d.opening.headcountRequested }}</div></div>
           <div class="kpi"><div class="label">Candidatos</div><div class="value">{{ d.candidates.length }}</div></div>
@@ -97,6 +100,10 @@ import { CommentThread } from './comment-thread';
     </div>
   `,
   styles: `
+    .status-reason {
+      margin: -8px 0 16px;
+      color: var(--mat-sys-on-surface-variant);
+    }
     .section {
       margin: 8px 0 12px;
       font: var(--mat-sys-title-medium);

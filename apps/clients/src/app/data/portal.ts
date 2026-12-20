@@ -17,7 +17,7 @@ export const OPENING_STATUS: Record<OpeningStatus, { label: string; tone: '' | '
   open: { label: 'Abierta', tone: '' },
   in_progress: { label: 'En proceso', tone: '' },
   filled: { label: 'Cubierta', tone: 'positive' },
-  paused: { label: 'Pausada', tone: 'negative' },
+  paused: { label: 'En pausa', tone: 'negative' },
   cancelled: { label: 'Cancelada', tone: 'negative' },
 };
 

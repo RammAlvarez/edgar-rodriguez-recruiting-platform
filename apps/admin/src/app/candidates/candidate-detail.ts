@@ -355,7 +355,7 @@ export class CandidateDetail {
   }
 
   interview(c: CandidateDetailDto, i: InterviewDto | null): void {
-    openSidePanel<InterviewPanel, InterviewPanelData>(this.dialog, InterviewPanel, { candidateId: c.id, interview: i });
+    openSidePanel<InterviewPanel, InterviewPanelData>(this.dialog, InterviewPanel, { candidateId: c.id, candidateName: c.displayName, interview: i });
   }
 
   editNote(n: NoteDto): void {

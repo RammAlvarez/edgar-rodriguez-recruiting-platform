@@ -14,7 +14,7 @@ import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
-import { DateKeyPipe, MoneyPipe, openSidePanel, Pager, type SortValue, TimestampPipe, UiPager } from '@platform/ui';
+import { confirm, DateKeyPipe, MoneyPipe, openSidePanel, Pager, type SortValue, TimestampPipe, UiPager } from '@platform/ui';
 import type { CandidateDetailDto, CandidateListItemDto, OpeningDetailDto, OpeningEventDto } from '../data/api-types';
 import { CandidatePanel, type CandidatePanelData } from '../candidates/candidate-panel';
 import { OPENING_STATUS, PRIORITY, SOURCE, STAGE, type OpeningEventKind, type OpeningStatus } from '../data/recruiting-labels';
@@ -24,6 +24,7 @@ import { AssignRecruiterPanel, type AssignRecruiterData } from './assign-recruit
 import { Kanban } from './kanban';
 import { OpeningPanel, type OpeningPanelData } from './opening-panel';
 import { prompt } from './prompt-dialog';
+import { REASON_HINT, statusChangeBody } from './status-change';
 import { DaysPipe } from '../data/days';
 
 /**
@@ -459,20 +460,24 @@ export class OpeningDetail {
     }
   }
 
+  /** Each confirmation says what happens to the candidates and the interviews; reopening asks too (PLAN D118). */
   async setStatus(o: OpeningDetailDto, status: OpeningStatus): Promise<void> {
     let reason: string | null = null;
     if (status === 'paused' || status === 'cancelled') {
       reason = await prompt(this.dialog, {
         title: status === 'paused' ? '¿Pausar la vacante?' : '¿Cancelar la vacante?',
-        body: status === 'paused'
-          ? 'No se podrán mover candidatos hasta reabrirla.'
-          : 'La vacante deja de recibir candidatos. Puedes reabrirla después.',
+        body: statusChangeBody(o, status),
         label: 'Motivo',
+        hint: REASON_HINT,
         confirm: status === 'paused' ? 'Pausar' : 'Cancelar vacante',
         kind: 'text',
         destructive: status === 'cancelled',
       });
       if (reason === null) return;
+    } else if (
+      !(await confirm(this.dialog, { title: '¿Reabrir la vacante?', body: statusChangeBody(o, 'open'), confirm: 'Reabrir' }))
+    ) {
+      return;
     }
     try {
       const saved = await this.repo.changeStatus(o.id, status, reason);

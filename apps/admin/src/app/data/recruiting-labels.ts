@@ -48,6 +48,6 @@ export const SOURCE: Record<CandidateSource, string> = Object.fromEntries(SOURCE
   string
 >;
 
-export const OUTCOME: Record<InterviewOutcome, string> = { pending: 'Pendiente', attended: 'Asistió', no_show: 'No se presentó' };
+export const OUTCOME: Record<InterviewOutcome, string> = { pending: 'Pendiente', attended: 'Asistió', no_show: 'No se presentó', cancelled: 'Cancelada' };
 
 export const GENDER: Record<Gender, string> = { unspecified: 'Indistinto', male: 'Masculino', female: 'Femenino' };

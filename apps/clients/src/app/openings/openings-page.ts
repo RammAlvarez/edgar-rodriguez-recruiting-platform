@@ -29,6 +29,9 @@ import { ClientPortal, countOf, FUNNEL, OPENING_STATUS, type ClientOpeningDto } 
               <span class="pill" [class]="status(o).tone">{{ status(o).label }}</span>
             </div>
             <div class="line"><strong>{{ o.hired }} de {{ o.headcountRequested }} contratados</strong> · {{ o.daysOpen }} días abierta</div>
+            @if (o.statusReason) {
+              <div class="muted">Motivo: {{ o.statusReason }}</div>
+            }
             @if (o.leadRecruiterName) {
               <div class="muted">Responsable: {{ o.leadRecruiterName }}@if (o.leadRecruiterPhone) { · {{ o.leadRecruiterPhone }} }</div>
             }

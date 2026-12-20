@@ -84,6 +84,13 @@ describe('Mi postulación', () => {
     expect(statusMessage(app({ step: 'result', outcome: 'selected' }))).toContain('presentarte con la empresa');
   });
 
+  it('keeps a paused vacante neutral: no «Te seleccionamos», no «Seleccionado» ticked (D118)', () => {
+    const paused = app({ step: 'interview', outcome: 'paused' });
+    expect(statusMessage(paused)).toBe('La vacante está en pausa por ahora. Te avisaremos si se reanuda.');
+    expect(trackerIndex(paused)).toBe(2);
+    expect(STEPS.map((_, i) => stepDone(paused, i))).toEqual([true, true, false, false, false]);
+  });
+
   it('tells a hire that the company hired them, never that the platform pays them (D101)', () => {
     const hired = statusMessage(app({ step: 'result', outcome: 'hired' }));
     expect(hired).toContain('La empresa te contrató');
