@@ -538,29 +538,41 @@ async function faltaCodigo(page: Page): Promise<boolean> {
   return !!me.mfaEnabled && !me.mfaVerified;
 }
 
-/** Whether the session the window keeps (Firebase's IndexedDB record) still works against the auth emulator. */
+/**
+ * Whether the session the window keeps (Firebase's localStorage or IndexedDB record) still works against the auth
+ * emulator. Both tokens are tried: a restored emulator can still refresh an old token yet refuse its ID token at
+ * `accounts:lookup`, which is what the SDK calls at the next page load, and that signs the page out mid-story (HU-A9).
+ */
 async function sesionVigente(page: Page): Promise<boolean> {
+  type Tokens = { accessToken?: string; refreshToken?: string } | null;
   const local = await page.evaluate((key) => localStorage.getItem(key), AUTH_KEY);
-  const fromLocal = local ? ((JSON.parse(local) as { stsTokenManager?: { refreshToken?: string } }).stsTokenManager?.refreshToken ?? null) : null;
-  const refreshToken = fromLocal ?? await page.evaluate(
-    (key) =>
-      new Promise<string | null>((resolve) => {
-        const open = indexedDB.open('firebaseLocalStorageDb', 1);
-        open.onerror = () => resolve(null);
-        open.onupgradeneeded = () => open.result.createObjectStore('firebaseLocalStorage', { keyPath: 'fbase_key' });
-        open.onsuccess = () => {
-          const get = open.result.transaction('firebaseLocalStorage', 'readonly').objectStore('firebaseLocalStorage').get(key);
-          get.onsuccess = () => resolve((get.result?.value?.stsTokenManager?.refreshToken as string | undefined) ?? null);
-          get.onerror = () => resolve(null);
-        };
-      }),
-    AUTH_KEY,
-  );
-  if (!refreshToken) return false;
+  const tokens: Tokens = local
+    ? ((JSON.parse(local) as { stsTokenManager?: Tokens }).stsTokenManager ?? null)
+    : await page.evaluate(
+        (key) =>
+          new Promise<{ accessToken?: string; refreshToken?: string } | null>((resolve) => {
+            const open = indexedDB.open('firebaseLocalStorageDb', 1);
+            open.onerror = () => resolve(null);
+            open.onupgradeneeded = () => open.result.createObjectStore('firebaseLocalStorage', { keyPath: 'fbase_key' });
+            open.onsuccess = () => {
+              const get = open.result.transaction('firebaseLocalStorage', 'readonly').objectStore('firebaseLocalStorage').get(key);
+              get.onsuccess = () => resolve(get.result?.value?.stsTokenManager ?? null);
+              get.onerror = () => resolve(null);
+            };
+          }),
+        AUTH_KEY,
+      );
+  if (!tokens?.refreshToken || !tokens.accessToken) return false;
+  const lookup = await fetch(`${URLS.auth}/identitytoolkit.googleapis.com/v1/accounts:lookup?key=${API_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken: tokens.accessToken }),
+  });
+  if (!lookup.ok) return false;
   const r = await fetch(`${URLS.auth}/securetoken.googleapis.com/v1/token?key=${API_KEY}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refreshToken }),
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: tokens.refreshToken }),
   });
   return r.ok;
 }
