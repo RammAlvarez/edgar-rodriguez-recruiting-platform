@@ -212,6 +212,10 @@ public static class CandidateEndpoints
             return ApiResults.Forbidden(CandidateMessages.UndoHireForbidden);
         if (undoesHire && r.Reason.Clean() is null)
             return ApiResults.Validation(new Dictionary<string, string[]> { ["reason"] = [CandidateMessages.UndoHireReasonRequired] });
+        // PLAN D132 (audit E-9): reversing a decision needs a reason too; Apto → Contratado is the way forward, not a reversal.
+        var reverses = CandidateMessages.IsDecision(c.Stage) && r.Stage != CandidateStage.Hired;
+        if (reverses && r.Reason.Clean() is null)
+            return ApiResults.Validation(new Dictionary<string, string[]> { ["reason"] = [CandidateMessages.ReverseReasonRequired] });
         if (r.Stage == CandidateStage.Hired)
         {
             if (r.HiredAt < c.CapturedAt)
@@ -223,7 +227,7 @@ public static class CandidateEndpoints
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var discards = r.Stage is CandidateStage.NotSuitable or CandidateStage.Discarded;
-        var reason = discards || undoesHire ? r.Reason.Clean() : null;
+        var reason = discards || undoesHire || reverses ? r.Reason.Clean() : null;
         db.Add(StageChange(ctx, clock, c, c.Stage, r.Stage, reason));
         c.Stage = r.Stage;
         c.IsSuitable = r.Stage switch

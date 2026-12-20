@@ -115,7 +115,7 @@ public sealed class CandidateTests(ApiFactory factory) : ApiTest(factory)
         Assert.False(notSuitable.GetProperty("candidate").GetProperty("isSuitable").GetBoolean());
         Assert.Equal("No pasó la prueba", notSuitable.GetProperty("candidate").GetProperty("discardReason").GetString());
 
-        var suitable = await BodyOf(await Move(_admin, id, "suitable"));
+        var suitable = await BodyOf(await Move(_admin, id, "suitable", "Repitió la prueba"));
         Assert.True(suitable.GetProperty("candidate").GetProperty("isSuitable").GetBoolean());
         Assert.Equal(JsonValueKind.Null, suitable.GetProperty("candidate").GetProperty("discardReason").ValueKind);
         Assert.Equal(CandidateMessages.SameStage, await DetailOf(await Move(_admin, id, "suitable")));
@@ -183,8 +183,30 @@ public sealed class CandidateTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal("suitable", history.GetProperty("toStage").GetString());
         Assert.Equal("No se presentó a su primer día", history.GetProperty("text").GetString());
 
-        // Moves that do not leave Contratado keep needing no reason (Apto → Entrevista) and stay open to the Reclutador.
-        Assert.Equal(HttpStatusCode.OK, (await Move(Client(_monica.AuthUid), id, "interview")).StatusCode);
+        // Moves that do not leave Contratado stay open to the Reclutador; leaving Apto needs a reason (PLAN D132).
+        Assert.Equal(HttpStatusCode.OK, (await Move(Client(_monica.AuthUid), id, "interview", "Segunda entrevista")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("suitable", "new")]
+    [InlineData("not_suitable", "suitable")]
+    [InlineData("discarded", "contacted")]
+    public async Task Leaving_apto_no_apto_or_descartado_needs_a_reason_kept_in_the_historial(string decision, string back)
+    {
+        // PLAN D132 (audit E-9).
+        await Arrange();
+        var id = (await Capture(_admin)).GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await Move(_admin, id, decision, "Primera decisión")).StatusCode);
+
+        Assert.Equal([CandidateMessages.ReverseReasonRequired], (await ErrorsOf(await Move(_admin, id, back)))["reason"]);
+        Assert.Equal([CandidateMessages.ReverseReasonRequired], (await ErrorsOf(await Move(_admin, id, back, " ")))["reason"]);
+        Assert.Equal(HttpStatusCode.OK, (await Move(Client(_monica.AuthUid), id, back, "El cliente pidió reconsiderarlo")).StatusCode);
+
+        var history = (await BodyOf(await _admin.GetAsync($"/v1/candidates/{id}/history"))).EnumerateArray().First();
+        Assert.Equal(decision, history.GetProperty("fromStage").GetString());
+        Assert.Equal("El cliente pidió reconsiderarlo", history.GetProperty("text").GetString());
+        var detail = await BodyOf(await _admin.GetAsync($"/v1/candidates/{id}"));
+        Assert.Equal(JsonValueKind.Null, detail.GetProperty("discardReason").ValueKind);
     }
 
     [Fact]

@@ -20,7 +20,7 @@ const today = () => {
 export function hireWarning(missing: readonly string[], unreviewed: readonly string[]): string {
   const parts: string[] = [];
   if (missing.length)
-    parts.push(` Faltan ${missing.length} ${missing.length === 1 ? 'documento obligatorio' : 'documentos obligatorios'}: ${missing.join(', ')}.`);
+    parts.push(` ${missing.length === 1 ? 'Falta 1 documento obligatorio' : `Faltan ${missing.length} documentos obligatorios`}: ${missing.join(', ')}.`);
   if (unreviewed.length) parts.push(` Sin revisar: ${unreviewed.join(', ')}.`);
   return parts.join('');
 }
@@ -36,6 +36,22 @@ export function pendingAuthorization(c: { stage: CandidateStage; clientTransferA
 /** The warning a move to Apto or Contratado carries, never a block; null when there is nothing to say. */
 export function transferWarning(to: CandidateStage, authorized: boolean | undefined): string | null {
   return (to === 'suitable' || to === 'hired') && authorized === false ? TRANSFER_WARNING : null;
+}
+
+/** PLAN D132: leaving Apto, No apto or Descartado for anything but Contratado needs a reason (the API answers 400 without one). */
+export function reversesDecision(from: CandidateStage, to: CandidateStage): boolean {
+  return (from === 'suitable' || from === 'not_suitable' || from === 'discarded') && to !== 'hired' && from !== to;
+}
+
+/** The body of the reason dialog: leaving Apto reminds that the client already saw the candidate. */
+export function reverseBody(from: CandidateStage, to: CandidateStage, authorized: boolean | undefined): string {
+  const seen =
+    from === 'suitable'
+      ? authorized === false
+        ? ' El cliente ya lo vio en su portal (solo con sus iniciales).'
+        : ' El cliente ya vio su nombre.'
+      : '';
+  return `Pasa de ${STAGE[from].label} a ${STAGE[to].label}.${seen} El motivo queda en el historial.`;
 }
 
 /**
@@ -74,6 +90,16 @@ export class StageMove {
         confirm: `Mover a ${STAGE[to].label}`,
         kind: 'text',
         destructive: true,
+      });
+      if (reason === null) return null;
+    } else if (reversesDecision(candidate.stage, to)) {
+      // PLAN D132 (audit E-9): reversing Apto, No apto or Descartado asks why, kept in the Historial.
+      reason = await prompt(this.dialog, {
+        title: `Cambiar la decisión: ${candidate.displayName}`,
+        body: reverseBody(candidate.stage, to, candidate.clientTransferAuthorized),
+        label: 'Motivo',
+        confirm: `Mover a ${STAGE[to].label}`,
+        kind: 'text',
       });
       if (reason === null) return null;
     } else if (to === 'not_suitable' || to === 'discarded') {

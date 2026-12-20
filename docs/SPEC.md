@@ -222,6 +222,8 @@ Views: Kanban by etapa per vacante (drag & drop), table with filters, candidate 
 | Contratado | hired | `contratado = Sí`, fecha de ingreso required; the dialog warns how many required documents are still missing, never blocks (D102); vacante counter +1; the end of the process — the hire is the client's employee (D101) |
 | Descartado | withdrawn / no-show / rejected by client | reason required |
 
+Reversing a decision — a move out of Apto, No apto or Descartado to any stage but Contratado — needs a «Motivo» too, kept in the Historial; leaving Apto reminds «El cliente ya vio su nombre.» (PLAN D132). Out of Contratado is the Administrador's (D109).
+
 ### 4.4 Reclutadores
 
 Internal users with role Reclutador (today: Mónica Soto, Pricila de León, Belem González, Servando Moreno, Aarón Vázquez, Aarón Brandon). Admin screen: list, create/invite, activate/deactivate, see assigned vacantes and live KPIs.

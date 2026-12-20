@@ -113,6 +113,11 @@ public static class CandidateMessages
     public const string HiredBeforeCapture = "La fecha de ingreso no puede ser anterior a la fecha de captura.";
     public const string UndoHireForbidden = "Solo un Administrador puede sacar a un candidato de Contratado.";
     public const string UndoHireReasonRequired = "Indica el motivo para deshacer la contratación.";
+    public const string ReverseReasonRequired = "Indica el motivo para cambiar esta decisión.";
+
+    /// <summary>PLAN D132: leaving a decision (Apto, No apto, Descartado) for anything but Contratado asks for a reason, kept in the Historial.</summary>
+    public static bool IsDecision(CandidateStage stage) =>
+        stage is CandidateStage.Suitable or CandidateStage.NotSuitable or CandidateStage.Discarded;
 
     public static string OpeningClosed(OpeningStatus status) => status switch
     {
