@@ -8,6 +8,8 @@ namespace Platform.Recruiting.Candidates;
 /// <summary>
 /// A row of Candidatos / Mis candidatos and a Kanban card. The vacante is named "Cliente – Puesto" (SPEC D30).
 /// <see cref="ClientTransferAuthorized"/>: the person's consent in force lets the client see their name at Apto (PLAN D129).
+/// <see cref="StageSince"/>: the last stage change («en esta etapa N d»); <see cref="LastActivityAt"/>: the latest stage change,
+/// note, interview, email or document upload of the application («Última actividad», PLAN D142).
 /// </summary>
 public sealed record CandidateListItemDto(
     Guid Id,
@@ -29,7 +31,9 @@ public sealed record CandidateListItemDto(
     int DaysInProcess,
     decimal? OfferedSalary,
     bool ClientTransferAuthorized,
-    string? Curp);
+    string? Curp,
+    DateTimeOffset? StageSince = null,
+    DateTimeOffset? LastActivityAt = null);
 
 public sealed record CandidateDetailDto(
     Guid Id,

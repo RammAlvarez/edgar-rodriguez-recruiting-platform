@@ -29,6 +29,8 @@ export const NAVIGATION: readonly NavSection[] = [
   {
     label: null,
     items: [
+      // PLAN D142 (audit R-3): the recruiter's start screen; an Administrador covering one lands here too.
+      { path: 'mi-dia', label: 'Mi día', icon: 'today', roles: RECRUITER },
       { path: 'mis-vacantes', label: 'Mis vacantes', icon: 'work', roles: RECRUITER },
       { path: 'mis-candidatos', label: 'Mis candidatos', icon: 'group', roles: RECRUITER },
     ],
@@ -126,6 +128,11 @@ export const NAVIGATION: readonly NavSection[] = [
 ];
 
 export const ALL_NAV_ITEMS: readonly NavItem[] = NAVIGATION.flatMap((s) => s.items);
+
+/** The recruiter workspace (SPEC §4.4): «Mi día», «Mis vacantes», «Mis candidatos» — a Reclutador, or an Administrador covering one. */
+export function isWorkspacePath(path: string): boolean {
+  return path === 'mi-dia' || path.startsWith('mis-');
+}
 
 /** `covering`: an Administrador in «Ver como reclutador» sees exactly the recruiter's sidebar (SPEC §4.4). */
 export function visibleNavigation(me: MeDto, covering = false): NavSection[] {

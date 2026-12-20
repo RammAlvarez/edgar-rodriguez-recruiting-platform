@@ -11,7 +11,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { matchesSearch } from '@platform/shared';
-import { MoneyPipe, openSidePanel, type SortValue, UiPager, UiPhone, urlPager } from '@platform/ui';
+import { MoneyPipe, openSidePanel, type SortValue, TimestampPipe, UiPager, UiPhone, urlPager } from '@platform/ui';
 import type { CandidateDetailDto, CandidateListItemDto } from '../data/api-types';
 import { SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
 import { CandidatesRepository, OpeningsRepository } from '../data/recruiting-repositories';
@@ -19,6 +19,7 @@ import { CoverMode } from '../shell/cover-mode';
 import { candidatesEmpty, newCandidateBlocked } from '../shell/empty-states';
 import { CandidatePanel, type CandidatePanelData } from './candidate-panel';
 import { DaysPipe } from '../data/days';
+import { daysSince, isActiveApplication } from '../data/work-queue';
 
 /**
  * Reclutamiento → Candidatos (SPEC §4.2, ARCHITECTURE §9 2b) and «Mis candidatos» (route data `workspace`): one row per
@@ -26,7 +27,7 @@ import { DaysPipe } from '../data/days';
  */
 @Component({
   selector: 'app-candidates-page',
-  imports: [DaysPipe, UiPhone, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, MoneyPipe, MatTooltip],
+  imports: [DaysPipe, UiPhone, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, MoneyPipe, MatTooltip, TimestampPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .suitable {
@@ -58,6 +59,14 @@ import { DaysPipe } from '../data/days';
             @for (o of openingOptions(); track o) {
               <mat-option [value]="o">{{ o }}</mat-option>
             }
+          </mat-select>
+        </mat-form-field>
+        <!-- PLAN D142 (audit R-23): «Mis candidatos» starts on the applications still in process. -->
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Postulaciones</mat-label>
+          <mat-select [value]="scope()" (valueChange)="scope.set($event)">
+            <mat-option value="active">Activas</mat-option>
+            <mat-option value="all">Todas</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field subscriptSizing="dynamic">
@@ -136,6 +145,14 @@ import { DaysPipe } from '../data/days';
             <th mat-header-cell mat-sort-header="days" *matHeaderCellDef class="num">Días de proceso</th>
             <td mat-cell *matCellDef="let c" class="num">{{ c.daysInProcess | days }}</td>
           </ng-container>
+          <ng-container matColumnDef="stageAge">
+            <th mat-header-cell mat-sort-header="stageAge" *matHeaderCellDef class="num">En esta etapa</th>
+            <td mat-cell *matCellDef="let c" class="num">{{ stageDays(c) | days: 'short' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="activity">
+            <th mat-header-cell mat-sort-header="activity" *matHeaderCellDef>Última actividad</th>
+            <td mat-cell *matCellDef="let c">{{ (c.lastActivityAt | timestamp) || '—' }}</td>
+          </ng-container>
           <ng-container matColumnDef="salary">
             <th mat-header-cell mat-sort-header="salary" *matHeaderCellDef class="num">Sueldo ofrecido</th>
             <td mat-cell *matCellDef="let c" class="num">{{ (c.offeredSalary | money) || '—' }}</td>
@@ -175,9 +192,12 @@ export class CandidatesPage {
     return new Date(y, mo - 1, 1).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
   });
 
+  /** PLAN D142: the recruiter's queue — stage, its age and the last activity — before the reference columns. */
   readonly columns = this.workspace
-    ? ['name', 'phone', 'opening', 'source', 'stage', 'suitable', 'hired', 'days', 'salary']
+    ? ['name', 'phone', 'opening', 'stage', 'stageAge', 'activity', 'source', 'days', 'salary']
     : ['name', 'phone', 'opening', 'recruiter', 'source', 'stage', 'suitable', 'hired', 'days', 'salary'];
+  /** «Activas» by default in «Mis candidatos» (audit R-23); a link with `?etapa=` or `?ingreso=` shows them all. */
+  readonly scope = signal<'active' | 'all'>(this.workspace && !this.stageParam() && !this.route.snapshot.queryParamMap.get('ingreso') ? 'active' : 'all');
   readonly openingOptions = computed(() => [...new Set((this.candidates.value() ?? []).map((c) => c.openingName))].sort());
   readonly recruiterOptions = computed(() =>
     [...new Set((this.candidates.value() ?? []).map((c) => c.recruiterName).filter((n): n is string => !!n))].sort(),
@@ -190,7 +210,8 @@ export class CandidatesPage {
         (!this.opening() || c.openingName === this.opening()) &&
         (!this.stage() || c.stage === this.stage()) &&
         (!this.hiredMonth() || !!c.hiredAt?.startsWith(this.hiredMonth()!)) &&
-        (!this.recruiter() || c.recruiterName === this.recruiter()),
+        (!this.recruiter() || c.recruiterName === this.recruiter()) &&
+        (this.scope() === 'all' || isActiveApplication(c)),
     );
   });
 
@@ -200,7 +221,9 @@ export class CandidatesPage {
   readonly emptyText = computed(() =>
     candidatesEmpty(
       this.workspace,
-      !!(this.search() || this.opening() || this.stage() || this.hiredMonth() || this.recruiter()),
+      // With nothing captured at all the next step speaks, whatever the default filter (PLAN D139, D142).
+      (this.candidates.value() ?? []).length > 0 &&
+        !!(this.search() || this.opening() || this.stage() || this.hiredMonth() || this.recruiter() || this.scope() === 'active'),
       this.coverMode.active()?.name ?? null,
     ),
   );
@@ -215,6 +238,8 @@ export class CandidatesPage {
     suitable: (c) => c.isSuitable,
     hired: (c) => c.isHired,
     days: (c) => c.daysInProcess,
+    stageAge: (c) => this.stageDays(c),
+    activity: (c) => (c.lastActivityAt ? new Date(c.lastActivityAt).getTime() : null),
     salary: (c) => (c.offeredSalary == null ? null : Number(c.offeredSalary)),
   };
   /** Sort and page in the URL: Back from a profile keeps them (audit E-17). */
@@ -224,6 +249,11 @@ export class CandidatesPage {
   private stageParam(): CandidateStage | null {
     const etapa = this.route.snapshot.queryParamMap.get('etapa');
     return STAGES.find((s) => s === etapa) ?? null;
+  }
+
+  /** Whole days since the last stage change («en esta etapa N d», PLAN D142). */
+  stageDays(c: CandidateListItemDto): number | null {
+    return daysSince(c.stageSince);
   }
 
   stageOf(s: CandidateStage) {

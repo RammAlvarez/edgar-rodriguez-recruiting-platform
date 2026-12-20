@@ -34,6 +34,14 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Motivo (de la pausa o cancelación, portal del cliente) | `statusReason` | The reason staff typed, shown to the client while the vacante is paused or cancelled (D118). |
 | Resultado de la entrevista: Pendiente · Asistió · No se presentó · Cancelada | `InterviewOutcome`: `Pending` · `Attended` · `NoShow` · `Cancelled` | «Cancelada» emails the candidate a notice (D119). |
 | Recordatorio de entrevista | job `interview-reminders`, `reminder_sent_at` | The day-before email (D119). |
+| Mi día | `/mi-dia`, `GET /v1/my-day` (`MyDayDto`), `MyDayPage` | The recruiter's start screen and work queue (D142). |
+| Entrevistas de hoy y mañana · Entrevistas sin resultado | `MyDayDto.interviews` / `awaitingResult` | Pending interviews today/tomorrow (Monterrey); pending ones before today (D142). |
+| Documentos por revisar | `MyDayDto.documentsToReview` | Current versions «Entregado» of people with an open application in scope (D142). |
+| Comentarios del cliente sin responder | `MyDayDto.unansweredComments`, `ClientComments.UnansweredAsync` | The client wrote after the team's last reply visible to the client (D141, D142). |
+| Candidatos detenidos | `MyDayDto.stalled`, `MyDayEndpoints.StalledDays` (5) | Open applications with no stage change for 5 days or more (D142). |
+| Pendientes de autorización (Mi día) | `MyDayDto.pendingAuthorization` | Apto or Contratado without the client-transfer consent (D129, D142). |
+| En esta etapa N d · Última actividad | `CandidateListItemDto.stageSince` / `lastActivityAt`, `OpeningListItemDto.lastActivityAt` | Stage age and the latest activity in «Mis candidatos» / «Mis vacantes» (D142). |
+| Activas (Mis vacantes, Mis candidatos) | `isActiveOpening`, `isActiveApplication` | The default filter: vacantes abiertas o en proceso; applications not Contratado, No apto or Descartado (D142). |
 | Avisos de … · Solo lectura | `GET /v1/notifications` with `X-Acting-For`, `NotificationEndpoints.CoverModeReadOnly` | The covered recruiter's bell in «Ver como reclutador» (D141). |
 | volvió a subir … (antes rechazado) | `CandidateDocumentListener.UploadedAsync` | A new file after a rejection (D141). |
 | Resumen diario de comentarios del cliente sin responder | `users.unanswered_comments_digest`, `NotificationKind.UnansweredComments`, `ClientComments.UnansweredAsync` | An Administrador's opt-in in «Mi perfil» → «Avisos» (D141). |

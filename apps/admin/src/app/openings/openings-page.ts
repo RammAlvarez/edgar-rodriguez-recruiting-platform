@@ -10,7 +10,7 @@ import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router } from '@angular/router';
 import { matchesSearch } from '@platform/shared';
-import { openSidePanel, Session, type SortValue, UiPager, urlPager } from '@platform/ui';
+import { openSidePanel, Session, type SortValue, TimestampPipe, UiPager, urlPager } from '@platform/ui';
 import type { OpeningDetailDto, OpeningListItemDto } from '../data/api-types';
 import { OPENING_STATUS, PRIORITY, type OpeningStatus } from '../data/recruiting-labels';
 import { OpeningsRepository } from '../data/recruiting-repositories';
@@ -18,6 +18,7 @@ import { CoverMode } from '../shell/cover-mode';
 import { openingsEmpty } from '../shell/empty-states';
 import { OpeningPanel, type OpeningPanelData } from './opening-panel';
 import { DaysPipe } from '../data/days';
+import { isActiveOpening } from '../data/work-queue';
 
 /**
  * Reclutamiento → Vacantes (SPEC §4.1, ARCHITECTURE §9 2a) and the recruiter's «Mis vacantes» (route data `workspace`):
@@ -25,7 +26,7 @@ import { DaysPipe } from '../data/days';
  */
 @Component({
   selector: 'app-openings-page',
-  imports: [DaysPipe, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption],
+  imports: [DaysPipe, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, TimestampPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -56,6 +57,8 @@ import { DaysPipe } from '../data/days';
           <mat-label>Estatus</mat-label>
           <mat-select [value]="status()" (valueChange)="status.set($event)">
             <mat-option [value]="null">Todos</mat-option>
+            <!-- PLAN D142 (audit R-23): «Mis vacantes» starts here. -->
+            <mat-option value="active">Activas (abiertas y en proceso)</mat-option>
             @for (s of statuses; track s.value) {
               <mat-option [value]="s.value">{{ s.label }}</mat-option>
             }
@@ -127,6 +130,10 @@ import { DaysPipe } from '../data/days';
             <th mat-header-cell mat-sort-header="role" *matHeaderCellDef>Mi rol</th>
             <td mat-cell *matCellDef="let o"><span class="pill" [class.primary]="roleOf(o) === 'Líder'">{{ roleOf(o) }}</span></td>
           </ng-container>
+          <ng-container matColumnDef="activity">
+            <th mat-header-cell mat-sort-header="activity" *matHeaderCellDef>Última actividad</th>
+            <td mat-cell *matCellDef="let o">{{ (o.lastActivityAt | timestamp) || '—' }}</td>
+          </ng-container>
           <ng-container matColumnDef="lead">
             <th mat-header-cell mat-sort-header="lead" *matHeaderCellDef>Reclutador líder</th>
             <td mat-cell *matCellDef="let o">{{ o.leadRecruiterName ?? 'Sin líder' }}</td>
@@ -159,11 +166,12 @@ export class OpeningsPage {
   readonly from = signal('');
   readonly to = signal('');
   readonly client = signal<string | null>(null);
-  readonly status = signal<OpeningStatus | null>(null);
+  /** «Activas» by default in «Mis vacantes» (PLAN D142); every status in the Administrador's «Vacantes». */
+  readonly status = signal<OpeningStatus | 'active' | null>(this.workspace ? 'active' : null);
   readonly recruiter = signal<string | null>(null);
 
   readonly columns = this.workspace
-    ? ['client', 'position', 'role', 'zone', 'requested', 'hired', 'priority', 'status', 'days']
+    ? ['client', 'position', 'role', 'status', 'requested', 'hired', 'activity', 'priority', 'days', 'zone']
     : ['client', 'position', 'zone', 'requested', 'hired', 'priority', 'status', 'days', 'lead'];
   readonly clientOptions = computed(() => [...new Set((this.openings.value() ?? []).map((o) => o.clientName))].sort());
   readonly recruiterOptions = computed(() =>
@@ -176,7 +184,7 @@ export class OpeningsPage {
         (!this.from() || o.requestedAt >= this.from()) &&
         (!this.to() || o.requestedAt <= this.to()) &&
         (!this.client() || o.clientName === this.client()) &&
-        (!this.status() || o.status === this.status()) &&
+        (!this.status() || (this.status() === 'active' ? isActiveOpening(o) : o.status === this.status())) &&
         (!this.recruiter() || o.leadRecruiterName === this.recruiter()),
     ),
   );
@@ -184,7 +192,9 @@ export class OpeningsPage {
   readonly emptyText = computed(() =>
     openingsEmpty(
       this.workspace,
-      !!(this.search() || this.from() || this.to() || this.client() || this.status() || this.recruiter()),
+      // With no vacante at all the next step speaks, whatever the default filter (PLAN D139, D142).
+      (this.openings.value() ?? []).length > 0 &&
+        !!(this.search() || this.from() || this.to() || this.client() || this.status() || this.recruiter()),
       this.coverMode.active()?.name ?? null,
     ),
   );
@@ -200,6 +210,7 @@ export class OpeningsPage {
     days: (o) => o.daysOpen,
     lead: (o) => o.leadRecruiterName,
     role: (o) => this.roleOf(o),
+    activity: (o) => (o.lastActivityAt ? new Date(o.lastActivityAt).getTime() : null),
   };
   /** Sort and page in the URL: Back from a vacante keeps them (audit E-17). */
   readonly pager = urlPager();

@@ -157,6 +157,7 @@ v1.MapCandidatePortalEndpoints();
 v1.MapClientPortalEndpoints();
 v1.MapRecruitingReportEndpoints();
 v1.MapDashboardEndpoints();
+v1.MapMyDayEndpoints();
 v1.MapPayrollGroupEndpoints();
 v1.MapEmployeeEndpoints();
 v1.MapScheduleEndpoints();

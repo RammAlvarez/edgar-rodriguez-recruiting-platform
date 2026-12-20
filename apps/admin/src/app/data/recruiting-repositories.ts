@@ -12,6 +12,7 @@ import type {
   DocumentChecklistDto,
   InterviewDto,
   InterviewOptionsDto,
+  MyDayDto,
   InterviewRequest,
   MoveStageResultDto,
   NoteDto,
@@ -342,6 +343,16 @@ export class PeopleRepository {
       `/v1/documents/${documentId}/url`,
       download ? { download: 'true' } : undefined,
     );
+  }
+}
+
+/** «Mi día» (PLAN D142): the recruiter's work queue, scoped by the API (cover mode included). */
+@Injectable({ providedIn: 'root' })
+export class MyDayRepository {
+  private readonly api = inject(API_CLIENT);
+
+  day() {
+    return liveQuery(() => this.api.get<MyDayDto>('/v1/my-day'), ['candidates', 'openings', 'people', 'documents']);
   }
 }
 

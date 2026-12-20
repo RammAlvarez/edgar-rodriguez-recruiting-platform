@@ -1,6 +1,6 @@
 import type { MeDto, MeRole, PermissionModule } from '@platform/shared';
 import { describe, expect, it } from 'vitest';
-import { homePath, visibleNavigation } from './navigation';
+import { homePath, isWorkspacePath, visibleNavigation } from './navigation';
 
 const me = (role: MeRole, grants: PermissionModule[] = []): MeDto => ({
   id: '00000000-0000-0000-0000-000000000001',
@@ -76,14 +76,15 @@ describe('admin navigation', () => {
   it('shows an administrator covering a recruiter exactly the recruiter workspace (SPEC §4.4)', () => {
     const owner = me('administrator', ['recruiting', 'users']);
     const covering = visibleNavigation(owner, true).flatMap((s) => s.items.map((i) => i.path));
-    expect(covering).toEqual(['mis-vacantes', 'mis-candidatos']);
-    expect(homePath(owner, true)).toBe('mis-vacantes');
+    expect(covering).toEqual(['mi-dia', 'mis-vacantes', 'mis-candidatos']);
+    expect(homePath(owner, true)).toBe('mi-dia');
   });
 
   it('shows a recruiter only their workspace', () => {
     const recruiter = me('recruiter');
-    expect(paths(recruiter)).toEqual(['mis-vacantes', 'mis-candidatos']);
-    expect(homePath(recruiter)).toBe('mis-vacantes');
+    expect(paths(recruiter)).toEqual(['mi-dia', 'mis-vacantes', 'mis-candidatos']);
+    // PLAN D142: «Mi día» is the recruiter's start screen; an Administrador keeps «Inicio».
+    expect(homePath(recruiter)).toBe('mi-dia');
   });
 
   it('has no home for a Cliente user, who is sent to "sin acceso" instead of looping', () => {
@@ -106,5 +107,11 @@ describe('admin navigation', () => {
       visibleNavigation(me('administrator', ['payroll_attendance'])).map((s) => s.label),
     ).toHaveLength(1);
     expect(visibleNavigation(me('client'))).toEqual([]);
+  });
+});
+
+describe('isWorkspacePath (PLAN D142)', () => {
+  it('counts «Mi día» with «Mis vacantes» and «Mis candidatos»', () => {
+    expect(['mi-dia', 'mis-vacantes', 'mis-candidatos', 'inicio', 'vacantes'].map(isWorkspacePath)).toEqual([true, true, true, false, false]);
   });
 });

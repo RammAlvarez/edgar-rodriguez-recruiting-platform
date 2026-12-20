@@ -44,13 +44,18 @@ public static class OpeningQueries
                 Lead = db.Set<User>().Where(u => u.Uid == o.LeadRecruiterId).Select(u => u.DisplayName).FirstOrDefault(),
                 Candidates = db.Set<Candidate>().Count(c => c.JobOpeningId == o.Uid),
                 Hired = db.Set<Candidate>().Count(c => c.JobOpeningId == o.Uid && c.IsHired),
+                // PLAN D142: «Última actividad» — the vacante's own Actividad, its candidates' stage moves, its comments.
+                LastEvent = db.Set<JobOpeningEvent>().Where(e => e.JobOpeningId == o.Uid).Max(e => (DateTimeOffset?)e.OccurredAt),
+                LastMove = db.Set<CandidateStageChange>()
+                    .Where(h => db.Set<Candidate>().Any(c => c.Uid == h.CandidateId && c.JobOpeningId == o.Uid)).Max(h => (DateTimeOffset?)h.ChangedAt),
+                LastComment = db.Set<OpeningComment>().Where(c => c.JobOpeningId == o.Uid).Max(c => (DateTimeOffset?)c.CreatedAt),
             })
             .AsNoTracking().ToListAsync(ct);
         var names = await DisplayNames(db, rows.Select(r => r.o.Uid).ToList(), ct);
         var today = clock.Today();
         return rows.Select(r => new OpeningListItemDto(r.o.Uid, names[r.o.Uid], r.o.ClientId, r.Client, r.o.PositionName, r.o.ZoneId,
             r.Zone, r.o.HeadcountRequested, r.Hired, r.Candidates, r.o.Priority, r.o.Status, r.o.RequestedAt, r.o.FilledAt,
-            r.o.DaysOpen(today), r.o.LeadRecruiterId, r.Lead)).ToList();
+            r.o.DaysOpen(today), r.o.LeadRecruiterId, r.Lead, new[] { r.LastEvent, r.LastMove, r.LastComment }.Max())).ToList();
     }
 
     public static async Task<OpeningDetailDto?> Detail(DbContext db, IQueryable<JobOpening> scope, Guid id, IClock clock,

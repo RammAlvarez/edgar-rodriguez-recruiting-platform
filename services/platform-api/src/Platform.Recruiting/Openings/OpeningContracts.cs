@@ -23,7 +23,8 @@ public sealed record OpeningListItemDto(
     DateOnly? FilledAt,
     int DaysOpen,
     Guid? LeadRecruiterId,
-    string? LeadRecruiterName);
+    string? LeadRecruiterName,
+    DateTimeOffset? LastActivityAt = null);
 
 public sealed record OpeningRecruiterDto(Guid UserId, string DisplayName, bool IsLead, DateOnly AssignedAt);
 

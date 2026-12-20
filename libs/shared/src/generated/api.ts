@@ -98,6 +98,22 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/my-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetMyDay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/card-requests": {
         parameters: {
             query?: never;
@@ -2680,6 +2696,10 @@ export type components = {
             offeredSalary: Decimal | null;
             clientTransferAuthorized: boolean;
             curp: null | string;
+            /** Format: date-time */
+            stageSince?: Date | null;
+            /** Format: date-time */
+            lastActivityAt?: Date | null;
         };
         CandidateProfileDto: {
             /** Format: uuid */
@@ -3519,6 +3539,59 @@ export type components = {
              */
             interviewsCancelled: number | string;
         };
+        MyDayCandidateDto: {
+            /** Format: uuid */
+            candidateId: string;
+            candidateName: string;
+            /** Format: uuid */
+            openingId: string;
+            openingName: string;
+            stage: components["schemas"]["CandidateStage"];
+            /** Format: int32 */
+            daysInStage: number | string;
+        };
+        MyDayCommentDto: {
+            /** Format: uuid */
+            openingId: string;
+            openingName: string;
+            body: string;
+            /** Format: date-time */
+            at: Date;
+        };
+        MyDayDocumentsDto: {
+            /** Format: uuid */
+            candidateId: string;
+            candidateName: string;
+            openingName: string;
+            documents: string[];
+            /** Format: date-time */
+            since: Date;
+        };
+        MyDayDto: {
+            interviews: components["schemas"]["MyDayInterviewDto"][];
+            awaitingResult: components["schemas"]["MyDayInterviewDto"][];
+            documentsToReview: components["schemas"]["MyDayDocumentsDto"][];
+            unansweredComments: components["schemas"]["MyDayCommentDto"][];
+            stalled: components["schemas"]["MyDayCandidateDto"][];
+            pendingAuthorization: components["schemas"]["MyDayCandidateDto"][];
+            /** Format: int32 */
+            stalledDays: number | string;
+        };
+        MyDayInterviewDto: {
+            /** Format: uuid */
+            interviewId: string;
+            /** Format: uuid */
+            candidateId: string;
+            candidateName: string;
+            /** Format: uuid */
+            openingId: string;
+            openingName: string;
+            /** Format: date-time */
+            scheduledAt: Date;
+            location: null | string;
+            interviewer: null | string;
+            tomorrow: boolean;
+        };
         NewContactFields: {
             fullName: string;
             email: null | string;
@@ -3667,6 +3740,8 @@ export type components = {
             /** Format: uuid */
             leadRecruiterId: null | string;
             leadRecruiterName: null | string;
+            /** Format: date-time */
+            lastActivityAt?: Date | null;
         };
         OpeningOptionDto: {
             /** Format: uuid */
@@ -5000,6 +5075,11 @@ export type MfaRecoveryCodesDto = components['schemas']['MfaRecoveryCodesDto'];
 export type MfaSetupDto = components['schemas']['MfaSetupDto'];
 export type MoveStageRequest = components['schemas']['MoveStageRequest'];
 export type MoveStageResultDto = components['schemas']['MoveStageResultDto'];
+export type MyDayCandidateDto = components['schemas']['MyDayCandidateDto'];
+export type MyDayCommentDto = components['schemas']['MyDayCommentDto'];
+export type MyDayDocumentsDto = components['schemas']['MyDayDocumentsDto'];
+export type MyDayDto = components['schemas']['MyDayDto'];
+export type MyDayInterviewDto = components['schemas']['MyDayInterviewDto'];
 export type NewContactFields = components['schemas']['NewContactFields'];
 export type NoteDto = components['schemas']['NoteDto'];
 export type NoteRequest = components['schemas']['NoteRequest'];
@@ -5287,6 +5367,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffOptionDto"][];
+                };
+            };
+        };
+    };
+    GetMyDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDayDto"];
                 };
             };
         };

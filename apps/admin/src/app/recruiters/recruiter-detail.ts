@@ -256,7 +256,8 @@ export class RecruiterDetail {
   cover(d: RecruiterDetailDto): void {
     this.coverMode.enter(d.recruiter.id, d.recruiter.displayName, !d.recruiter.isActive);
     this.api.cache.refreshAll();
-    void this.router.navigateByUrl('/mis-vacantes');
+    // PLAN D142: the covered recruiter's «Mi día» first.
+    void this.router.navigateByUrl('/mi-dia');
   }
 
   async makeLead(d: RecruiterDetailDto, a: RecruiterAssignmentDto): Promise<void> {

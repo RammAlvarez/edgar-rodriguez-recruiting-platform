@@ -266,8 +266,9 @@ Deferred: quality of hire (contratados que causan baja ≤ 30 días, by recruite
 
 ### 4.8 Reclutador workspace (Admin app — role Reclutador)
 
-- *Mis vacantes*: only vacantes where the user is líder or assigned.
-- *Mis candidatos*: Kanban + table limited to those vacantes.
+- *Mi día* (the start screen, PLAN D142): today's and tomorrow's interviews (and past ones still without a result), documents delivered and not reviewed, client comments without a reply, candidates with no stage change for 5 days or more, and Apto / Contratado without the candidate's transfer consent («Pendientes de autorización», D129) — each row opens the candidate or vacante on the right tab; every empty section says the next step. An Administrador keeps *Inicio*; covering a recruiter, they land on her *Mi día*.
+- *Mis vacantes*: only vacantes where the user is líder or assigned; «Activas» (abiertas y en proceso) by default, with «Última actividad» (D142).
+- *Mis candidatos*: Kanban + table limited to those vacantes; «Activas» (not Contratado, No apto or Descartado) by default, with «En esta etapa» and «Última actividad» (D142).
 - Can capture candidates, move stages, schedule interviews, upload/validate documents, write notes.
 - Cannot: create/edit vacantes (only comment), see other recruiters' data, see Reportes, see salaries of other vacantes.
 

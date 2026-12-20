@@ -178,6 +178,26 @@
         }
       }
     },
+    "/v1/my-day": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "operationId": "GetMyDay",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDayDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/card-requests": {
       "get": {
         "tags": [
@@ -10748,6 +10768,20 @@
               "null",
               "string"
             ]
+          },
+          "stageSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastActivityAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -14263,6 +14297,212 @@
           }
         }
       },
+      "MyDayCandidateDto": {
+        "required": [
+          "candidateId",
+          "candidateName",
+          "openingId",
+          "openingName",
+          "stage",
+          "daysInStage"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": "string"
+          },
+          "openingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "openingName": {
+            "type": "string"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/CandidateStage"
+          },
+          "daysInStage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "MyDayCommentDto": {
+        "required": [
+          "openingId",
+          "openingName",
+          "body",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "openingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "openingName": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MyDayDocumentsDto": {
+        "required": [
+          "candidateId",
+          "candidateName",
+          "openingName",
+          "documents",
+          "since"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": "string"
+          },
+          "openingName": {
+            "type": "string"
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MyDayDto": {
+        "required": [
+          "interviews",
+          "awaitingResult",
+          "documentsToReview",
+          "unansweredComments",
+          "stalled",
+          "pendingAuthorization",
+          "stalledDays"
+        ],
+        "type": "object",
+        "properties": {
+          "interviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayInterviewDto"
+            }
+          },
+          "awaitingResult": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayInterviewDto"
+            }
+          },
+          "documentsToReview": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayDocumentsDto"
+            }
+          },
+          "unansweredComments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayCommentDto"
+            }
+          },
+          "stalled": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayCandidateDto"
+            }
+          },
+          "pendingAuthorization": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayCandidateDto"
+            }
+          },
+          "stalledDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "MyDayInterviewDto": {
+        "required": [
+          "interviewId",
+          "candidateId",
+          "candidateName",
+          "openingId",
+          "openingName",
+          "scheduledAt",
+          "location",
+          "interviewer",
+          "tomorrow"
+        ],
+        "type": "object",
+        "properties": {
+          "interviewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": "string"
+          },
+          "openingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "openingName": {
+            "type": "string"
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "interviewer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tomorrow": {
+            "type": "boolean"
+          }
+        }
+      },
       "NewContactFields": {
         "required": [
           "fullName",
@@ -14909,6 +15149,13 @@
               "null",
               "string"
             ]
+          },
+          "lastActivityAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -19869,6 +20116,9 @@
       "name": "Recruiters"
     },
     {
+      "name": "Dashboard"
+    },
+    {
       "name": "Employees"
     },
     {
@@ -19900,9 +20150,6 @@
     },
     {
       "name": "RecruitingReports"
-    },
-    {
-      "name": "Dashboard"
     },
     {
       "name": "Payroll groups"

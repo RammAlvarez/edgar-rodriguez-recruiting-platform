@@ -8,11 +8,12 @@ import { Flash, NO_ACCESS } from '@platform/ui/flash';
 import { Session } from '@platform/ui/session';
 import { mfaGuard } from './security/mfa-guard';
 import { CoverMode } from './shell/cover-mode';
-import { ALL_NAV_ITEMS, homePath } from './shell/navigation';
+import { ALL_NAV_ITEMS, homePath, isWorkspacePath } from './shell/navigation';
 
 /** Screens delivered so far (S11); the other sections keep the «próxima entrega» placeholder. */
 const SCREENS: Record<string, () => Promise<Type<unknown>>> = {
   inicio: () => import('./dashboard/dashboard-page').then((m) => m.DashboardPage),
+  'mi-dia': () => import('./my-day/my-day-page').then((m) => m.MyDayPage),
   vacantes: () => import('./openings/openings-page').then((m) => m.OpeningsPage),
   'mis-vacantes': () => import('./openings/openings-page').then((m) => m.OpeningsPage),
   candidatos: () => import('./candidates/candidates-page').then((m) => m.CandidatesPage),
@@ -68,7 +69,7 @@ const staffGuard =
       : answer;
   };
 
-/** «Mis vacantes» / «Mis candidatos»: a Reclutador, or an Administrador covering one (SPEC §4.4). */
+/** «Mi día» / «Mis vacantes» / «Mis candidatos»: a Reclutador, or an Administrador covering one (SPEC §4.4). */
 const workspaceGuard: CanActivateFn = () => {
   const me = inject(Session).me();
   if (me?.role === 'recruiter' || (me?.role === 'administrator' && inject(CoverMode).active())) return true;
@@ -102,9 +103,9 @@ export const routes: Routes = [
       ...ALL_NAV_ITEMS.map((item) => ({
         path: item.path,
         loadComponent: SCREENS[item.path] ?? (() => import('@platform/ui/status-pages').then((m) => m.ComingSoonPage)),
-        canActivate: [item.path.startsWith('mis-') ? workspaceGuard : staffGuard(item.roles, item.grant)],
-        // «Mis vacantes» / «Mis candidatos»: the recruiter workspace, the same screens with the Administrador actions hidden.
-        data: { title: item.label, icon: item.icon, workspace: item.path.startsWith('mis-') },
+        canActivate: [isWorkspacePath(item.path) ? workspaceGuard : staffGuard(item.roles, item.grant)],
+        // «Mi día» / «Mis vacantes» / «Mis candidatos»: the recruiter workspace, the same screens with the Administrador actions hidden.
+        data: { title: item.label, icon: item.icon, workspace: isWorkspacePath(item.path) },
         title: item.label,
       })),
       { path: 'perfil', loadComponent: () => import('./profile/profile-page').then((m) => m.ProfilePage), title: 'Mi perfil' },

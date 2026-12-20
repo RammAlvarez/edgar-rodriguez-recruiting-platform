@@ -98,6 +98,12 @@ public static class CandidateEndpoints
                 x.Curp,
                 Client = db.Set<Client>().Where(cl => cl.Uid == o.ClientId).Select(cl => cl.ShortName).First(),
                 Recruiter = db.Set<User>().Where(u => u.Uid == x.c.RecruiterId).Select(u => u.DisplayName).FirstOrDefault(),
+                // PLAN D142: stage age and «Última actividad».
+                StageSince = db.Set<CandidateStageChange>().Where(h => h.CandidateId == x.c.Uid).Max(h => (DateTimeOffset?)h.ChangedAt),
+                LastNote = db.Set<CandidateNote>().Where(n => n.CandidateId == x.c.Uid && n.DeletedAt == null).Max(n => (DateTimeOffset?)n.UpdatedAt),
+                LastInterview = db.Set<Interview>().Where(i => i.CandidateId == x.c.Uid).Max(i => (DateTimeOffset?)i.UpdatedAt),
+                LastEmail = db.Set<CandidateEmail>().Where(e => e.CandidateId == x.c.Uid).Max(e => (DateTimeOffset?)e.SentAt),
+                LastUpload = db.Set<PersonDocument>().Where(d => d.PersonId == x.c.PersonId).Max(d => (DateTimeOffset?)d.CreatedAt),
             })
             .AsNoTracking().Take(500).ToListAsync(ct);
         var names = await OpeningQueries.DisplayNames(db, rows.Select(r => r.c.JobOpeningId).Distinct().ToList(), ct);
@@ -106,8 +112,11 @@ public static class CandidateEndpoints
         return rows.Select(r => new CandidateListItemDto(r.c.Uid, r.c.PersonId, r.FullName,
             PersonText.Prose(r.FirstNames, r.LastNamePaternal, r.LastNameMaternal), r.MobilePhone, r.c.JobOpeningId,
             names[r.c.JobOpeningId], r.Client, r.c.RecruiterId, r.Recruiter, r.c.Source, r.c.Stage, r.c.IsSuitable, r.c.IsHired,
-            r.c.CapturedAt, r.c.HiredAt, r.c.DaysInProcess(today), r.c.OfferedSalary, authorized.Contains(r.c.PersonId), r.Curp)).ToList();
+            r.c.CapturedAt, r.c.HiredAt, r.c.DaysInProcess(today), r.c.OfferedSalary, authorized.Contains(r.c.PersonId), r.Curp,
+            r.StageSince, Latest(r.StageSince, r.LastNote, r.LastInterview, r.LastEmail, r.LastUpload))).ToList();
     }
+
+    private static DateTimeOffset? Latest(params DateTimeOffset?[] values) => values.Max();
 
     public static async Task<CandidateDetailDto?> Detail(DbContext db, RequestContext ctx, Guid id, IClock clock, CancellationToken ct)
     {
