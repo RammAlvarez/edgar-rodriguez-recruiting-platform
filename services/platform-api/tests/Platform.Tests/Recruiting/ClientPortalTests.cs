@@ -92,8 +92,10 @@ public sealed class ClientPortalTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal("8110001122", card.GetProperty("leadRecruiterPhone").GetString());
         Assert.Equal(1, card.GetProperty("stageCounts").EnumerateArray().Single(s => s.GetProperty("stage").GetString() == "new")
             .GetProperty("count").GetInt32());
-        foreach (var hiddenField in new[] { "monthlySalary", "genderRequirement", "ageRange", "notes", "9500", "25-45" })
+        foreach (var hiddenField in new[] { "monthlySalary", "genderRequirement", "ageRange", "notes", "25-45" })
             Assert.DoesNotContain(hiddenField, raw, StringComparison.Ordinal);
+        // The salary as a JSON value (a random e-mail may contain the digits «9500»).
+        Assert.DoesNotMatch(@"[:\[,]\s*""?9500(\.0+)?""?\s*[,}\]]", raw);
     }
 
     [Fact]
