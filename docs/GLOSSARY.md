@@ -25,6 +25,9 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Responsable (portal del cliente) | `leadRecruiterName` / `leadRecruiterPhone` | The vacante's lead recruiter as the client sees it (D112). |
 | Te acompaña (Mi postulación) | `recruiterName` / `recruiterPhone` / `recruiterEmail` | The candidate's recruiter (D112). |
 | Celular (Mi perfil, usuario) | `users.phone` | Staff phone shown to clients and candidates (D104). |
+| «Alguien más cambió estos datos» | row version, `version` (`people.xmin`), 409 `…/problems/stale` | A person edited from a stale form (Datos personales, Mi perfil); the app reloads instead of overwriting (D121). |
+| Reclutador que recibe su trabajo · Recibiste el trabajo de … | `replacementRecruiterId`, `IRecruiterHandover`, `UserWorkloadDto`, `NotificationKind.WorkReassigned` | Deactivating a recruiter with work in process hands her líder roles and open candidates to another one (D122). |
+| Solo consulta (Ver como reclutador de alguien inactivo) | `AccessMessages.CoverModeReadOnly` | Cover mode of an inactive recruiter: reads only (D122). |
 | Recibida · Contactado · Entrevista · Seleccionado · Contratado / Concluido | `ApplicationStep` + `ApplicationOutcome` | The candidate's tracker; *Seleccionado* = Apto, *Concluido* = closed without a reason (D77). |
 | En pausa (Mi postulación, portal del cliente) | `ApplicationOutcome.Paused`, `OpeningStatus.Paused` | The candidate reads «La vacante está en pausa por ahora…» with no interview; staff still say «Pausada» (D118). |
 | Motivo (de la pausa o cancelación, portal del cliente) | `statusReason` | The reason staff typed, shown to the client while the vacante is paused or cancelled (D118). |

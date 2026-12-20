@@ -106,7 +106,7 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | `document_template_scope` | `candidate`, `employee` |
 | `payment_type` | `spei` (1), `tef` (2), `baz_transfer` (3) |
 | `manual_payment_method` | `cash`, `check`, `other` — how a line was paid outside the bank files (PLAN D94) |
-| `notification_kind` | `document_expiring`, `document_uploaded`, `opening_idle`, `attendance_missing`, `period_in_review`, `user_invited`, `opening_assigned` (D102), `client_comment` (D107: a client's comment in the Clients app, to the vacante's líder and apoyo), `opening_status_changed` (D118: a vacante paused, cancelled or reopened, to its líder and apoyo) — as built; `comment_posted` was never added |
+| `notification_kind` | `document_expiring`, `document_uploaded`, `opening_idle`, `attendance_missing`, `period_in_review`, `user_invited`, `opening_assigned` (D102), `client_comment` (D107: a client's comment in the Clients app, to the vacante's líder and apoyo), `opening_status_changed` (D118: a vacante paused, cancelled or reopened, to its líder and apoyo), `work_reassigned` (D122: a deactivated recruiter's work handed to the user, one item) — as built; `comment_posted` was never added |
 
 ---
 
@@ -201,6 +201,7 @@ The shared registry. Columns were chosen so every bank layout can be produced wi
 | notes | text | |
 | privacy_notice_accepted_at | timestamptz | when the person accepted the aviso de privacidad in the Candidates app (ARCHITECTURE §6, PLAN D77) |
 | deleted_at | timestamptz | soft delete (LFPDPPP erasure handled by anonymization job) |
+| xmin (system column) | xid | the row version, mapped as `Person.Version` (EF concurrency token, no column added): edits send it back and a stale one answers 409 (PLAN D121) |
 
 Indexes: `(curp)`, `(rfc)`, trigram on `full_name`, `(mobile_phone)`.
 
@@ -339,7 +340,7 @@ Every DTO that references a vacante carries `display_name`; the UI never shows i
 | captured_at | date default today | FECHA_CAPTURA |
 | person_id | uuid FK people | |
 | job_opening_id | uuid FK | |
-| recruiter_id | uuid FK users | defaults to opening lead |
+| recruiter_id | uuid FK users | defaults to opening lead; moved to the replacement when its recruiter is deactivated while the application is open (PLAN D122) |
 | source | candidate_source | |
 | stage | candidate_stage default `new` | |
 | is_suitable | boolean NULL | APTO: true at `suitable`/`hired`, false at `not_suitable` |
@@ -867,7 +868,7 @@ Input to every decision: `uid` from `IAuthProvider.VerifyAsync`, `role` and `is_
 |---|---|
 | `client` | `job_openings.client_id = :client_id AND visible_to_client` with `gender_requirement` and `age_range` excluded from the DTO; `candidates` through those openings; person fields masked until `stage ∈ (suitable, hired)`, `offered_salary` visible from `suitable`; never `person_documents`, `person_bank_accounts`, payroll or bank tables |
 | `recruiter` | `job_openings` where `lead_recruiter_id = :uid OR id IN job_opening_recruiters(:uid)`; candidates of those; `person_documents` of those people; nothing in payroll or bank tables, reports |
-| `administrator` (cover mode) | the API receives header `X-Acting-For: <recruiter user uid>`; data scope = that recruiter's rule below, writes stamped with `acting_for_user_id`, `candidates.recruiter_id` defaults to the recruiter. Only `administrator` may send the header. |
+| `administrator` (cover mode) | the API receives header `X-Acting-For: <recruiter user uid>`; data scope = that recruiter's rule below, writes stamped with `acting_for_user_id`, `candidates.recruiter_id` defaults to the recruiter. Only `administrator` may send the header. For an inactive recruiter only reads are allowed (PLAN D122). |
 | `administrator` | everything, minus modules without a grant (`recruiting` covers Inicio, Vacantes, Candidatos, Reclutadores, Clientes and catalog edits — PLAN D69); `client_id`-scoped grants add `payroll_groups.client_id = :client` filters on payroll/bank tables; `payroll_payment_files` is required to generate any `payment_batches` row, `payroll_card_requests` for `registration_batches` |
 | candidate (Candidates app) | own `people` row (via `candidates.person_id` matched by verified email) and own `person_documents` — upload and view, never validate or reject; no `users` row; exactly one person may match the email (PLAN D77) |
 

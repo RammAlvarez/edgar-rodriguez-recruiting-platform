@@ -104,6 +104,8 @@ client_id ∈ { null = all clients, <client> }
 
 One record per physical person, keyed by CURP when available (duplicate detection on CURP and RFC). A person may be, over time: candidate for several vacantes → employee at one or more clients → inactive.
 
+**Two editors, one person** (PLAN D121). The recruiter's *Datos personales* panel (also used from Personal) and the candidate's *Mi perfil* edit the same record. Each save carries the version the form loaded; if someone else saved in between, nothing is written and the form says «Alguien más cambió estos datos. Recarga para ver la versión actual.» — the admin panel closes and the page shows the current data, *Mi perfil* refills with them.
+
 Fields captured (aligned with the bank layouts so exports never need re-capture):
 
 | Group | Fields |
@@ -222,9 +224,11 @@ Views: Kanban by etapa per vacante (drag & drop), table with filters, candidate 
 
 Internal users with role Reclutador (today: Mónica Soto, Pricila de León, Belem González, Servando Moreno, Aarón Vázquez, Aarón Brandon). Admin screen: list, create/invite, activate/deactivate, see assigned vacantes and live KPIs.
 
+**Desactivar a un reclutador** (PLAN D122). Turning «Activo» off (here or in Usuarios) for a recruiter who still leads or supports a vacante that is open, in process or paused, or has candidates in process on one, first shows what she carries («Lidera 2 vacantes, apoya 1 y tiene 5 candidatos en proceso.») and asks which active Reclutador receives it (the only apoyo of her vacantes is preselected). On confirming, in one step: she is deactivated, the replacement becomes líder of her vacantes and the recruiter of her candidates in process, her apoyo places are removed (the replacement takes one only where nobody would be left or where the candidates she receives are), and the replacement gets one notification summarising it. Closed candidates and filled or cancelled vacantes keep her name as history. With no work, deactivation is one confirmation, as before. The candidate app and the client portal never show an inactive recruiter as the contact.
+
 **Asignar vacantes.** From the recruiter detail, *Asignar vacante* opens a searchable list of open/in-process vacantes ("Cliente – Puesto", with current líder and days open) where the Admin picks one or several and the role: **Líder** (becomes `lead_recruiter_id`; the previous líder, if any, stays as apoyo unless removed) or **Apoyo** (added to `job_opening_recruiters`). The recruiter's *Vacantes asignadas* table has per-row actions *Hacer líder* / *Quitar*; removing the líder requires choosing a new one. The vacante detail offers the symmetric *Asignar reclutador*. Assignments are stamped with `assigned_at` (the `FECHA_ASIGNACION` of the Excel) and appear in the vacante's Actividad and in the recruiter's *Mis vacantes* immediately; a notification is sent to the recruiter.
 
-**Ver como reclutador (cover mode).** From a recruiter's detail the Administrador opens that recruiter's workspace exactly as she sees it — *Mis vacantes* and *Mis candidatos* filtered to her assignments, same Kanban, same forms — and can act in it (move stages, capture candidates, schedule interviews, upload/validate documents, write notes). A persistent banner shows "Viendo como Mónica Soto · Salir". It is not impersonation: the Admin keeps their own identity and permissions; the UI only applies the recruiter scope. Every write made in this mode is audited as *actor = Admin, acting_for = recruiter* and shown in timelines as "Edgar (cubriendo a Mónica Soto)"; the Clients app shows only the covered recruiter ("Mónica Soto", PLAN D79). Candidates captured in cover mode are assigned to the recruiter (`candidates.recruiter_id`), so her performance report stays hers. Reclutadores cannot use this mode on each other.
+**Ver como reclutador (cover mode).** From a recruiter's detail the Administrador opens that recruiter's workspace exactly as she sees it — *Mis vacantes* and *Mis candidatos* filtered to her assignments, same Kanban, same forms — and can act in it (move stages, capture candidates, schedule interviews, upload/validate documents, write notes). A persistent banner shows "Viendo como Mónica Soto · Salir". It is not impersonation: the Admin keeps their own identity and permissions; the UI only applies the recruiter scope. Every write made in this mode is audited as *actor = Admin, acting_for = recruiter* and shown in timelines as "Edgar (cubriendo a Mónica Soto)"; the Clients app shows only the covered recruiter ("Mónica Soto", PLAN D79). Candidates captured in cover mode are assigned to the recruiter (`candidates.recruiter_id`), so her performance report stays hers. Reclutadores cannot use this mode on each other. An **inactive** recruiter can still be viewed this way, read-only: her history (the closed vacantes still in her name), with the banner «su cuenta está desactivada: solo puedes consultar su historial»; any change is refused (PLAN D122).
 
 ### 4.5 Clientes (recruiting view)
 
@@ -423,7 +427,7 @@ Out of scope by decision: documentos vencidos (lives as a filter in Personal), I
 
 ## 6. Usuarios (Admin app)
 
-Create/invite users, assign role (Administrador / Reclutador / Cliente), link Cliente users to a client, toggle delegated grants for Administradores, force MFA, deactivate, resend invitation, see last login. Candidates do not appear here. Create and edit both happen in the same side panel (no inline row expansion): clicking a user opens *Editar usuario* with the same fields as *Invitar usuario* plus Activo, Requerir MFA, Reenviar invitación and Desactivar.
+Create/invite users, assign role (Administrador / Reclutador / Cliente), link Cliente users to a client, toggle delegated grants for Administradores, force MFA, deactivate (a Reclutador with work in process hands it to another one first, §4.4, PLAN D122), resend invitation, see last login. Candidates do not appear here. Create and edit both happen in the same side panel (no inline row expansion): clicking a user opens *Editar usuario* with the same fields as *Invitar usuario* plus Activo, Requerir MFA, Reenviar invitación and Desactivar.
 
 ---
 

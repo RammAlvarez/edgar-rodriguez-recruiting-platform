@@ -751,7 +751,8 @@ Pass 2 re-ran the five High findings on a fresh **fin** restore, with a new vaca
 13. **Closing the loop with the candidate (pass 3).** May the platform send a short, neutral email when an application
     closes (Descartado, No apto, vacante cancelada), and a notice when a vacante is paused? (E-4, E-12; D107)
 14. **A recruiter who leaves (pass 3).** When a recruiter is deactivated, who inherits her vacantes and candidates by
-    default: the Administrador who deactivates her, the apoyo, or a person chosen each time? (E-3)
+    default: the Administrador who deactivates her, the apoyo, or a person chosen each time? (E-3) — **Answered: a person
+    chosen each time, the only apoyo preselected (PLAN D122).**
 15. **WhatsApp (pass 3).** Is templated two-way WhatsApp, out of v1 in the SPEC, the next channel after email? (§11.3)
 
 ---
@@ -1571,8 +1572,8 @@ and findings with a single fix share a row.
 | # | IDs | Problem | Proposal | Benefits | Effort | Decision |
 |---|---|---|---|---|---|---|
 | 1 | E-1 | The «Activo» toggle on a recruiter erases her phone; portals lose the D104 contact | Send the phone, or a dedicated «active» endpoint that touches only `IsActive`; regression test | Cand, Cli, Rec | S | No |
-| 2 | E-2 | A stale edit form wipes newer personal data (the candidate's NSS and address) | Row version with 409 «Alguien más cambió estos datos»; send only changed fields | Cand, Rec | M | No |
-| 3 | E-3 | Deactivating a recruiter leaves her as líder, as the candidates' contact and as the bell recipient, and blocks cover mode | Confirmation that lists her work and reassigns líder and candidates; cover mode stays available | Cand, Cli, Adm | M | Yes: §6 Q14 |
+| 2 | E-2 | A stale edit form wipes newer personal data (the candidate's NSS and address) | Row version with 409 «Alguien más cambió estos datos»; send only changed fields | Cand, Rec | M | No · **Done (D121) for the person record (Datos personales, Personal's panel, Mi perfil); open: «send only changed fields», and vacantes, clients, employees, users and catalogs still follow D93 (last save wins). Candidate-application fields have no edit panel, so nothing to guard there yet** |
+| 3 | E-3 | Deactivating a recruiter leaves her as líder, as the candidates' contact and as the bell recipient, and blocks cover mode | Confirmation that lists her work and reassigns líder and candidates; cover mode stays available | Cand, Cli, Adm | M | Yes: §6 Q14 · **Done (D122): one replacement for all of her work, chosen each time (the only apoyo preselected); cover mode read-only. Open: a different líder per vacante, and her bell items already sent stay hers** |
 | 4 | E-4 | Pause, cancel and reopen tell the candidate the wrong thing («Te seleccionamos» on a paused vacante; «concluyó» then undone); open candidates and interviews are left as they were; recruiters get no bell | Status-specific candidate copy; on cancel, close candidates and interviews in one step; reopen with confirmation; bells to líder and apoyo; reason shown to the client | Cand, Cli, Rec | M | Yes: §6 Q13, D107 · **Done (D118): on cancel the interviews are cancelled but the stages kept (so a reopen restores them); open: a reason catalog for the client and a notice to candidates when a paused vacante resumes** |
 | 5 | R-1, R-27, E-11 | «Apto» reveals the name to the client in one drag, even before the candidate has seen the aviso; declining the aviso ends in silence; the aviso is unversioned, with no transfer consent and no ARCO channel | «Presentar al cliente» confirmation with an optional summary; aviso status on the profile and a warning when pending; versioned aviso with a separate consent to share with the client, and an ARCO email; explain «Salir» | Cand, Cli, Rec | M | Yes: §6 Q1, legal review |
 | 6 | A-3, C-3, R-19 | «Documentos N %» counts uploads nobody reviewed, and the client reads it as quality (75 % with a blank PDF) | Show «validados» to the client; two numbers in admin («4 entregados · 1 validado»); the hire warning lists «faltan» and «sin revisar»; preview beside Validar / Rechazar | Cli, Rec | M | No · **Done (D114), except the preview** |
