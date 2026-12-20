@@ -40,6 +40,9 @@ public sealed record MeDto(
     bool MfaVerified = false,
     string? Phone = null);
 
+/// <summary>Where the «Cambiar contraseña» link went (PLAN D138).</summary>
+public sealed record PasswordEmailResultDto(string Email);
+
 public static class MeEndpoints
 {
     public static IEndpointRouteBuilder MapMeEndpoints(this IEndpointRouteBuilder v1)
@@ -103,6 +106,29 @@ public static class MeEndpoints
             .Produces<MeDto>()
             .RequireAccess(AccessRule.ForRoles(UserRole.Administrator, UserRole.Recruiter))
             .Invalidates("me", UserEndpoints.Tag);
+
+        // PLAN D138: «Cambiar contraseña» emails the «Define tu contraseña» link (D113) to the signed-in staff user.
+        v1.MapPost("/me/password-email", async (RequestContext ctx, DbContext db, IAuthProvider auth, IEmailSender email,
+                AppLinks links, CancellationToken ct) =>
+            {
+                var user = await db.Set<User>().AsNoTracking().SingleAsync(u => u.Uid == ctx.RequiredPrincipal.UserId, ct);
+                try
+                {
+                    var link = await UserEndpoints.PasswordSetupLink(user.Email, auth, links, ct);
+                    await email.SendAsync(PasswordChangeEmail.Build(user, link), ct);
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    return ApiResults.Conflict("No se pudo enviar el correo. Inténtalo de nuevo en unos minutos.");
+                }
+                return Results.Ok(new PasswordEmailResultDto(user.Email));
+            })
+            .WithName("SendMyPasswordEmail")
+            .WithTags("Users")
+            .Produces<PasswordEmailResultDto>()
+            .RequireAccess(AccessRule.ForRoles(UserRole.Administrator, UserRole.Recruiter))
+            // Nothing cached changes; the tag only satisfies the mutation convention.
+            .Invalidates("me");
         return v1;
     }
 

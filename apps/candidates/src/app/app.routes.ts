@@ -6,7 +6,8 @@ import { privacyAcceptedGuard } from './privacy/privacy-guard';
 // Candidates have no users row: the API recognises them by their verified email (DATA_MODEL §8, PLAN D77).
 // «Mi postulación» first: it is what a candidate comes back to see (inspection, PLAN D106).
 const NAV: readonly TopNavItem[] = [
-  { path: 'postulacion', label: 'Mi postulación' },
+  // UX inspection §4: the app is «Mi postulación»; its first tab is «Mi avance», not the same words again.
+  { path: 'postulacion', label: 'Mi avance' },
   { path: 'documentos', label: 'Mis documentos' },
   { path: 'perfil', label: 'Mi perfil' },
 ];
@@ -43,7 +44,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: NAV[0].path },
       { path: 'perfil', loadComponent: () => import('./profile/profile-page').then((m) => m.ProfilePage), title: 'Mi perfil' },
       { path: 'documentos', loadComponent: () => import('./documents/documents-page').then((m) => m.DocumentsPage), title: 'Mis documentos' },
-      { path: 'postulacion', loadComponent: () => import('./application/application-page').then((m) => m.ApplicationPage), title: 'Mi postulación' },
+      { path: 'postulacion', loadComponent: () => import('./application/application-page').then((m) => m.ApplicationPage), title: 'Mi avance' },
     ],
   },
   { path: '**', redirectTo: '' },

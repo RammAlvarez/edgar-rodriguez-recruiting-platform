@@ -8,12 +8,15 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { matchesSearch } from '@platform/shared';
 import { MoneyPipe, openSidePanel, type SortValue, UiPager, UiPhone, urlPager } from '@platform/ui';
 import type { CandidateDetailDto, CandidateListItemDto } from '../data/api-types';
 import { SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
-import { CandidatesRepository } from '../data/recruiting-repositories';
+import { CandidatesRepository, OpeningsRepository } from '../data/recruiting-repositories';
+import { CoverMode } from '../shell/cover-mode';
+import { candidatesEmpty, newCandidateBlocked } from '../shell/empty-states';
 import { CandidatePanel, type CandidatePanelData } from './candidate-panel';
 import { DaysPipe } from '../data/days';
 
@@ -23,7 +26,7 @@ import { DaysPipe } from '../data/days';
  */
 @Component({
   selector: 'app-candidates-page',
-  imports: [DaysPipe, UiPhone, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, MoneyPipe],
+  imports: [DaysPipe, UiPhone, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, MoneyPipe, MatTooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .suitable {
@@ -35,9 +38,12 @@ import { DaysPipe } from '../data/days';
     <div class="page">
       <header class="page-header">
         <h1>{{ workspace ? 'Mis candidatos' : 'Candidatos' }}</h1>
-        <button matButton="filled" type="button" (click)="create()">
-          <mat-icon fontSet="material-symbols-outlined">person_add</mat-icon>Nuevo candidato
-        </button>
+        <!-- Audit E-13: disabled, with the reason, when there is no vacante to capture for. -->
+        <span [matTooltip]="blocked() ?? ''">
+          <button matButton="filled" type="button" (click)="create()" [disabled]="!!blocked()">
+            <mat-icon fontSet="material-symbols-outlined">person_add</mat-icon>Nuevo candidato
+          </button>
+        </span>
       </header>
       <div class="filter-bar">
         <mat-form-field subscriptSizing="dynamic" class="search">
@@ -137,7 +143,7 @@ import { DaysPipe } from '../data/days';
           <tr mat-header-row *matHeaderRowDef="columns"></tr>
           <tr mat-row *matRowDef="let c; columns: columns" class="clickable" tabindex="0" (click)="go(c.id)" (keydown.enter)="go(c.id)"></tr>
           <tr class="mat-mdc-row empty-row" *matNoDataRow>
-            <td [attr.colspan]="columns.length">Sin candidatos con estos filtros.</td>
+            <td [attr.colspan]="columns.length">{{ emptyText() }}</td>
           </tr>
         </table>
         <ui-pager [pager]="pager" [total]="rows().length" />
@@ -187,6 +193,17 @@ export class CandidatesPage {
         (!this.recruiter() || c.recruiterName === this.recruiter()),
     );
   });
+
+  private readonly coverMode = inject(CoverMode);
+  private readonly options = inject(OpeningsRepository).options();
+  readonly blocked = computed(() => newCandidateBlocked(this.options.value()?.length ?? null));
+  readonly emptyText = computed(() =>
+    candidatesEmpty(
+      this.workspace,
+      !!(this.search() || this.opening() || this.stage() || this.hiredMonth() || this.recruiter()),
+      this.coverMode.active()?.name ?? null,
+    ),
+  );
 
   readonly sortBy: Record<string, (c: CandidateListItemDto) => SortValue> = {
     name: (c) => c.fullName,

@@ -48,3 +48,15 @@ export function requiredDocuments(items: readonly Item[]): {
 export function plural(n: number, singular: string, pluralForm = `${singular}s`): string {
   return `${n} ${n === 1 ? singular : pluralForm}`;
 }
+
+/**
+ * PLAN D125 (UX inspection §2): the typed CURP or NSS never replaces the official document; the CURP and NSS rows say so
+ * while the document is not validated. Null for other rows.
+ */
+export function officialProofNote(code: string, status: string | null | undefined, audience: ChecklistAudience): string | null {
+  if ((code !== 'CURP' && code !== 'NSS') || status === 'validated') return null;
+  const what = code === 'CURP' ? 'la CURP' : 'el NSS';
+  return audience === 'candidate'
+    ? `Aunque ya escribiste ${what} en Mi perfil, sube el documento oficial.`
+    : `${what === 'la CURP' ? 'La CURP capturada' : 'El NSS capturado'} no sustituye el documento oficial.`;
+}

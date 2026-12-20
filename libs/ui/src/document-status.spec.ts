@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { documentStatusLabel, plural, requiredDocuments } from './document-status';
+import { documentStatusLabel, officialProofNote, plural, requiredDocuments } from './document-status';
 
 const item = (nameEs: string, isRequired: boolean, status: string | null, inTemplate = true) =>
   ({ nameEs, isRequired, inTemplate, current: status ? { status } : null }) as Parameters<typeof requiredDocuments>[0][number];
@@ -34,5 +34,14 @@ describe('documentStatusLabel', () => {
   it('pluralizes counts', () => {
     expect(plural(1, 'validado')).toBe('1 validado');
     expect(plural(4, 'entregado')).toBe('4 entregados');
+  });
+});
+
+describe('officialProofNote (PLAN D125)', () => {
+  it('reminds that the typed CURP or NSS is not the document, until it is validated', () => {
+    expect(officialProofNote('CURP', null, 'candidate')).toBe('Aunque ya escribiste la CURP en Mi perfil, sube el documento oficial.');
+    expect(officialProofNote('NSS', 'delivered', 'staff')).toBe('El NSS capturado no sustituye el documento oficial.');
+    expect(officialProofNote('NSS', 'validated', 'staff')).toBeNull();
+    expect(officialProofNote('INE', null, 'candidate')).toBeNull();
   });
 });

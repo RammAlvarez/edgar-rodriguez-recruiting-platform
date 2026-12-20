@@ -49,7 +49,7 @@ export async function seed() {
 
   const history = [
     {
-      client: { shortName: 'Distribuidora Norte', legalName: 'DISTRIBUIDORA NORTE DEMO SA DE CV', rfc: 'DND010101AB1', contact: ['Rosa Elizondo', 'rosa.elizondo@demo.test', '8110000001'] },
+      client: { shortName: 'DISTRIBUIDORA NORTE', legalName: 'DISTRIBUIDORA NORTE DEMO SA DE CV', rfc: 'DND010101AB1', contact: ['Rosa Elizondo', 'rosa.elizondo@demo.test', '8110000001'] },
       site: ['Bodega Apodaca', 'Apodaca'],
       opening: { positionName: 'Operador de montacargas', headcountRequested: 2, monthlySalary: '14500.00', requestedAt: daysAgo(21) },
       candidates: [
@@ -59,7 +59,7 @@ export async function seed() {
       ],
     },
     {
-      client: { shortName: 'Logística Cumbres', legalName: 'LOGISTICA CUMBRES DEMO SA DE CV', rfc: 'LCD020202CD2', contact: ['Héctor Cantú', 'hector.cantu@demo.test', '8110000002'] },
+      client: { shortName: 'LOGÍSTICA CUMBRES', legalName: 'LOGISTICA CUMBRES DEMO SA DE CV', rfc: 'LCD020202CD2', contact: ['Héctor Cantú', 'hector.cantu@demo.test', '8110000002'] },
       site: ['Centro de distribución', 'General Escobedo'],
       opening: { positionName: 'Ayudante general', headcountRequested: 3, monthlySalary: '11200.00', requestedAt: daysAgo(9) },
       candidates: [

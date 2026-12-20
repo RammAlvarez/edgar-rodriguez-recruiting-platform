@@ -41,7 +41,7 @@ App texts are quoted verbatim in «».
 - Not shown in any story. Cards «Vacantes abiertas», «Candidatos en proceso», «Contratados del mes», lists «Vacantes por cubrir» and «Documentos por vencer» («Ningún documento vence en los próximos 30 días.»).
 - (Medium) The cards and list rows are not links: a first-time user clicks «HEB – Cajero · 1 por cubrir» and nothing happens.
 - (Medium) «Candidatos en proceso 3 / 7 en total» — "7 en total" of what? Clarify «de 7 capturados».
-- (Low) Client names upper-case in some places («LOGÍSTICA CUMBRES», «DISTRIBUIDORA NORTE») and not in others («HEB») — that is seed data, but nothing normalises it.
+- (Low) Client names upper-case in some places («LOGÍSTICA CUMBRES», «DISTRIBUIDORA NORTE») and not in others («HEB») — that is seed data, but nothing normalises it. **Resuelto (2026-12-20): the demo seed sends the short names as stored (upper case); the API already upper-cases every short name.**
 - Suggestion: show this screen in HU-A10 or at the start of section A (it is what the owner sees every day).
 
 ### `/vacantes` (list)
@@ -69,7 +69,7 @@ App texts are quoted verbatim in «».
 
 ### `/candidatos/:id` (profile)
 - (Medium) «Datos personales» column is too narrow: the email and the CURP break mid-word («juan.perez@dem / o.test», «PEGJ950312HNL / RRN05»).
-- (High) **NSS captured by the candidate is not shown** in «Datos personales» (CURP, RFC and birth date are). HU-R6 says the profile shows "los datos que capturó el candidato". Meanwhile the checklist still asks for «Número de Seguro Social (IMSS)» as a pending mandatory document — the candidate typed the NSS and is still told it is missing. Either show the NSS and treat the typed value as enough, or explain that the IMSS document is the official proof.
+- (High) **NSS captured by the candidate is not shown** in «Datos personales» (CURP, RFC and birth date are). HU-R6 says the profile shows "los datos que capturó el candidato". Meanwhile the checklist still asks for «Número de Seguro Social (IMSS)» as a pending mandatory document — the candidate typed the NSS and is still told it is missing. Either show the NSS and treat the typed value as enough, or explain that the IMSS document is the official proof. **Resuelto (2026-12-20, D125/D139): the CURP and NSS rows say the typed value does not replace the official document.**
 - (High) **A hired candidate can be moved back to any stage**: the stage button «Contratado ▾» offers «Mover a Nuevo», «Mover a Contactado»… «Mover a Descartado», and that would silently reopen a covered vacancy. Ask for confirmation and a reason, or lock Contratado (admin-only "Deshacer contratación").
 - (Medium) The interview stays «Pendiente» after the hire (and the client portal still shows «Entrevista: 20/12/2026 10:00»). There is no visible way to mark an interview «Realizada / No asistió».
 - (Medium) «Reenviar invitación a Mi postulación» is shown for a hired candidate and placed inside «Datos personales» as a text link; move it to an actions menu.
@@ -100,10 +100,10 @@ App texts are quoted verbatim in «».
 ### `/usuarios`
 - (Medium) Column header «MFA» — English acronym. Use «Verificación en dos pasos» or «2 pasos».
 - (High) The MFA column shows the same «remove_moderator» icon (a crossed shield) for **every** user, including `demo@demo.test` whose two-step verification is active (`/verificacion` says «Está activa»). No tooltip or label. The owner will think nobody is protected.
-- «Último acceso» shows «Invitación pendiente» for users who never signed in — mixing a status into a date column.
+- «Último acceso» shows «Invitación pendiente» for users who never signed in — mixing a status into a date column. **Resuelto (2026-12-20, D139): «—» there; «Invitación pendiente» in «Estatus».**
 - Edit panel: «Reenviar invitación» is offered for a user whose invitation was already accepted («Invitación aceptada · el correo no se puede cambiar»).
 - (High, D101) «Invitar usuario» as Administrador shows **«Permisos delegados»** (jargon) with **«Prenómina», «Asistencia», «Incidencias», «Personal», «Archivos de pago», «Solicitud de tarjetas»** to an admin who has no payroll access. A recruiting-only admin can see (and possibly grant?) payroll permissions. Show only the permissions the inviter holds; rename to «Permisos».
-- After switching the role to Administrador, «Este campo es obligatorio.» appears under «Nombre» before the user typed anything.
+- After switching the role to Administrador, «Este campo es obligatorio.» appears under «Nombre» before the user typed anything. **Resuelto (2026-12-20, D139): Nombre and Correo speak only once typed in or saved.**
 
 ### `/catalogos`
 - Tabs: «Zonas», «Puestos», «Niveles de estudio», «Prestaciones», «Bancos», «Tipos de documento», «Días festivos», «Plantillas de documentos». The tab bar scrolls at 1200 px (last tabs hidden behind an arrow).
@@ -114,7 +114,7 @@ App texts are quoted verbatim in «».
 
 ### Account, bell, profile
 - Welcome notification: «Revisa tu perfil en Mi cuenta.» but the menu item is «Mi perfil» and the button's label is «Cuenta». Use one name.
-- `/perfil`: «Nombre», «Correo», «Rol», «Apariencia», «Seguridad». No phone, no password change. The appearance hint «Claro es el predeterminado. Automático sigue el tema de tu dispositivo. Se guarda en este navegador.» is more than a user needs.
+- `/perfil`: «Nombre», «Correo», «Rol», «Apariencia», «Seguridad». No phone, no password change. The appearance hint «Claro es el predeterminado. Automático sigue el tema de tu dispositivo. Se guarda en este navegador.» is more than a user needs. **Resuelto (2026-12-20, D138): «Cambiar contraseña» emails the «Define tu contraseña» link.**
 - Notifications are not obviously clickable; «Marcar todas como leídas» exists. Unknown whether a click opens the candidate (verify).
 
 ---
@@ -123,7 +123,7 @@ App texts are quoted verbatim in «».
 
 - Menu: «Mis vacantes», «Mis candidatos». No «Inicio»: the recruiter starts on a bare table. A small «Mi día» summary (interviews today, documents to review, candidates without movement) would match HU-R2 «qué hay pendiente».
 - `/mis-vacantes`: no column for «Mi rol» (líder / apoyo); HU-R2 says the list shows where she is leader **or support**.
-- Typing `/clientes` silently redirects to «Mis vacantes» with no message (fine for security; a short «No tienes acceso a esa sección» toast would help).
+- Typing `/clientes` silently redirects to «Mis vacantes» with no message (fine for security; a short «No tienes acceso a esa sección» toast would help). **Resuelto (2026-12-20, D137).**
 - Vacancy detail as recruiter also shows «Banco de pago» (D101, see §2).
 - Bell: «PÉREZ GARCÍA JUAN subió Comprobante de domicilio» appears twice (upload, then re-upload after rejection) with no hint that the second is a resubmission. Say «volvió a subir … (antes rechazado)».
 - No notification for: the client's new comment (HU-R7 — the recruiter only finds it by opening the vacancy), the candidate completing the profile, an interview coming up. **Resuelto (2026-12-20, D136) for the profile: «… completó su perfil» to líder and apoyo, once.** A new client comment is the most important one to add.
@@ -133,15 +133,15 @@ App texts are quoted verbatim in «».
 
 ## 4. Candidatos (`juan.perez@demo.test`, 375 × 812)
 
-- `/entrar`: «Mi postulación · Te enviaremos un enlace a tu correo para entrar, sin contraseña.» Hint «El correo con el que te registraron». After sending: «Te enviamos un enlace a … Ábrelo en este dispositivo para entrar.» Good; the "this device" restriction should be explained (people open mail on the phone and the app on a PC).
+- `/entrar`: «Mi postulación · Te enviaremos un enlace a tu correo para entrar, sin contraseña.» Hint «El correo con el que te registraron». After sending: «Te enviamos un enlace a … Ábrelo en este dispositivo para entrar.» Good; the "this device" restriction should be explained (people open mail on the phone and the app on a PC). **Resuelto (2026-12-20): «Si lo abres en otro dispositivo, te pediremos tu correo otra vez.»**
 - (Medium) After sign-in the app lands on **«Mi perfil»** (a long form), not on «Mi postulación». First-time candidates want "how am I doing" first; the profile can be a highlighted pending task on that screen.
-- Header shows logo + «Mi postulación» (the app name) and a tab also called «Mi postulación»: same words for two things.
+- Header shows logo + «Mi postulación» (the app name) and a tab also called «Mi postulación»: same words for two things. **Resuelto (2026-12-20, D139): the tab is «Mi avance».**
 - `/perfil`: fields in ALL CAPS (X3). «Estado de nacimiento» empty although CURP encodes it. **Resuelto (2026-12-20, D136): taken from the CURP.** Good hints («13 caracteres, con homoclave», «11 dígitos», «Es el correo con el que entras; para cambiarlo, pídeselo a tu reclutador»). No bank or payroll wording (HU-C2 passes).
-- `/documentos`: «Sube una foto clara o un PDF de cada documento (máximo 10 MB)…» good. «33 % · 2 de 6 obligatorios entregados · Candidato — estándar» — the template name means nothing to a candidate; remove it. A hired candidate still sees six «Pendiente» items with no indication whether they are still required.
+- `/documentos`: «Sube una foto clara o un PDF de cada documento (máximo 10 MB)…» good. «33 % · 2 de 6 obligatorios entregados · Candidato — estándar» — the template name means nothing to a candidate; remove it. A hired candidate still sees six «Pendiente» items with no indication whether they are still required. **Resuelto (2026-12-20, D139): «Quien te acompaña en el proceso te dirá si aún hace falta alguno.»**
 - (High) `/postulacion` for a hired candidate: the stepper «Recibida ✓ — Contactado ✓ — Entrevista ✓ — 4 Resultado» shows the last step as an **unfinished "4"** right above «¡Felicidades! La empresa te contrató». Also there is no «Apto»/«Seleccionado» step although the app says «Te seleccionamos para presentarte con la empresa» at that stage.
 - (Medium) The scheduled interview (date, place «HEB Monterrey Centro, recepción») is **not shown to the candidate**, though the client sees it. The candidate is the one who must attend.
 - «Tu reclutador · Mónica Soto · monica.soto@demo.test»: email only, no phone/WhatsApp (HU-C4 says "contacto"). **Resuelto (2026-12-20, D134): phone and «WhatsApp» link in «Te acompaña».**
-- (Low) Account menu at 375 px: the theme toggle «Claro / Oscuro / Automático» overflows; «Automático» is cut off. A theme switch is unnecessary for candidates.
+- (Low) Account menu at 375 px: the theme toggle «Claro / Oscuro / Automático» overflows; «Automático» is cut off. A theme switch is unnecessary for candidates. **Resuelto (2026-12-20, D137): icon-only picker that fits, and the email under the name.**
 - Not shown by the demo: requesting a link for an unknown email, signing out, the privacy notice text after the first time (no way to reread it).
 
 ---
@@ -153,7 +153,7 @@ App texts are quoted verbatim in «».
 - (High) `/vacantes/:id` for hired candidates shows «Documentos: 0 %» (Ana) and «33 %» (Juan) next to «Contratado», plus a past «Entrevista: 20/12/2026 10:00». The client sees people hired with almost no documents. And the **start date («Fecha de ingreso») is not shown** — it is the single thing the client needs after a hire.
 - Privacy footnote «Los nombres aparecen cuando el candidato es Apto; antes solo se muestran sus iniciales.» Good.
 - «Comentarios» tab lists the latest messages with «Tú · …» and a chevron; clear. Comments cannot be linked to a candidate (see §2).
-- Mobile (375 px): layout works; the stat cards leave a half-empty row («Reclutador líder» alone).
+- Mobile (375 px): layout works; the stat cards leave a half-empty row («Reclutador líder» alone). **Resuelto (2026-12-20, D137): «Responsable» takes the full row under 600 px; days read «Menos de 1 día / 1 día / N días» as in the staff app.**
 - No Nómina wording found in the portal or its email. The email has a grammar error: «te dio acceso **a el** Portal de clientes como Cliente» → «al Portal de clientes»; «como Cliente» is redundant.
 
 ---

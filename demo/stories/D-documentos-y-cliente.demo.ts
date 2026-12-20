@@ -146,8 +146,8 @@ test('HU-R8 · Presentar al candidato: Apto', async ({ demo }) => {
   await aviso(r, /Apto/);
 
   const phone = await celularDeJuan(demo);
-  await paso(phone, 'Juan ve su nueva etapa al actualizar Mi postulación');
-  await click(phone.getByRole('tab', { name: 'Mi postulación', exact: true }));
+  await paso(phone, 'Juan ve su nueva etapa al actualizar Mi avance');
+  await click(phone.getByRole('tab', { name: 'Mi avance', exact: true }));
   await actualizar(phone);
   await expect(phone.getByText('Te seleccionamos para presentarte con la empresa')).toBeVisible();
 });

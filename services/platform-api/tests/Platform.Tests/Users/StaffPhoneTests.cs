@@ -103,4 +103,20 @@ public sealed class StaffPhoneTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(HttpStatusCode.OK, (await owner.PutAsJsonAsync($"/v1/users/{recruiter.Uid}", Edit(true, ""))).StatusCode);
         Assert.Null(await Phone());
     }
+
+    [Fact]
+    public async Task Cambiar_contrasena_emails_the_define_tu_contrasena_link_to_the_signed_in_staff_user()
+    {
+        // PLAN D138.
+        var (user, recruiter) = await SignedIn(UserRole.Recruiter);
+        var response = await recruiter.PostAsync("/v1/me/password-email", null);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(user.Email, (await BodyOf(response)).GetProperty("email").GetString());
+        var mail = Assert.Single(Factory.Email.To(user.Email));
+        Assert.Equal("Cambia tu contraseña", mail.Subject);
+        Assert.Contains("/entrar/contrasena?codigo=", mail.Text, StringComparison.Ordinal);
+
+        var client = await As(UserRole.Client);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsync("/v1/me/password-email", null)).StatusCode);
+    }
 }

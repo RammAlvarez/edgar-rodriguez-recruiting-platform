@@ -100,17 +100,21 @@ import { UserPanel, type UserPanelData } from './user-panel';
               @if (u.lastLoginAt) {
                 {{ u.lastLoginAt | timestamp }}
               } @else {
-                <!-- A status, not a date: a muted pill (UX inspection 2026-12-19). -->
-                <span class="pill">Invitación pendiente</span>
+                <span class="muted">—</span>
               }
             </td>
           </ng-container>
           <ng-container matColumnDef="active">
-            <th mat-header-cell mat-sort-header="active" *matHeaderCellDef>Activo</th>
+            <th mat-header-cell mat-sort-header="active" *matHeaderCellDef>Estatus</th>
             <td mat-cell *matCellDef="let u">
-              <span class="pill" [class.positive]="u.isActive" [class.negative]="!u.isActive">{{
-                u.isActive ? 'Activo' : 'Inactivo'
-              }}</span>
+              <!-- UX inspection §2: «Invitación pendiente» is a status, so it lives here, not in «Último acceso». -->
+              @if (u.isActive && !u.lastLoginAt) {
+                <span class="pill">Invitación pendiente</span>
+              } @else {
+                <span class="pill" [class.positive]="u.isActive" [class.negative]="!u.isActive">{{
+                  u.isActive ? 'Activo' : 'Inactivo'
+                }}</span>
+              }
             </td>
           </ng-container>
           <tr mat-header-row *matHeaderRowDef="columns"></tr>

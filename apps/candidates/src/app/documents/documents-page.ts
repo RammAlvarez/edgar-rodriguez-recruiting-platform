@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -19,6 +19,18 @@ export function uploadedMessage(documentName: string, applications: readonly Pic
 }
 
 /**
+ * UX inspection §4: a hired candidate (no open application) still sees the template's rows; whether one is still needed is
+ * for the recruiter to say. Null while an application is open.
+ */
+export function hiredNote(applications: readonly Pick<CandidateApplicationDto, 'outcome'>[] | undefined): string | null {
+  const list = applications ?? [];
+  const open = list.some((a) => a.outcome === 'in_process' || a.outcome === 'selected' || a.outcome === 'paused');
+  return !open && list.some((a) => a.outcome === 'hired')
+    ? 'Ya te contrataron. Quien te acompaña en el proceso te dirá si aún hace falta alguno.'
+    : null;
+}
+
+/**
  * «Mis documentos» (SPEC §7): the checklist of the current application's template with each status — Pendiente,
  * En revisión, Validado, Rechazado (with the reason), Vencido (PLAN D114) — and «Subir foto o PDF»; on a phone the file
  * picker offers the camera. Replacing a validated document asks first: it goes back to review (D116).
@@ -31,6 +43,9 @@ export function uploadedMessage(documentName: string, applications: readonly Pic
     <div class="page narrow">
       <header class="page-header"><h1>Mis documentos</h1></header>
       <p class="muted intro">Sube una foto clara o un PDF de cada documento (máximo 10 MB). Desde el celular puedes tomar la foto en ese momento.</p>
+      @if (hired(); as note) {
+        <p class="muted intro">{{ note }}</p>
+      }
       @if (docs.loading() && !docs.value()) {
         <mat-progress-bar mode="indeterminate" />
       }
@@ -59,6 +74,7 @@ export class DocumentsPage {
   private readonly dialog = inject(MatDialog);
   readonly docs = this.portal.documents();
   private readonly applications = this.portal.applications();
+  readonly hired = computed(() => hiredNote(this.applications.value()));
   readonly uploading = signal<{ documentTypeId: string; progress: number } | null>(null);
 
   async upload(personId: string, item: ChecklistItem, file: File): Promise<void> {

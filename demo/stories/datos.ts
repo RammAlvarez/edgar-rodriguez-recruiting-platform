@@ -44,9 +44,9 @@ export const ANA = {
   curp: 'LOMA980705MNLPRN09',
 };
 
-/** A person of the seed (Distribuidora Norte, in Entrevista) whom HU-R9 reuses for HEB «Cajero». */
+/** A person of the seed (DISTRIBUIDORA NORTE, in Entrevista) whom HU-R9 reuses for HEB «Cajero». */
 export const CARLOS = { nombre: 'RANGEL PÉREZ CARLOS', prosa: 'Carlos Rangel Pérez' };
 
 /** The seed's background recruiter and vacante (not HEB). */
 export const LAURA = { nombre: 'Laura Treviño', correo: 'laura.trevino@demo.test', celular: '8115550177' };
-export const OTRA_VACANTE = 'Distribuidora Norte – Operador de montacargas';
+export const OTRA_VACANTE = 'DISTRIBUIDORA NORTE – Operador de montacargas';

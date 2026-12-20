@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, input } from '@angular/core';
 import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
@@ -7,7 +8,9 @@ import { MatToolbar } from '@angular/material/toolbar';
 import { MatTooltip } from '@angular/material/tooltip';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { BrandLogo } from './brand-logo';
+import { API_CLIENT } from './api';
 import { RefreshButton } from './refresh-button';
+import { refreshOnFocus } from './refresh-on-focus';
 import { Session } from './session';
 import { ThemePicker } from './theme';
 
@@ -81,6 +84,13 @@ export interface TopNavItem {
 export class TopNavShell {
   readonly session = inject(Session);
   private readonly router = inject(Router);
+
+  constructor() {
+    // Audit E-14: back to the front, the data is fetched again (no realtime, D39).
+    const api = inject(API_CLIENT);
+    const stop = refreshOnFocus(inject(DOCUMENT), () => api.cache.refreshAll());
+    inject(DestroyRef).onDestroy(stop);
+  }
 
   readonly title = input.required<string>();
   readonly items = input.required<readonly TopNavItem[]>();

@@ -69,7 +69,7 @@ export function statusMessage(a: CandidateApplicationDto): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page narrow">
-      <header class="page-header"><h1>Mi postulación</h1></header>
+      <header class="page-header"><h1>Mi avance</h1></header>
       @if (apps.loading() && !apps.value()) {
         <mat-progress-bar mode="indeterminate" />
       }
@@ -94,6 +94,8 @@ export function statusMessage(a: CandidateApplicationDto): string {
               </li>
             }
           </ol>
+          <!-- Audit E-14: under 400 px the dots go without labels («EntrevistaSeleccionado»); the step is said here. -->
+          <p class="compact-step">{{ labelOf(a) }}</p>
           <p class="message" [class.positive]="a.outcome === 'selected' || a.outcome === 'hired'">{{ message(a) }}</p>
           @if (a.outcome === 'hired' && a.hiredAt) {
             <p>Fecha de ingreso: <strong>{{ a.hiredAt | dateKey }}</strong></p>
@@ -211,6 +213,20 @@ export function statusMessage(a: CandidateApplicationDto): string {
       .label {
         font: var(--mat-sys-label-medium);
         text-align: center;
+      }
+    }
+    .compact-step {
+      display: none;
+      margin: 0;
+      text-align: center;
+      font: var(--mat-sys-label-large);
+    }
+    @media (max-width: 399.98px) {
+      .tracker .label {
+        display: none;
+      }
+      .compact-step {
+        display: block;
       }
     }
     .message {

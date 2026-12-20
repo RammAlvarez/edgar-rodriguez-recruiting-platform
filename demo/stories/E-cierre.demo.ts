@@ -46,7 +46,7 @@ test('HU-R8 · Contratar', async ({ demo }) => {
 
   const phone = await celularDeJuan(demo);
   await paso(phone, 'En su celular, Juan ve «¡Felicidades! La empresa te contrató…» y su fecha de ingreso');
-  await click(phone.getByRole('tab', { name: 'Mi postulación', exact: true }));
+  await click(phone.getByRole('tab', { name: 'Mi avance', exact: true }));
   await actualizar(phone);
   await expect(phone.getByText('¡Felicidades! La empresa te contrató.')).toBeVisible();
   await expect(phone.getByText('Fecha de ingreso')).toBeVisible();
@@ -126,7 +126,7 @@ test('HU-A10 · Cerrar la vacante y medir resultados', async ({ page, demo }) =>
 test('HU-R9 · Reutilizar a una persona ya capturada', async ({ page }) => {
   await presentador(page);
 
-  await paso(page, 'HEB abrió también «Cajero». Carlos Rangel ya está en el registro (postuló a Distribuidora Norte)');
+  await paso(page, 'HEB abrió también «Cajero». Carlos Rangel ya está en el registro (postuló a DISTRIBUIDORA NORTE)');
   await menu(page, 'Vacantes');
   await click(page.locator('tr').filter({ hasText: 'Cajero' }).first());
   await expect(page.getByRole('heading', { name: /HEB – Cajero/ })).toBeVisible();

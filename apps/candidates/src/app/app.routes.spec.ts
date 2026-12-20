@@ -74,8 +74,10 @@ describe('Mi postulación', () => {
     expect(trackerIndex(app({ step: 'interview' }))).toBe(2);
   });
 
-  it('opens on «Mi postulación»', () => {
-    expect((shell().data?.['items'] as { path: string }[])[0].path).toBe('postulacion');
+  it('opens on «Mi avance», a tab not named like the app', () => {
+    const first = (shell().data?.['items'] as { path: string; label: string }[])[0];
+    expect(first.path).toBe('postulacion');
+    expect(first.label).toBe('Mi avance');
   });
 
   it('never tells the candidate why a process closed', () => {

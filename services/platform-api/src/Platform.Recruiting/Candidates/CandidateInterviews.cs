@@ -45,7 +45,8 @@ internal static class CandidateInterviews
                 var emailed = interview.Outcome == InterviewOutcome.Pending && interview.ScheduledAt > clock.UtcNow
                     && await CandidateEmails.InterviewAsync(db, email, links, logs, id, interview.ScheduledAt, interview.Location, ct);
                 return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct), await ClashAsync(db, ctx, interview, ct))
-                    with { EmailedTo = emailed ? await AddressOf(db, id, ct) : null });
+                    with
+                { EmailedTo = emailed ? await AddressOf(db, id, ct) : null });
             })
             .WithName("CreateInterview").Validate<InterviewRequest>().Produces<InterviewDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).Invalidates(CandidateEndpoints.Tag).RequireAccess(RecruitingScope.Staff);
@@ -70,7 +71,8 @@ internal static class CandidateInterviews
                 await tx.CommitAsync(ct);
                 var emailed = await TellCandidateAsync(db, email, links, logs, clock.UtcNow, interview, before, ct);
                 return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct), await ClashAsync(db, ctx, interview, ct))
-                    with { EmailedTo = emailed ? await AddressOf(db, id, ct) : null });
+                    with
+                { EmailedTo = emailed ? await AddressOf(db, id, ct) : null });
             })
             .WithName("UpdateInterview").Validate<InterviewRequest>().Produces<InterviewDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).Invalidates(CandidateEndpoints.Tag).RequireAccess(RecruitingScope.Staff);

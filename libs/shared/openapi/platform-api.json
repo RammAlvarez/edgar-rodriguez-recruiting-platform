@@ -85,6 +85,26 @@
         }
       }
     },
+    "/v1/me/password-email": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "SendMyPasswordEmail",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordEmailResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/files/presign-upload": {
       "post": {
         "tags": [
@@ -15132,6 +15152,17 @@
             "items": {
               "$ref": "#/components/schemas/OpenOpeningDto"
             }
+          }
+        }
+      },
+      "PasswordEmailResultDto": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
           }
         }
       },

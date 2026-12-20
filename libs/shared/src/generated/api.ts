@@ -50,6 +50,22 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/password-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SendMyPasswordEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/files/presign-upload": {
         parameters: {
             query?: never;
@@ -3700,6 +3716,9 @@ export type components = {
             staleAfterDays: number | string;
             openings: components["schemas"]["OpenOpeningDto"][];
         };
+        PasswordEmailResultDto: {
+            email: string;
+        };
         PayingAccountDto: {
             /** Format: uuid */
             id: string;
@@ -4948,6 +4967,7 @@ export type OpeningStatus = components['schemas']['OpeningStatus'];
 export type OpeningStatusRequest = components['schemas']['OpeningStatusRequest'];
 export type OpenOpeningDto = components['schemas']['OpenOpeningDto'];
 export type OpenOpeningsReportDto = components['schemas']['OpenOpeningsReportDto'];
+export type PasswordEmailResultDto = components['schemas']['PasswordEmailResultDto'];
 export type PayingAccountDto = components['schemas']['PayingAccountDto'];
 export type PayingAccountRequest = components['schemas']['PayingAccountRequest'];
 export type PaymentBatchDto = components['schemas']['PaymentBatchDto'];
@@ -5132,6 +5152,26 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    SendMyPasswordEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordEmailResultDto"];
                 };
             };
         };

@@ -14,9 +14,11 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { prompt } from '../openings/prompt-dialog';
+import { noteLink, pastedLink } from './note-link';
 
 export interface NoteDraft {
   readonly html: string;
@@ -103,6 +105,7 @@ export class NoteEditor {
   readonly cancelled = output<void>();
 
   private readonly dialog = inject(MatDialog);
+  private readonly snack = inject(MatSnackBar);
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('host');
   private editor: Editor | null = null;
 
@@ -144,6 +147,16 @@ export class NoteEditor {
             },
           }),
         ],
+        // Audit E-16: a pasted web address becomes a link right away (autolink alone waits for a space).
+        editorProps: {
+          handlePaste: (_view, event) => {
+            const text = event.clipboardData?.getData('text/plain');
+            const href = pastedLink(text);
+            if (!href || !this.editor) return false;
+            this.editor.chain().focus().insertContent({ type: 'text', text: text!.trim(), marks: [{ type: 'link', attrs: { href } }] }).run();
+            return true;
+          },
+        },
         onTransaction: () => this.refresh(),
       });
       this.refresh();
@@ -204,7 +217,16 @@ export class NoteEditor {
           return;
         }
         const url = await prompt(this.dialog, { title: 'Agregar hipervínculo', label: 'URL', confirm: 'Aplicar', kind: 'text' });
-        if (url) e.chain().focus().extendMarkRange('link').setLink({ href: /^(https?:|mailto:)/i.test(url) ? url : `https://${url}` }).run();
+        if (!url) return;
+        // Audit E-16: «https://» added when missing; a refused link is said, not dropped in silence.
+        const link = noteLink(url);
+        if ('error' in link) {
+          this.snack.open(link.error, undefined, { duration: 5000 });
+          return;
+        }
+        if (e.state.selection.empty && !e.isActive('link'))
+          e.chain().focus().insertContent({ type: 'text', text: url.trim(), marks: [{ type: 'link', attrs: { href: link.href } }] }).run();
+        else e.chain().focus().extendMarkRange('link').setLink({ href: link.href }).run();
         return;
       }
     }

@@ -155,7 +155,11 @@ public sealed class CatalogTests(ApiFactory factory) : ApiTest(factory)
         // A type the candidate template uses cannot become employee-only.
         var change = await admin.PutAsJsonAsync($"/v1/catalogs/document-types/{ine.GetProperty("id").GetString()}", new
         {
-            code = "INE", nameEs = ine.GetProperty("nameEs").GetString(), hasExpiry = true, sortOrder = 10, scope = "employee",
+            code = "INE",
+            nameEs = ine.GetProperty("nameEs").GetString(),
+            hasExpiry = true,
+            sortOrder = 10,
+            scope = "employee",
         });
         Assert.Contains("Candidato — estándar", (await ErrorsOf(change))["scope"].Single(), StringComparison.Ordinal);
     }

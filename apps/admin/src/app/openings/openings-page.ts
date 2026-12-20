@@ -15,6 +15,7 @@ import type { OpeningDetailDto, OpeningListItemDto } from '../data/api-types';
 import { OPENING_STATUS, PRIORITY, type OpeningStatus } from '../data/recruiting-labels';
 import { OpeningsRepository } from '../data/recruiting-repositories';
 import { CoverMode } from '../shell/cover-mode';
+import { openingsEmpty } from '../shell/empty-states';
 import { OpeningPanel, type OpeningPanelData } from './opening-panel';
 import { DaysPipe } from '../data/days';
 
@@ -134,7 +135,7 @@ import { DaysPipe } from '../data/days';
           <tr mat-row *matRowDef="let o; columns: columns" class="clickable" tabindex="0" (click)="go(o)" (keydown.enter)="go(o)"></tr>
           <tr class="mat-mdc-row empty-row" *matNoDataRow>
             <td [attr.colspan]="columns.length">
-              {{ workspace ? 'No tienes vacantes asignadas.' : 'Sin vacantes con estos filtros.' }}
+              {{ emptyText() }}
             </td>
           </tr>
         </table>
@@ -177,6 +178,14 @@ export class OpeningsPage {
         (!this.client() || o.clientName === this.client()) &&
         (!this.status() || o.status === this.status()) &&
         (!this.recruiter() || o.leadRecruiterName === this.recruiter()),
+    ),
+  );
+
+  readonly emptyText = computed(() =>
+    openingsEmpty(
+      this.workspace,
+      !!(this.search() || this.from() || this.to() || this.client() || this.status() || this.recruiter()),
+      this.coverMode.active()?.name ?? null,
     ),
   );
 

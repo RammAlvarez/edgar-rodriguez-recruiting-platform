@@ -21,3 +21,4 @@ export * from './privacy-notice';
 export * from './phone-links';
 export * from './panel-guard';
 export * from './flash';
+export * from './refresh-on-focus';

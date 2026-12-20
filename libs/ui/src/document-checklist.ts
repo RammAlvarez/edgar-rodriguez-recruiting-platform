@@ -5,7 +5,7 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatTooltip } from '@angular/material/tooltip';
 import type { components } from '@platform/shared';
-import { type ChecklistAudience, documentStatusLabel, plural, requiredDocuments } from './document-status';
+import { type ChecklistAudience, documentStatusLabel, officialProofNote, plural, requiredDocuments } from './document-status';
 
 type S = components['schemas'];
 export type ChecklistItem = S['ChecklistItemDto'];
@@ -57,6 +57,9 @@ export type ChecklistDocument = S['PersonDocumentDto'];
                 <span class="muted">· opcional</span>
               }
             </div>
+            @if (proofNote(item); as note) {
+              <div class="muted">{{ note }}</div>
+            }
             @if (item.current; as d) {
               <div class="muted">
                 {{ d.originalFilename }}
@@ -169,6 +172,10 @@ export type ChecklistDocument = S['PersonDocumentDto'];
   `,
 })
 export class DocumentChecklist {
+  proofNote(item: ChecklistItem): string | null {
+    return officialProofNote(item.code, item.current?.status, this.audience());
+  }
+
   readonly checklist = input.required<Checklist>();
   readonly canReview = input(false);
   /** Staff by default; the candidate app reads «En revisión» and the validated count (PLAN D114). */

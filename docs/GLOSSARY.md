@@ -23,6 +23,7 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Etapa: Nuevo · Contactado · Entrevista · Apto · No apto · Contratado · Descartado | `CandidateStage`: `New` · `Contacted` · `Interview` · `Suitable` · `NotSuitable` · `Hired` · `Discarded` | *No apto* and *Descartado* need a reason; *Contratado* needs the fecha de ingreso. |
 | Apto / Contratado | `is_suitable` / `is_hired` | Follow the stage. Leaving *Contratado* is Administrador-only, with a reason (D109). |
 | Responsable (portal del cliente) | `leadRecruiterName` / `leadRecruiterPhone` | The vacante's lead recruiter as the client sees it (D112). |
+| Mi avance | candidates app `postulacion` tab (`ApplicationPage`) | The first tab of the app «Mi postulación»: stage, interview, contact (UX inspection §4). |
 | Te acompaña (Mi postulación) | `recruiterName` / `recruiterPhone` / `recruiterEmail` | The candidate's recruiter (D112). |
 | Celular (Mi perfil, usuario) | `users.phone` | Staff phone shown to clients and candidates (D104). |
 | «Alguien más cambió estos datos» | row version, `version` (`people.xmin`), 409 `…/problems/stale` | A person edited from a stale form (Datos personales, Mi perfil); the app reloads instead of overwriting (D121). |
@@ -61,6 +62,8 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Correos enviados (Historial) | `candidate_emails`, `TimelineKind.Email` | Kind and address of every email to the candidate, never the body (D134). |
 | Referido por | `Candidate.ReferredBy` | Who referred the candidate; only with fuente *Referido* (D134). |
 | Llamar · WhatsApp | `phoneLinks`, `<ui-phone>` | `tel:` / `wa.me` links beside a phone; no WhatsApp integration (D127, D134). |
+| Cambiar contraseña | `POST /v1/me/password-email`, `PasswordChangeEmail` | Staff «Mi perfil»: emails the «Define tu contraseña» link (D138). |
+| Perfil completo (campana) | `NotificationKind.ProfileCompleted` | The candidate filled CURP, RFC, NSS and address for the first time (D136). |
 | Duplicar vacante · copia | `OpeningPanelData.copyOf`, `copyDraft` | A prefilled «Nueva vacante», hidden from the portal; staff see « · #2» (D133). |
 | Verificación en dos pasos | MFA (TOTP) | Users column: *Activa* (`mfaEnabled`), *Requerida, sin activar* (`mfaRequired`), *No activada*. |
 

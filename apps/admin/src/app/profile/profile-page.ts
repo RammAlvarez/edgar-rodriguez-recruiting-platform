@@ -18,6 +18,11 @@ const ROLE_LABELS = { administrator: 'Administrador', recruiter: 'Reclutador', c
   imports: [RouterLink, ReactiveFormsModule, MatButton, MatIcon, MatFormField, MatLabel, MatHint, MatError, MatInput, ThemePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
+    .security-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
     .phone {
       display: flex;
       gap: 12px;
@@ -91,11 +96,16 @@ const ROLE_LABELS = { administrator: 'Administrador', recruiter: 'Reclutador', c
       <section class="section">
         <h2>Seguridad</h2>
         <p class="muted">Un código de tu app de autenticación además de tu contraseña.</p>
-        <div>
+        <div class="security-actions">
           <a matButton="outlined" routerLink="/verificacion">
             <mat-icon fontSet="material-symbols-outlined">shield_lock</mat-icon>
             Verificación en dos pasos
           </a>
+          <!-- PLAN D138: a link by email to the platform's own «Define tu contraseña» page (D113). -->
+          <button matButton="outlined" type="button" [disabled]="sending()" (click)="changePassword()">
+            <mat-icon fontSet="material-symbols-outlined">password</mat-icon>
+            Cambiar contraseña
+          </button>
         </div>
       </section>
     </div>
@@ -129,6 +139,20 @@ export class ProfilePage {
       this.busy.set(false);
     }
   }
+  readonly sending = signal(false);
+
+  async changePassword(): Promise<void> {
+    this.sending.set(true);
+    try {
+      const to = await this.profile.passwordEmail();
+      this.snack.open(`Te enviamos un enlace a ${to} para cambiar tu contraseña.`, undefined, { duration: 6000 });
+    } catch (e) {
+      this.snack.open(apiMessage(e, 'No se pudo enviar el correo.'), 'Cerrar', { duration: 8000 });
+    } finally {
+      this.sending.set(false);
+    }
+  }
+
   readonly role = computed(() => {
     const m = this.me();
     return m ? ROLE_LABELS[m.role] : '';

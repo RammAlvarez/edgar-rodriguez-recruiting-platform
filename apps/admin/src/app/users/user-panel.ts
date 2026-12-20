@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { type AbstractControl, FormBuilder, type FormGroupDirective, type NgForm, ReactiveFormsModule, Validators } from '@angular/forms';
+import type { ErrorStateMatcher } from '@angular/material/core';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import {
@@ -38,6 +39,12 @@ export interface UserPanelData {
 }
 
 /** «Invitar usuario» / «Editar usuario»: one side panel with the same fields (ARCHITECTURE §9.12). */
+/** An error shows once the field was typed in or the form submitted (not on a mere blur). */
+export const TYPED_OR_SUBMITTED: ErrorStateMatcher = {
+  isErrorState: (control: AbstractControl | null, form: FormGroupDirective | NgForm | null) =>
+    !!control?.invalid && (control.dirty || !!form?.submitted),
+};
+
 @Component({
   selector: 'app-user-panel',
   imports: [
@@ -72,7 +79,7 @@ export interface UserPanelData {
       <form class="panel-form" [formGroup]="form" (ngSubmit)="save()" id="user-form" novalidate>
         <mat-form-field>
           <mat-label>Nombre</mat-label>
-          <input matInput formControlName="displayName" autocomplete="off" />
+          <input matInput formControlName="displayName" autocomplete="off" [errorStateMatcher]="typedOrSubmitted" />
           <mat-error>{{ msg('displayName') }}</mat-error>
         </mat-form-field>
         <mat-form-field>
@@ -82,6 +89,7 @@ export interface UserPanelData {
             type="email"
             formControlName="email"
             autocomplete="off"
+            [errorStateMatcher]="typedOrSubmitted"
             [readonly]="emailLocked"
           />
           @if (emailLocked) {
@@ -301,6 +309,8 @@ export class UserPanel {
   });
   readonly busy = signal(false);
   readonly alert = signal<string | null>(null);
+  /** UX inspection §2: Nombre and Correo stay quiet until typed in or «Guardar», not when focus moves to «Rol». */
+  readonly typedOrSubmitted = TYPED_OR_SUBMITTED;
 
   msg(field: string): string | null {
     return errorMessage(this.form.get(field));

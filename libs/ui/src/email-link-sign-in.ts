@@ -42,7 +42,7 @@ import { runExclusive } from './run-exclusive';
         <mat-card-content>
           @if (sent()) {
             <p class="message" role="status">
-              Te enviamos un enlace a <strong>{{ form.controls.email.value }}</strong>. Ábrelo en este dispositivo para entrar.
+              Te enviamos un enlace a <strong>{{ form.controls.email.value }}</strong>. Ábrelo en este dispositivo para entrar. Si lo abres en otro dispositivo, te pediremos tu correo otra vez.
             </p>
             <button matButton type="button" (click)="sent.set(false)">Usar otro correo</button>
           } @else {

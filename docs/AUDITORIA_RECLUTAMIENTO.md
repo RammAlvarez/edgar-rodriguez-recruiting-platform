@@ -1618,9 +1618,9 @@ and findings with a single fix share a row.
 |---|---|---|---|---|---|---|
 | 32 | A-5, A-13 | Duplicate document-type names accepted; payroll-only types offered in candidate templates | Refuse duplicates (case- and accent-insensitive); scope types to candidatos / empleados | Adm | S | No · **Done (D135)** |
 | 33 | A-14, A-15, C-8, R-24, E-17 | Copy and small UI: «agregado» for women, «Faltan 1», «Fill rate», «1 vacantes», opaque phone validation, clipped portal menu, silent forbidden redirect, sort lost on back, long names in headers, «Inténtalo de nuevo» for a bad id | The fixes listed in each finding | All | S | No · **Done (D137)** |
-| 34 | E-13 | Dead-end empty states for a recruiter with nothing | Next-step copy; disable «Nuevo candidato» with a hint | Rec, Adm | S | No |
-| 35 | E-14 | Candidate app at 390 px (stepper labels, overlapping hint); stale until reload | Compact stepper; refetch on focus | Cand | S | No |
-| 36 | E-16 | Links in notes are hard to make | Autolink, add `https://`, error message | Rec | S | No |
+| 34 | E-13 | Dead-end empty states for a recruiter with nothing | Next-step copy; disable «Nuevo candidato» with a hint | Rec, Adm | S | No · **Done (D139)** |
+| 35 | E-14 | Candidate app at 390 px (stepper labels, overlapping hint); stale until reload | Compact stepper; refetch on focus | Cand | S | No · **Done (D139)** |
+| 36 | E-16 | Links in notes are hard to make | Autolink, add `https://`, error message | Rec | S | No · **Done (D139)** |
 | 37 | C-6 | No job order from the portal | Short request form that creates an «Abierta» vacante for the admin to complete | Cli, Adm | L | Yes · **Dropped by the owner (2026-12-20)** |
 | 38 | A-18 | Actions shown that the API then refuses («Invitar al portal» for Carla) | Hide without the grant, or explain who can | Adm | S | No · **Done (D134)** |
 | 39 | R-25 (rest) | Capture lacks «Referido por» and a salary prefilled from the vacante | Conditional «Referido por»; prefill «Sueldo ofrecido» | Rec | S | No · **Done (D134)** |
