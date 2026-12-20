@@ -3,14 +3,14 @@ import { type CanActivateFn, Router } from '@angular/router';
 import { guardHarness, makeMe } from '@platform/ui/testing/guard-harness';
 import { describe, expect, it } from 'vitest';
 import { routes } from '../app.routes';
-import { ClientPortal } from '../data/portal';
+import { API_CLIENT } from '@platform/ui/api';
 import { clientPrivacyGuard } from './privacy-guard';
 import { CLIENT_CONSENT, clientPrivacyTitle } from './privacy-page';
 
 const run = (accepted: boolean) => {
   TestBed.configureTestingModule({
     providers: [
-      { provide: ClientPortal, useValue: { privacyStatus: async () => ({ accepted }) } },
+      { provide: API_CLIENT, useValue: { get: async (url: string) => (url === '/v1/client-portal/privacy-notice' ? { accepted } : null) } },
       { provide: Router, useValue: { createUrlTree: (commands: string[]) => ({ redirect: commands.join('') }) } },
     ],
   });

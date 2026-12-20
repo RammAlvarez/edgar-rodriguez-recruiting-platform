@@ -209,6 +209,7 @@ public sealed class RecruiterHandoverTests(ApiFactory factory) : ApiTest(factory
         Assert.Equal(JsonValueKind.Null, closed.GetProperty("recruiterPhone").ValueKind);
 
         var portalUser = await WithDb(db => db.AddUser(UserRole.Client, "Gabriela", clientId: _heb));
+        await WithDb(db => db.AcceptClientNotice(portalUser.Uid));
         var cards = (await BodyOf(await Client(portalUser.AuthUid).GetAsync("/v1/client-portal/openings"))).EnumerateArray()
             .ToDictionary(c => c.GetProperty("id").GetGuid());
         Assert.Equal("Mónica Soto", cards[_ledWithApoyo].GetProperty("leadRecruiterName").GetString());

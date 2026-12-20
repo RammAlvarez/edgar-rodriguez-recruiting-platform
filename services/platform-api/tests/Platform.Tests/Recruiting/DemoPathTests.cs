@@ -94,6 +94,9 @@ public sealed class DemoPathTests(ApiFactory factory) : ApiTest(factory)
             .GetProperty("id").GetGuid();
         var laura = await WithDb(db => db.AddUser(UserRole.Client, "Laura (HEB)", clientId: heb.Uid));
         var portal = Client(laura.AuthUid);
+        // PLAN D128: the client accepts her aviso before the portal answers.
+        Assert.Equal(HttpStatusCode.OK, (await portal.PostAsJsonAsync("/v1/client-portal/privacy-notice",
+            new { version = 1, dataUse = true, clientTransfer = false, talentPool = false })).StatusCode);
 
         // 1. The recruiter captures the candidate with an email → the invitation to the Candidates app goes out.
         var recruiter = Client(monica.AuthUid);

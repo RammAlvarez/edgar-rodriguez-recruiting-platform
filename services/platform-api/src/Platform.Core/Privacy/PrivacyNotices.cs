@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.Extensions.DependencyInjection;
 using Platform.Core.Abstractions;
 using Platform.Core.Access;
 using Platform.Core.Http;
@@ -89,6 +90,12 @@ internal sealed class PrivacyNoticeAcceptanceConfiguration : IEntityTypeConfigur
     }
 }
 
+/// <summary>Route metadata: the route answers only after the current client aviso is accepted (a convention test reads it).</summary>
+public sealed class ClientNoticeRequired
+{
+    public static ClientNoticeRequired Instance { get; } = new();
+}
+
 /// <summary>The current aviso as anyone may read it (the public page, the acceptance screen).</summary>
 public sealed record PrivacyNoticeDto(PrivacyAudience Audience, int Version, DateTimeOffset PublishedAt, string Body);
 
@@ -141,6 +148,12 @@ public static class PrivacyNotices
     public const string NotFound = "No hay aviso de privacidad publicado.";
 
     public const string StaleVersion = "Hay una versión nueva del aviso; recarga la página.";
+
+    /// <summary>PLAN D128: a Cliente user's data routes until they accept the current client aviso (403).</summary>
+    public const string AcceptFirst = "Acepta el aviso de privacidad para continuar.";
+
+    /// <summary>The problem-details <c>type</c> of <see cref="AcceptFirst"/>: the portal sends the user to the aviso.</summary>
+    public const string AcceptFirstType = "https://platform.local/problems/privacy-notice";
 
     public const string PublishConflict = "Alguien más publicó una versión al mismo tiempo. Recarga la página.";
 
@@ -246,6 +259,31 @@ public static class PrivacyNotices
         return new PrivacyStatusDto(ToDto(current), acceptedCurrent, latest?.Version, latest?.x.AcceptedAt,
             latest?.x.ClientTransfer ?? false, latest?.x.TalentPool ?? false);
     }
+
+    /// <summary>Whether this person or user accepted the current version of the audience's aviso.</summary>
+    public static async Task<bool> AcceptedCurrentAsync(DbContext db, PrivacyAudience audience, Guid? personId, Guid? userId,
+        CancellationToken ct) =>
+        await CurrentAsync(db, audience, ct) is { } current && await Of(db, personId, userId).AnyAsync(x => x.NoticeId == current.Uid, ct);
+
+    /// <summary>
+    /// PLAN D128: the Clients app's data routes answer 403 <see cref="AcceptFirst"/> to a Cliente user who has not accepted the
+    /// current client aviso (the aviso routes themselves stay open). The candidate portal's routes are not gated: they serve the
+    /// candidate's own data.
+    /// </summary>
+    public static TBuilder RequireClientNoticeAccepted<TBuilder>(this TBuilder builder) where TBuilder : IEndpointConventionBuilder =>
+        builder.WithMetadata(ClientNoticeRequired.Instance).AddEndpointFilter(async (context, next) =>
+        {
+            var http = context.HttpContext;
+            var ctx = http.RequestServices.GetRequiredService<RequestContext>();
+            if (ctx.Principal is { Role: UserRole.Client } principal)
+            {
+                var db = http.RequestServices.GetRequiredService<DbContext>();
+                if (!await AcceptedCurrentAsync(db, PrivacyAudience.Client, null, principal.UserId, http.RequestAborted))
+                    return TypedResults.Problem(title: "Sin permiso", detail: AcceptFirst, statusCode: StatusCodes.Status403Forbidden,
+                        type: AcceptFirstType);
+            }
+            return await next(context);
+        });
 
     /// <summary>
     /// Adds an acceptance of the current version, or answers 409 <see cref="StaleVersion"/> when the screen showed another one

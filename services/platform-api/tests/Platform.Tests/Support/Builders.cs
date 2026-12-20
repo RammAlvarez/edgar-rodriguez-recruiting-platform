@@ -64,4 +64,13 @@ public static class Builders
         });
         await db.SaveChangesAsync();
     }
+
+    /// <summary>The Cliente user accepted the current client aviso (PLAN D128): without it the portal's data routes answer 403.</summary>
+    public static async Task AcceptClientNotice(this PlatformDbContext db, Guid userId)
+    {
+        var notice = await db.Set<PrivacyNotice>().Where(n => n.Audience == PrivacyAudience.Client)
+            .OrderByDescending(n => n.Version).Select(n => n.Uid).FirstAsync();
+        db.Add(new PrivacyNoticeAcceptance { NoticeId = notice, UserId = userId, AcceptedAt = DateTimeOffset.UtcNow, DataUse = true });
+        await db.SaveChangesAsync();
+    }
 }

@@ -193,9 +193,65 @@ public sealed class PrivacyNoticeTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(HttpStatusCode.Forbidden, (await heb.GetAsync("/v1/candidate-portal/privacy-notice")).StatusCode);
     }
 
-    private static async Task<JsonElement> Seen(HttpClient heb, Guid opening, Guid candidate) =>
-        (await BodyOf(await heb.GetAsync($"/v1/client-portal/openings/{opening}"))).GetProperty("candidates").EnumerateArray()
+    private static async Task<JsonElement> Seen(HttpClient heb, Guid opening, Guid candidate)
+    {
+        // The client's own aviso first (PLAN D128); accepting again is harmless.
+        await heb.PostAsJsonAsync("/v1/client-portal/privacy-notice", Accept(1));
+        return (await BodyOf(await heb.GetAsync($"/v1/client-portal/openings/{opening}"))).GetProperty("candidates").EnumerateArray()
             .Single(c => c.GetProperty("id").GetGuid() == candidate);
+    }
+
+    [Fact]
+    public async Task A_cliente_user_gets_no_candidate_data_until_they_accept_the_current_aviso()
+    {
+        var (admin, _, _, _, opening, heb) = await Candidate();
+        foreach (var url in new[] { "/v1/client-portal/openings", $"/v1/client-portal/openings/{opening}",
+                     $"/v1/client-portal/openings/{opening}/comments", "/v1/client-portal/comments" })
+        {
+            var refused = await heb.GetAsync(url);
+            Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+            Assert.Equal("Acepta el aviso de privacidad para continuar.", await DetailOf(refused));
+        }
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await heb.PostAsJsonAsync($"/v1/client-portal/openings/{opening}/comments", new { body = "Hola" })).StatusCode);
+
+        await heb.PostAsJsonAsync("/v1/client-portal/privacy-notice", Accept(1));
+        Assert.Equal(HttpStatusCode.OK, (await heb.GetAsync($"/v1/client-portal/openings/{opening}")).StatusCode);
+
+        // A new version closes the data routes again until it is accepted.
+        await admin.PostAsJsonAsync("/v1/privacy-notices/client", new { body = "# Aviso v2" });
+        Assert.Equal(HttpStatusCode.Forbidden, (await heb.GetAsync("/v1/client-portal/openings")).StatusCode);
+        await heb.PostAsJsonAsync("/v1/client-portal/privacy-notice", Accept(2));
+        Assert.Equal(HttpStatusCode.OK, (await heb.GetAsync("/v1/client-portal/openings")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_candidate_portal_stays_open_before_the_aviso_because_it_is_their_own_data()
+    {
+        var (_, me, _, _, _, _) = await Candidate();
+        Assert.Equal(HttpStatusCode.OK, (await me.GetAsync("/v1/candidate-portal/applications")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await me.GetAsync("/v1/candidate-portal/profile")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_candidate_stamped_under_the_old_summary_has_no_acceptance_nor_transfer_consent()
+    {
+        // PLAN D128: the migration made no synthetic consents; such a candidate accepts version 1 at the next sign-in.
+        var (admin, me, person, candidate, opening, heb) = await Candidate();
+        await WithDb(async db =>
+        {
+            var p = await db.Set<Person>().SingleAsync(x => x.Uid == person);
+            p.PrivacyNoticeAcceptedAt = DateTimeOffset.UtcNow.AddMonths(-2);
+            await db.SaveChangesAsync();
+        });
+        await admin.PostAsJsonAsync($"/v1/candidates/{candidate}/stage", new { stage = "suitable" });
+
+        var status = await BodyOf(await me.GetAsync("/v1/candidate-portal/privacy-notice"));
+        Assert.False(status.GetProperty("accepted").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, status.GetProperty("acceptedVersion").ValueKind);
+        Assert.False(status.GetProperty("clientTransfer").GetBoolean());
+        Assert.True((await Seen(heb, opening, candidate)).GetProperty("pendingAuthorization").GetBoolean());
+    }
 
     [Fact]
     public async Task At_apto_the_client_sees_initials_until_the_candidate_authorizes_the_transfer()

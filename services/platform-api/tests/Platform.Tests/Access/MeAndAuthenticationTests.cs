@@ -65,6 +65,7 @@ public sealed class MeAndAuthenticationTests(ApiFactory factory) : ApiTest(facto
         // Bound before invites stopped reusing unverified accounts: a stranger's self-registration must not open the portal.
         var client = await WithDb(db => db.AddClient("HEB"));
         var user = await WithDb(db => db.AddUser(UserRole.Client, "Cliente HEB", clientId: client.Uid));
+        await WithDb(db => db.AcceptClientNotice(user.Uid));
         Factory.Auth.Emails[user.AuthUid] = (user.Email, false);
         var response = await Client(user.AuthUid).GetAsync("/v1/client-portal/openings");
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);

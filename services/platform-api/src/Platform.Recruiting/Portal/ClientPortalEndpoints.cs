@@ -112,17 +112,17 @@ public static class ClientPortalEndpoints
 
         g.MapGet("/openings", async (DbContext db, RequestContext ctx, IClock clock, CancellationToken ct) =>
                 TypedResults.Ok(await Cards(db, Openings(db, ctx), clock, ct)))
-            .WithName("ListClientOpenings").RequireAccess(Client);
+            .WithName("ListClientOpenings").RequireAccess(Client).RequireClientNoticeAccepted();
 
         g.MapGet("/openings/{id:guid}", Detail).WithName("GetClientOpening").Produces<ClientOpeningDetailDto>()
-            .ProducesProblem(StatusCodes.Status404NotFound).RequireAccess(Client);
+            .ProducesProblem(StatusCodes.Status404NotFound).RequireAccess(Client).RequireClientNoticeAccepted();
 
         g.MapGet("/openings/{id:guid}/comments", async (Guid id, DbContext db, RequestContext ctx, CancellationToken ct) =>
                 await Openings(db, ctx).AnyAsync(o => o.Uid == id, ct)
                     ? TypedResults.Ok(await Comments(db, db.Set<OpeningComment>().Where(c => c.JobOpeningId == id), false, ct))
                     : ApiResults.NotFound(NotFound))
             .WithName("ListClientOpeningComments").Produces<List<ClientCommentDto>>().ProducesProblem(StatusCodes.Status404NotFound)
-            .RequireAccess(Client);
+            .RequireAccess(Client).RequireClientNoticeAccepted();
 
         g.MapPost("/openings/{id:guid}/comments", async (Guid id, ClientCommentRequest r, DbContext db, RequestContext ctx,
                 IClock clock, CancellationToken ct) =>
@@ -144,7 +144,7 @@ public static class ClientPortalEndpoints
             })
             .WithName("PostClientOpeningComment").Validate<ClientCommentRequest>().Produces<ClientCommentDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).RequireAccess(Client).Invalidates(Tag, OpeningEndpoints.Tag)
-            .RequireRateLimiting(RateLimitPolicies.Comments);
+            .RequireRateLimiting(RateLimitPolicies.Comments).RequireClientNoticeAccepted();
 
         // «Comentarios»: the latest messages across the client's vacantes, newest first.
         g.MapGet("/comments", async (DbContext db, RequestContext ctx, CancellationToken ct) =>
@@ -152,7 +152,7 @@ public static class ClientPortalEndpoints
                 var openings = Openings(db, ctx).Select(o => o.Uid);
                 return TypedResults.Ok(await Comments(db, db.Set<OpeningComment>().Where(c => openings.Contains(c.JobOpeningId)), true, ct));
             })
-            .WithName("ListClientComments").RequireAccess(Client);
+            .WithName("ListClientComments").RequireAccess(Client).RequireClientNoticeAccepted();
 
         return v1;
     }

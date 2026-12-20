@@ -55,6 +55,7 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Autorización de transferencia · Pendiente de autorización (del candidato) | `clientTransfer` (`privacy_notice_acceptances.client_transfer`), `clientTransferAuthorized`, `ClientCandidateDto.pendingAuthorization` | The candidate lets the vacante's company see name, sueldo, interview, documents % from Apto; without it, initials (D129). |
 | Bolsa de talento | `talentPool` | Optional consent to keep the profile for other vacantes (D129). |
 | Mis autorizaciones | `ConsentsCard` (Mi perfil) | Changes the two optional consents; adds an acceptance row (D129). |
+| Acepta el aviso de privacidad para continuar | `PrivacyNotices.AcceptFirst`, 403 `…/problems/privacy-notice` | A Cliente user's data routes before accepting the current aviso (D128). |
 | Faltan datos por completar | `hasPlaceholders` | The aviso text still has «[…]» placeholders (D128). |
 | Verificación en dos pasos | MFA (TOTP) | Users column: *Activa* (`mfaEnabled`), *Requerida, sin activar* (`mfaRequired`), *No activada*. |
 

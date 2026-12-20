@@ -212,6 +212,7 @@ public sealed class MfaTests(ApiFactory factory) : ApiTest(factory)
             await db.SaveChangesAsync();
             return u;
         });
+        await WithDb(db => db.AcceptClientNotice(user.Uid));
         Assert.Equal(HttpStatusCode.OK, (await Client(user.AuthUid).GetAsync("/v1/client-portal/openings")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await Client(user.AuthUid).PostAsync("/v1/me/mfa/setup", null)).StatusCode);
     }

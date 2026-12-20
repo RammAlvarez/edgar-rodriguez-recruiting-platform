@@ -34,6 +34,7 @@ public sealed class ClientPortalTests(ApiFactory factory) : ApiTest(factory)
         _admin = await AsOwner();
         _opening = await NewOpening(_hebClient.Uid);
         var hebUser = await WithDb(db => db.AddUser(UserRole.Client, "Laura (HEB)", clientId: _hebClient.Uid));
+        await WithDb(db => db.AcceptClientNotice(hebUser.Uid));
         _heb = Client(hebUser.AuthUid);
     }
 

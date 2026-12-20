@@ -3,8 +3,8 @@ namespace Platform.Infrastructure.Persistence.MigrationSql;
 /// <summary>
 /// DATA_MODEL §3.12, PLAN D128 (migration <c>PrivacyNotices</c>): version 1 of both avisos de privacidad (the texts are the
 /// record in <c>docs/AVISO_DE_PRIVACIDAD_CANDIDATOS.md</c> and <c>docs/AVISO_DE_PRIVACIDAD_CLIENTES.md</c>; a test keeps them
-/// equal), the trigger that keeps published versions immutable, and the acceptances stamped on <c>people</c> before this
-/// migration carried over as acceptances of version 1.
+/// equal) and the trigger that keeps published versions immutable. Earlier acceptances stamped on <c>people</c> are not
+/// carried over (no synthetic consents): those candidates accept version 1 at their next sign-in.
 /// </summary>
 public static class PrivacySql
 {
@@ -154,14 +154,8 @@ public static class PrivacySql
         CREATE TRIGGER tr_privacy_notices_immutable BEFORE UPDATE OR DELETE ON platform.privacy_notices
             FOR EACH ROW EXECUTE FUNCTION platform.privacy_notices_immutable();
 
-        -- Candidates who accepted the earlier summary (stamped on people) keep it as an acceptance of version 1. That summary
-        -- already told them the company sees their name, sueldo, interview and documents once selected, so the transfer
-        -- consent is carried over; the bolsa de talento was never offered (PLAN D129).
-        INSERT INTO platform.privacy_notice_acceptances (notice_id, person_id, accepted_at, data_use, client_transfer, talent_pool)
-        SELECT n.uid, p.uid, p.privacy_notice_accepted_at, true, true, false
-        FROM platform.people p
-        JOIN platform.privacy_notices n ON n.audience = 'candidate' AND n.version = 1
-        WHERE p.privacy_notice_accepted_at IS NOT NULL;
+        -- No acceptance is made up for the candidates who accepted the earlier summary (stamped on people): they never saw
+        -- version 1 nor gave the transfer consent, so they accept at their next sign-in (PLAN D128).
         """;
 
     public const string Down = """

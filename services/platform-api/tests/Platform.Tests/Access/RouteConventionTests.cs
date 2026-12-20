@@ -36,6 +36,19 @@ public sealed class RouteConventionTests(ApiFactory factory)
     }
 
     [Fact]
+    public void Every_client_portal_data_route_needs_the_current_aviso_accepted()
+    {
+        // PLAN D128: only the aviso routes themselves answer before the acceptance.
+        var routes = V1Endpoints().Where(e => e.RoutePattern.RawText!.StartsWith("/v1/client-portal", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(routes);
+        foreach (var e in routes)
+        {
+            var gated = e.Metadata.GetMetadata<Platform.Core.Privacy.ClientNoticeRequired>() is not null;
+            Assert.True(gated != e.RoutePattern.RawText!.EndsWith("/privacy-notice", StringComparison.Ordinal), e.RoutePattern.RawText);
+        }
+    }
+
+    [Fact]
     public void Every_mutating_v1_route_declares_invalidated_tags()
     {
         var mutating = V1Endpoints().Where(e => e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods

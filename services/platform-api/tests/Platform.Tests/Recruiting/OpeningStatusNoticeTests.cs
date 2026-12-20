@@ -38,6 +38,7 @@ public sealed class OpeningStatusNoticeTests(ApiFactory factory) : ApiTest(facto
         Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/openings/{_opening}/recruiters",
             new { userIds = new[] { _laura.Uid }, role = "support" })).StatusCode);
         var hebUser = await WithDb(db => db.AddUser(UserRole.Client, "Gabriela (HEB)", clientId: heb.Uid));
+        await WithDb(db => db.AcceptClientNotice(hebUser.Uid));
         _heb = Client(hebUser.AuthUid);
     }
 
