@@ -56,7 +56,25 @@ public static partial class UserEndpoints
         g.MapPut("/{id:guid}", Update)
             .WithName("UpdateUser").Validate<UpdateUserRequest>().Produces<UserDto>()
             .ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict).RequireAccess(Manage).Invalidates(Tag, "me");
+            .ProducesProblem(StatusCodes.Status409Conflict).RequireAccess(Manage)
+            .Invalidates(Tag, "me", "openings", "recruiters", "candidates", "notifications");
+
+        // PLAN D122: what deactivating a Reclutador hands over, asked by the admin before it saves.
+        g.MapGet("/{id:guid}/workload", async (Guid id, DbContext db, IRecruiterHandover handover, CancellationToken ct) =>
+            {
+                if (await db.Set<User>().AsNoTracking().SingleOrDefaultAsync(u => u.Uid == id, ct) is not { } user)
+                    return ApiResults.NotFound(UserMessages.NotFound);
+                if (user.Role != UserRole.Recruiter)
+                    return TypedResults.Ok(new UserWorkloadDto(0, 0, 0, null, []));
+                var work = await handover.WorkloadAsync(id, ct);
+                var options = await db.Set<User>().AsNoTracking()
+                    .Where(u => u.Uid != id && u.IsActive && u.Role == UserRole.Recruiter).OrderBy(u => u.DisplayName)
+                    .Select(u => new RecruiterOptionDto(u.Uid, u.DisplayName)).ToListAsync(ct);
+                var suggested = work.IsEmpty ? null : await handover.SuggestedReplacementAsync(id, ct);
+                return TypedResults.Ok(new UserWorkloadDto(work.LeadOpenings, work.SupportOpenings, work.OpenCandidates,
+                    options.Any(o => o.Id == suggested) ? suggested : null, options));
+            })
+            .WithName("GetUserWorkload").Produces<UserWorkloadDto>().ProducesProblem(StatusCodes.Status404NotFound).RequireAccess(Manage);
 
         g.MapPost("/{id:guid}/resend-invitation", async (Guid id, DbContext db, RequestContext ctx, IAuthProvider auth,
                 IEmailSender email, AppLinks links, IClock clock, ILoggerFactory logs, CancellationToken ct) =>
@@ -130,7 +148,7 @@ public static partial class UserEndpoints
     }
 
     private static async Task<IResult> Update(Guid id, UpdateUserRequest r, DbContext db, RequestContext ctx, IAuthProvider auth,
-        CancellationToken ct)
+        IRecruiterHandover handover, CancellationToken ct)
     {
         var caller = ctx.RequiredPrincipal;
         if (await db.Set<User>().Include(u => u.Permissions).SingleOrDefaultAsync(u => u.Uid == id, ct) is not { } user)
@@ -159,7 +177,21 @@ public static partial class UserEndpoints
                 return ApiResults.Conflict(UserMessages.EmailTaken);
         }
 
+        // PLAN D122: a Reclutador who stops being one (deactivated or another role) hands her open work to another one.
+        Guid? replacement = null;
+        if (user.IsActive && user.Role == UserRole.Recruiter && (!r.IsActive || r.Role != UserRole.Recruiter)
+            && !(await handover.WorkloadAsync(user.Uid, ct)).IsEmpty)
+        {
+            if (r.ReplacementRecruiterId is not { } chosen)
+                return ApiResults.Validation(new Dictionary<string, string[]> { ["replacementRecruiterId"] = [UserMessages.ReplacementRequired] });
+            if (chosen == user.Uid
+                || !await db.Set<User>().AnyAsync(u => u.Uid == chosen && u.IsActive && u.Role == UserRole.Recruiter, ct))
+                return ApiResults.Validation(new Dictionary<string, string[]> { ["replacementRecruiterId"] = [UserMessages.ReplacementInvalid] });
+            replacement = chosen;
+        }
+
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var leavingName = user.DisplayName;
         user.DisplayName = r.DisplayName.Trim();
         user.Role = r.Role;
         user.ClientId = r.Role == UserRole.Client ? r.ClientId : null;
@@ -174,6 +206,8 @@ public static partial class UserEndpoints
         var emailChanged = user.Email != address;
         user.Email = address;
         await db.SaveChangesAsync(ct);
+        if (replacement is { } to)
+            await handover.HandOverAsync(user.Uid, leavingName, to, ct);
 
         // Backstop: with the self rule and all-clients-only Usuarios grants the caller always still counts, but rows
         // edited outside the API (or a future rule change) must not lock everyone out of Usuarios.

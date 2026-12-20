@@ -162,7 +162,8 @@ public static class ClientPortalEndpoints
             {
                 o,
                 Zone = db.Set<Zone>().Where(z => z.Uid == o.ZoneId).Select(z => z.NameEs).FirstOrDefault(),
-                Lead = db.Set<User>().Where(u => u.Uid == o.LeadRecruiterId).Select(u => new { u.DisplayName, u.Phone, u.Email })
+                // PLAN D122: an inactive líder (a closed vacante keeps her as history) is no contact.
+                Lead = db.Set<User>().Where(u => u.Uid == o.LeadRecruiterId && u.IsActive).Select(u => new { u.DisplayName, u.Phone, u.Email })
                     .FirstOrDefault(),
                 Reason = o.Status == OpeningStatus.Paused || o.Status == OpeningStatus.Cancelled
                     ? db.Set<JobOpeningEvent>()

@@ -26,11 +26,12 @@ public sealed record CandidateProfileDto(
     string? PostalCode,
     string? Municipality,
     string? State,
-    DateTimeOffset? PrivacyNoticeAcceptedAt)
+    DateTimeOffset? PrivacyNoticeAcceptedAt,
+    uint Version)
 {
     public static CandidateProfileDto From(Person p) => new(p.Uid, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal,
         p.BirthDate, p.BirthState, p.Gender, p.Curp, p.Rfc, p.Nss, p.MobilePhone, p.Email, p.Street, p.ExtNumber, p.Neighborhood,
-        p.PostalCode, p.Municipality, p.State, p.PrivacyNoticeAcceptedAt);
+        p.PostalCode, p.Municipality, p.State, p.PrivacyNoticeAcceptedAt, p.Version);
 }
 
 public sealed record CandidateProfileRequest(
@@ -49,12 +50,13 @@ public sealed record CandidateProfileRequest(
     string? Neighborhood,
     string? PostalCode,
     string? Municipality,
-    string? State)
+    string? State,
+    uint? Version = null)
 {
     /// <summary>The registry's request, keeping what the candidate cannot change from <paramref name="current"/>.</summary>
     public PersonRequest ToPersonRequest(Person? current) => new(FirstNames, LastNamePaternal, LastNameMaternal, BirthDate,
         BirthState, Gender, current?.IsForeign ?? false, Curp, Rfc, Nss, MobilePhone, current?.Email, Street, ExtNumber,
-        Neighborhood, PostalCode, Municipality, State, current?.Source, current?.Notes);
+        Neighborhood, PostalCode, Municipality, State, current?.Source, current?.Notes, Version);
 }
 
 /// <summary>The friendly tracker of «Mi postulación»: Recibida → Contactado → Entrevista → Resultado (prototype).</summary>

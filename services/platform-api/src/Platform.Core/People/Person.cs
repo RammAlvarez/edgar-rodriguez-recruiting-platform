@@ -64,6 +64,11 @@ public sealed class Person : IStamped, ISoftDeletable
     public DateTimeOffset? PrivacyNoticeAcceptedAt { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
 
+    /// <summary>
+    /// Postgres <c>xmin</c>, the row version: an edit form sends back the one it loaded and a stale one answers 409 (PLAN D121).
+    /// </summary>
+    public uint Version { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }

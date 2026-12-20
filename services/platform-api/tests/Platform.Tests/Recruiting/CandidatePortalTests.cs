@@ -230,6 +230,7 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
             postalCode = "64000",
             municipality = "Monterrey",
             state = "Nuevo León",
+            version = profile.GetProperty("version").GetUInt32(),
         });
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         Assert.Equal("ROSA MARÍA", (await BodyOf(saved)).GetProperty("firstNames").GetString());
@@ -254,8 +255,10 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
         var email = NewEmail();
         await Capture(email);
 
-        var response = await AsEmail(email).PutAsJsonAsync("/v1/candidate-portal/profile",
-            new { firstNames = "Rosa", lastNamePaternal = "Leal", curp = "LEGR900101MNLLRS09" });
+        var me = AsEmail(email);
+        var version = (await BodyOf(await me.GetAsync("/v1/candidate-portal/profile"))).GetProperty("version").GetUInt32();
+        var response = await me.PutAsJsonAsync("/v1/candidate-portal/profile",
+            new { firstNames = "Rosa", lastNamePaternal = "Leal", curp = "LEGR900101MNLLRS09", version });
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var message = await DetailOf(response);

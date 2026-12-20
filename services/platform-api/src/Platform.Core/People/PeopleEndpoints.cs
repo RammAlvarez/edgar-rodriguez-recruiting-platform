@@ -77,6 +77,8 @@ public static class PeopleEndpoints
                     return ApiResults.NotFound(NotFound);
                 if (await db.Set<Person>().SingleOrDefaultAsync(p => p.Uid == id && p.DeletedAt == null, ct) is not { } person)
                     return ApiResults.NotFound(NotFound);
+                if (StaleEdit(person, r.Version) is { } stale)
+                    return stale;
                 Apply(person, r);
                 if (await DuplicateConflict(db, person, ct) is { } conflict)
                     return conflict;
@@ -88,6 +90,18 @@ public static class PeopleEndpoints
 
         return v1;
     }
+
+    public const string VersionRequired = "Falta la versión de los datos; recarga la página e inténtalo de nuevo.";
+
+    /// <summary>
+    /// PLAN D121: an edit carries the row version its form loaded. Missing answers 400 (every app sends it); another one
+    /// answers 409 «Alguien más cambió estos datos…» and nothing changes. A save that loses the race after this check fails
+    /// on the <c>xmin</c> token and gets the same 409 from the central mapping.
+    /// </summary>
+    public static IResult? StaleEdit(Person person, uint? version) =>
+        version is null ? ApiResults.Validation(new Dictionary<string, string[]> { ["version"] = [VersionRequired] })
+        : version != person.Version ? ApiResults.Stale()
+        : null;
 
     /// <summary>Re-read so the generated <c>full_name</c> comes back.</summary>
     private static async Task<PersonDto> Reload(DbContext db, Guid id, CancellationToken ct) =>

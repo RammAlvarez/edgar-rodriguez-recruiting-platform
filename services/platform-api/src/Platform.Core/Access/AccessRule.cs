@@ -35,7 +35,9 @@ public static class AccessMessages
     public const string Inactive = "Tu cuenta está desactivada. Contacta al administrador.";
     public const string RoleNotAllowed = "No tienes permiso para esta sección.";
     public const string CoverModeAdminOnly = "Solo un Administrador puede cubrir a un reclutador.";
-    public const string CoverModeTargetInvalid = "La persona que intentas cubrir no es un reclutador activo.";
+    public const string CoverModeTargetInvalid = "La persona que intentas cubrir no es un reclutador.";
+    public const string CoverModeReadOnly =
+        "Este reclutador está inactivo: en «Ver como reclutador» solo puedes consultar su historial, no hacer cambios.";
 
     public static string MissingGrant(PermissionModule module) => $"No tienes permiso de «{Label(module)}». Pídelo al administrador.";
 

@@ -802,6 +802,22 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/users/{id}/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetUserWorkload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/users/{id}/resend-invitation": {
         parameters: {
             query?: never;
@@ -2594,6 +2610,8 @@ export type components = {
             state: null | string;
             /** Format: date-time */
             privacyNoticeAcceptedAt: Date | null;
+            /** Format: uint32 */
+            version: number | string;
         };
         CandidateProfileRequest: {
             firstNames: string;
@@ -2613,6 +2631,8 @@ export type components = {
             postalCode: null | string;
             municipality: null | string;
             state: null | string;
+            /** Format: uint32 */
+            version?: null | number | string;
         };
         /** @enum {unknown} */
         CandidateSource: "facebook" | "linkedin" | "whatsapp" | "referral" | "job_board" | "other" | null;
@@ -3391,7 +3411,7 @@ export type components = {
             read: boolean;
         };
         /** @enum {unknown} */
-        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment" | "opening_status_changed";
+        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment" | "opening_status_changed" | "work_reassigned";
         NotificationsDto: {
             /** Format: int32 */
             unread: number | string;
@@ -3932,6 +3952,8 @@ export type components = {
             state: null | string;
             source: null | components["schemas"]["CandidateSource"];
             notes: null | string;
+            /** Format: uint32 */
+            version: number | string;
         };
         PersonRequest: {
             firstNames: string;
@@ -3955,6 +3977,8 @@ export type components = {
             state: null | string;
             source: null | components["schemas"]["CandidateSource"];
             notes: null | string;
+            /** Format: uint32 */
+            version?: null | number | string;
         };
         PersonSummaryDto: {
             /** Format: uuid */
@@ -4157,6 +4181,11 @@ export type components = {
         RecruiterDetailDto: {
             recruiter: components["schemas"]["RecruiterSummaryDto"];
             assignments: components["schemas"]["RecruiterAssignmentDto"][];
+        };
+        RecruiterOptionDto: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
         };
         RecruiterPerformanceGroupDto: {
             /** Format: uuid */
@@ -4558,6 +4587,8 @@ export type components = {
             mfaRequired: boolean;
             grants: null | components["schemas"]["GrantDto"][];
             phone?: null | string;
+            /** Format: uuid */
+            replacementRecruiterId?: null | string;
         };
         UserDto: {
             /** Format: uuid */
@@ -4582,6 +4613,17 @@ export type components = {
         };
         /** @enum {unknown} */
         UserRole: "administrator" | "recruiter" | "client";
+        UserWorkloadDto: {
+            /** Format: int32 */
+            leadOpenings: number | string;
+            /** Format: int32 */
+            supportOpenings: number | string;
+            /** Format: int32 */
+            openCandidates: number | string;
+            /** Format: uuid */
+            suggestedReplacementId: null | string;
+            replacements: components["schemas"]["RecruiterOptionDto"][];
+        };
         ValidateDocumentRequest: {
             seenStatus: null | components["schemas"]["DocumentStatus"];
             /** Format: date */
@@ -4832,6 +4874,7 @@ export type ProblemDetails = components['schemas']['ProblemDetails'];
 export type ReceiveCardRequest = components['schemas']['ReceiveCardRequest'];
 export type RecruiterAssignmentDto = components['schemas']['RecruiterAssignmentDto'];
 export type RecruiterDetailDto = components['schemas']['RecruiterDetailDto'];
+export type RecruiterOptionDto = components['schemas']['RecruiterOptionDto'];
 export type RecruiterPerformanceGroupDto = components['schemas']['RecruiterPerformanceGroupDto'];
 export type RecruiterPerformanceReportDto = components['schemas']['RecruiterPerformanceReportDto'];
 export type RecruiterPerformanceRowDto = components['schemas']['RecruiterPerformanceRowDto'];
@@ -4884,6 +4927,7 @@ export type UpdateStatusPeriodRequest = components['schemas']['UpdateStatusPerio
 export type UpdateUserRequest = components['schemas']['UpdateUserRequest'];
 export type UserDto = components['schemas']['UserDto'];
 export type UserRole = components['schemas']['UserRole'];
+export type UserWorkloadDto = components['schemas']['UserWorkloadDto'];
 export type ValidateDocumentRequest = components['schemas']['ValidateDocumentRequest'];
 export type WorkScheduleDto = components['schemas']['WorkScheduleDto'];
 export type WorkScheduleRequest = components['schemas']['WorkScheduleRequest'];
@@ -7326,6 +7370,37 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetUserWorkload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserWorkloadDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -27,17 +27,22 @@ public sealed record PersonDto(
     string? Municipality,
     string? State,
     CandidateSource? Source,
-    string? Notes)
+    string? Notes,
+    uint Version)
 {
     public static PersonDto From(Person p) => new(p.Uid, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal, p.FullName,
         p.BirthDate, p.BirthState, p.Gender, p.IsForeign, p.Curp, p.Rfc, p.Nss, p.MobilePhone, p.Email, p.Street, p.ExtNumber,
-        p.Neighborhood, p.PostalCode, p.Municipality, p.State, p.Source, p.Notes);
+        p.Neighborhood, p.PostalCode, p.Municipality, p.State, p.Source, p.Notes, p.Version);
 }
 
 /// <summary>A person already registered with the same CURP or RFC (<see cref="IsDeleted"/>: offer to restore, not to duplicate).</summary>
 public sealed record DuplicatePersonDto(Guid Id, string FullName, string? Curp, string? Rfc, bool IsDeleted,
     IReadOnlyList<string> MatchedOn);
 
+/// <remarks>
+/// <see cref="Version"/>: the <see cref="PersonDto.Version"/> the form loaded; required to edit (a stale one answers 409,
+/// PLAN D121), ignored on create.
+/// </remarks>
 public sealed record PersonRequest(
     string FirstNames,
     string LastNamePaternal,
@@ -58,7 +63,8 @@ public sealed record PersonRequest(
     string? Municipality,
     string? State,
     CandidateSource? Source,
-    string? Notes);
+    string? Notes,
+    uint? Version = null);
 
 public sealed class PersonRequestValidator : AbstractValidator<PersonRequest>
 {

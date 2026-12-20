@@ -24,6 +24,14 @@ public sealed class AuthenticationMiddleware(RequestDelegate next)
         || request.Path.Equals("/v1/me/sessions", StringComparison.OrdinalIgnoreCase)
         || request.Path.StartsWithSegments("/v1/me/mfa", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// What cover mode of an inactive recruiter allows: reads, and the Administrador's own bell and session (not hers).
+    /// </summary>
+    private static bool ReadsOnly(HttpRequest request) =>
+        HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) || HttpMethods.IsOptions(request.Method)
+        || request.Path.StartsWithSegments("/v1/me", StringComparison.OrdinalIgnoreCase)
+        || request.Path.StartsWithSegments("/v1/notifications", StringComparison.OrdinalIgnoreCase);
+
     public async Task InvokeAsync(HttpContext http, RequestContext ctx, IAuthProvider auth, DbContext db)
     {
         ctx.RequestId = http.TraceIdentifier;
@@ -100,11 +108,17 @@ public sealed class AuthenticationMiddleware(RequestDelegate next)
                 }
                 var recruiter = Guid.TryParse(raw, out var recruiterId)
                     ? await db.Set<User>().AsNoTracking().SingleOrDefaultAsync(
-                        u => u.Uid == recruiterId && u.Role == UserRole.Recruiter && u.IsActive, http.RequestAborted)
+                        u => u.Uid == recruiterId && u.Role == UserRole.Recruiter, http.RequestAborted)
                     : null;
                 if (recruiter is null)
                 {
                     await ApiResults.Forbidden(AccessMessages.CoverModeTargetInvalid).ExecuteAsync(http);
+                    return;
+                }
+                // PLAN D122: an inactive recruiter can still be covered, to read her history; nothing is written for her.
+                if (!recruiter.IsActive && !ReadsOnly(http.Request))
+                {
+                    await ApiResults.Forbidden(AccessMessages.CoverModeReadOnly).ExecuteAsync(http);
                     return;
                 }
                 ctx.ActingFor = new ActingFor(recruiter.Uid, recruiter.DisplayName);

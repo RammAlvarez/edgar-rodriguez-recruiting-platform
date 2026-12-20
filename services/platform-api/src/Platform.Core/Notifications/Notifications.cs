@@ -26,6 +26,8 @@ public enum NotificationKind
     ClientComment,
     /// <summary>A vacante was paused, cancelled or reopened; told to its líder and apoyo, not to who did it (PLAN D118).</summary>
     OpeningStatusChanged,
+    /// <summary>A deactivated recruiter's vacantes and candidates were handed to the user, in one item (PLAN D122).</summary>
+    WorkReassigned,
 }
 
 /// <summary>

@@ -69,6 +69,7 @@ builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.AddScoped<RequestContext>();
 builder.Services.AddScoped<DataAccess>();
 builder.Services.AddScoped<IPersonScope, RecruiterPersonScope>();
+builder.Services.AddScoped<IRecruiterHandover, Platform.Recruiting.Recruiters.RecruiterHandover>();
 builder.Services.AddPlatformPersistence(settings.DatabaseUrl);
 builder.Services.AddSingleton(settings.S3);
 builder.Services.AddSingleton<IObjectStorage, S3ObjectStorage>();

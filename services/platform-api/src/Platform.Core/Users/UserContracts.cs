@@ -32,9 +32,23 @@ public sealed record InviteUserRequest(string Email, string DisplayName, UserRol
     IReadOnlyList<GrantDto>? Grants, Guid? ClientContactId, string? Phone = null);
 
 /// <summary>«Editar usuario»: same fields plus Activo and Requerir MFA. <see cref="Grants"/> replaces the set (Administradores).</summary>
-/// <remarks><see cref="Phone"/>: null keeps the stored celular, an empty string clears it (PLAN D104).</remarks>
+/// <remarks>
+/// <see cref="Phone"/>: null keeps the stored celular, an empty string clears it (PLAN D104). <see cref="ReplacementRecruiterId"/>:
+/// the active Reclutador who receives a Reclutador's vacantes and candidates when this edit deactivates her or changes her role;
+/// required only when she has work (PLAN D122, <c>GET /users/{id}/workload</c>).
+/// </remarks>
 public sealed record UpdateUserRequest(string Email, string DisplayName, UserRole Role, Guid? ClientId, bool IsActive,
-    bool MfaRequired, IReadOnlyList<GrantDto>? Grants, string? Phone = null);
+    bool MfaRequired, IReadOnlyList<GrantDto>? Grants, string? Phone = null, Guid? ReplacementRecruiterId = null);
+
+/// <summary>An active Reclutador who can receive the work (PLAN D122).</summary>
+public sealed record RecruiterOptionDto(Guid Id, string DisplayName);
+
+/// <summary>
+/// What deactivating this user would hand over (PLAN D122): the counts for the dialog, the suggested replacement (the only apoyo
+/// of the vacantes she leads) and the active Reclutadores to choose from. All zero = nothing to reassign.
+/// </summary>
+public sealed record UserWorkloadDto(int LeadOpenings, int SupportOpenings, int OpenCandidates, Guid? SuggestedReplacementId,
+    IReadOnlyList<RecruiterOptionDto> Replacements);
 
 /// <summary>«Mi perfil»: what a staff user edits about themselves (PLAN D104).</summary>
 public sealed record UpdateMyProfileRequest(string? Phone);
@@ -48,6 +62,9 @@ public static class UserMessages
     public const string LastUsersAdmin = "Debe quedar al menos un Administrador activo con el permiso de Usuarios para todos los clientes.";
     public const string MorePowerful = "Este usuario tiene permisos que tú no tienes; solo puedes cambiar su nombre y el requisito de MFA.";
     public const string Inactive = "El usuario está desactivado; actívalo antes de reenviar la invitación.";
+    public const string ReplacementRequired =
+        "Este reclutador tiene vacantes o candidatos en proceso; elige qué reclutador los recibe.";
+    public const string ReplacementInvalid = "Elige otro reclutador activo para recibir su trabajo.";
 
     public static string CannotGrant(PermissionModule module) =>
         $"No puedes otorgar ni quitar «{AccessMessages.Label(module)}» porque tú no tienes ese permiso para esos clientes.";

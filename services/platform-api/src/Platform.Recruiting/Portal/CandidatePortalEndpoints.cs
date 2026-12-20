@@ -37,6 +37,9 @@ public static class CandidatePortalEndpoints
         g.MapPut("/profile", async (CandidateProfileRequest r, RequestContext ctx, DbContext db, CancellationToken ct) =>
             {
                 var person = await db.Set<Person>().SingleAsync(p => p.Uid == ctx.Candidate!.PersonId, ct);
+                // PLAN D121: a recruiter may have saved the same person since «Mi perfil» loaded.
+                if (PeopleEndpoints.StaleEdit(person, r.Version) is { } stale)
+                    return stale;
                 PeopleEndpoints.Apply(person, r.ToPersonRequest(person));
                 // Never name the other person to a candidate (the staff message does).
                 if (await PeopleEndpoints.DuplicateConflict(db, person, ct) is not null)
@@ -95,7 +98,9 @@ public static class CandidatePortalEndpoints
         var rows = await Rows(db, personId, ct);
         var names = await OpeningQueries.DisplayNames(db, rows.Select(r => r.OpeningId).Distinct().ToList(), ct);
         var recruiterIds = rows.Select(r => r.RecruiterId).OfType<Guid>().Distinct().ToList();
-        var recruiters = await db.Set<User>().AsNoTracking().Where(u => recruiterIds.Contains(u.Uid))
+        // An inactive recruiter is never the candidate's contact (PLAN D122): her open applications were handed over; closed
+        // ones keep her as history but show no one.
+        var recruiters = await db.Set<User>().AsNoTracking().Where(u => recruiterIds.Contains(u.Uid) && u.IsActive)
             .ToDictionaryAsync(u => u.Uid, ct);
         var ids = rows.Select(r => r.Uid).ToList();
         var now = clock.UtcNow;
