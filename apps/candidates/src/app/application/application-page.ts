@@ -51,7 +51,7 @@ export function statusMessage(a: CandidateApplicationDto): string {
       return 'Este proceso ya concluyó. Gracias por tu interés.';
     case 'paused':
       // PLAN D118: neutral while the vacante is paused, whatever the stage; the interview is not shown either.
-      return 'La vacante está en pausa por ahora. Te avisaremos si se reanuda.';
+      return 'La vacante está en pausa por ahora. Tu postulación sigue registrada.';
     default:
       return a.step === 'interview'
         ? 'Estás en la etapa de entrevista.'

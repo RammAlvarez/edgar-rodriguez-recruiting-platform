@@ -86,7 +86,7 @@ describe('Mi postulación', () => {
 
   it('keeps a paused vacante neutral: no «Te seleccionamos», no «Seleccionado» ticked (D118)', () => {
     const paused = app({ step: 'interview', outcome: 'paused' });
-    expect(statusMessage(paused)).toBe('La vacante está en pausa por ahora. Te avisaremos si se reanuda.');
+    expect(statusMessage(paused)).toBe('La vacante está en pausa por ahora. Tu postulación sigue registrada.');
     expect(trackerIndex(paused)).toBe(2);
     expect(STEPS.map((_, i) => stepDone(paused, i))).toEqual([true, true, false, false, false]);
   });
