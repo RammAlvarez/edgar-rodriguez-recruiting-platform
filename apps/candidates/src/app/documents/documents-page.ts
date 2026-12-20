@@ -1,13 +1,27 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { apiMessage } from '@platform/api-client';
 import { type ChecklistDocument, type ChecklistItem, DocumentChecklist } from '@platform/ui/document-checklist';
-import { CandidatePortal } from '../data/portal';
+import { confirm } from '@platform/ui/side-panel';
+import { type CandidateApplicationDto, CandidatePortal } from '../data/portal';
 
 /**
- * «Mis documentos» (SPEC §7): the checklist of the current application's template with each status — pendiente,
- * entregado, validado, rechazado (with the reason) — and «Subir foto o PDF»; on a phone the file picker offers the camera.
+ * The toast after an upload. «Te avisaremos» only while an application is open: a closed or hired one gets no email about
+ * the review (PLAN D107, D117).
+ */
+export function uploadedMessage(documentName: string, applications: readonly Pick<CandidateApplicationDto, 'outcome'>[] | undefined): string {
+  const open = (applications ?? []).some((a) => a.outcome === 'in_process' || a.outcome === 'selected');
+  return open
+    ? `${documentName}: entregado. Lo revisaremos y te avisaremos si hace falta algo.`
+    : `${documentName}: entregado. Lo revisaremos.`;
+}
+
+/**
+ * «Mis documentos» (SPEC §7): the checklist of the current application's template with each status — Pendiente,
+ * En revisión, Validado, Rechazado (with the reason), Vencido (PLAN D114) — and «Subir foto o PDF»; on a phone the file
+ * picker offers the camera. Replacing a validated document asks first: it goes back to review (D116).
  */
 @Component({
   selector: 'app-documents-page',
@@ -24,7 +38,8 @@ import { CandidatePortal } from '../data/portal';
         <p class="form-alert" role="alert">{{ e.message }}</p>
       }
       @if (docs.value(); as list) {
-        <ui-document-checklist [checklist]="list" [uploading]="uploading()" [showTemplateName]="false" uploadLabel="Subir foto o PDF" replaceLabel="Subir otra vez"
+        <ui-document-checklist [checklist]="list" [uploading]="uploading()" [showTemplateName]="false" audience="candidate"
+                               uploadLabel="Subir foto o PDF" replaceLabel="Subir otra vez"
                                (upload)="upload(list.personId, $event.item, $event.file)" (view)="view($event)" />
       }
     </div>
@@ -41,14 +56,25 @@ import { CandidatePortal } from '../data/portal';
 export class DocumentsPage {
   private readonly portal = inject(CandidatePortal);
   private readonly snack = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
   readonly docs = this.portal.documents();
+  private readonly applications = this.portal.applications();
   readonly uploading = signal<{ documentTypeId: string; progress: number } | null>(null);
 
   async upload(personId: string, item: ChecklistItem, file: File): Promise<void> {
+    if (
+      item.current?.status === 'validated' &&
+      !(await confirm(this.dialog, {
+        title: `¿Reemplazar ${item.nameEs}?`,
+        body: 'Ya validamos este documento. Si subes otro archivo, volverá a revisión y tendremos que validarlo de nuevo.',
+        confirm: 'Reemplazar',
+      }))
+    )
+      return;
     this.uploading.set({ documentTypeId: item.documentTypeId, progress: 0 });
     try {
       await this.portal.upload(personId, item, file, (progress) => this.uploading.set({ documentTypeId: item.documentTypeId, progress }));
-      this.snack.open(`${item.nameEs}: entregado. Lo revisaremos y te avisaremos si hace falta algo.`, undefined, { duration: 5000 });
+      this.snack.open(uploadedMessage(item.nameEs, this.applications.value()), undefined, { duration: 5000 });
     } catch (e) {
       this.snack.open(apiMessage(e, 'No se pudo subir el archivo. Revisa tu conexión e inténtalo de nuevo.'),
         undefined, { duration: 6000 });

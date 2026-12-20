@@ -9,11 +9,11 @@ import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
 import { DateKeyPipe, MoneyPipe, openSidePanel, TimestampPipe } from '@platform/ui';
+import { DocumentReview } from './document-review';
 import { DocumentChecklist, type ChecklistDocument, type ChecklistItem } from '@platform/ui/document-checklist';
 import type { CandidateDetailDto, InterviewDto, NoteDto, TimelineEntryDto } from '../data/api-types';
 import { OUTCOME, SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
 import { CandidatesRepository, PeopleRepository } from '../data/recruiting-repositories';
-import { prompt } from '../openings/prompt-dialog';
 import { InterviewPanel, type InterviewPanelData } from './interview-panel';
 import { NoteEditor, type NoteDraft } from './note-editor';
 import { PersonPanel, type PersonPanelData } from './person-panel';
@@ -281,6 +281,7 @@ export class CandidateDetail {
   private readonly snack = inject(MatSnackBar);
   private readonly repo = inject(CandidatesRepository);
   private readonly people = inject(PeopleRepository);
+  private readonly review = inject(DocumentReview);
   readonly stageMove = inject(StageMove);
   /** Route param, read from the snapshot: the live queries start in field initializers, before inputs are bound. */
   private readonly candidateId = this.route.snapshot.paramMap.get('id')!;
@@ -400,13 +401,13 @@ export class CandidateDetail {
     }
   }
 
-  async validate(d: ChecklistDocument): Promise<void> {
-    await this.attempt(() => this.people.validate(d.id), 'Documento validado');
+  /** Asks the date of a type that expires (PLAN D115); a stale page gets a toast and a fresh checklist (D116). */
+  validate(item: ChecklistItem): Promise<void> {
+    return this.review.validate(item, () => this.checklist.reload());
   }
 
-  async reject(d: ChecklistDocument): Promise<void> {
-    const reason = await prompt(this.dialog, { title: 'Rechazar documento', label: 'Motivo', confirm: 'Rechazar', kind: 'text', destructive: true, maxLength: 300 });
-    if (reason) await this.attempt(() => this.people.reject(d.id, reason), 'Documento rechazado');
+  reject(item: ChecklistItem): Promise<void> {
+    return this.review.reject(item, () => this.checklist.reload(), true);
   }
 
   readonly inviting = signal(false);
@@ -422,15 +423,6 @@ export class CandidateDetail {
       this.snack.open(apiMessage(e, 'Ocurrió un error inesperado.'), undefined, { duration: 6000 });
     } finally {
       this.inviting.set(false);
-    }
-  }
-
-  private async attempt(work: () => Promise<unknown>, done: string): Promise<void> {
-    try {
-      await work();
-      this.snack.open(done, undefined, { duration: 4000 });
-    } catch (e) {
-      this.snack.open(apiMessage(e, 'Ocurrió un error inesperado.'), undefined, { duration: 6000 });
     }
   }
 }

@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { API_CLIENT, liveQuery, uploadPersonDocument } from '@platform/ui';
+import { requiredDocuments } from '@platform/ui/document-status';
 import type {
   ExpiringDocumentDto,
   AssignmentRole,
@@ -29,10 +30,13 @@ import type {
 } from './api-types';
 import type { CandidateStage, OpeningStatus } from './recruiting-labels';
 
-/** Required documents of a checklist not delivered yet: missing, rejected or expired (a delivered one awaits validation). */
-export function missingRequired(list: Pick<DocumentChecklistDto, 'items'>): number {
-  return list.items.filter((i) => i.inTemplate && i.isRequired && !['delivered', 'validated'].includes(i.current?.status ?? 'pending'))
-    .length;
+/**
+ * The hire warning (PLAN D114): the required documents not in yet (none, rejected or expired) and those delivered that nobody
+ * validated, by name.
+ */
+export function hireDocumentWarning(list: Pick<DocumentChecklistDto, 'items'>): { missing: string[]; unreviewed: string[] } {
+  const { missing, unreviewed } = requiredDocuments(list.items);
+  return { missing, unreviewed };
 }
 
 /**
@@ -162,16 +166,16 @@ export class CandidatesRepository {
   }
 
   /**
-   * How many required documents of the candidate's checklist are not delivered yet (neither Entregado nor Validado); the
-   * hire dialog warns with it but never blocks (owner, 2026-11-25).
+   * The required documents of the candidate's checklist still missing and still unreviewed; the hire dialog lists them but
+   * never blocks (owner, 2026-11-25; PLAN D114).
    */
-  async missingRequiredDocuments(id: string): Promise<number> {
+  async hireDocumentWarning(id: string): Promise<{ missing: string[]; unreviewed: string[] }> {
     const c = await this.api.get<CandidateDetailDto>(`/v1/candidates/${id}`);
     const list = await this.api.get<DocumentChecklistDto>(
       `/v1/people/${c.person.id}/documents`,
       c.documentTemplateId ? { templateId: c.documentTemplateId } : undefined,
     );
-    return missingRequired(list);
+    return hireDocumentWarning(list);
   }
 
   move(id: string, stage: CandidateStage, reason: string | null, hiredAt: string | null): Promise<MoveStageResultDto> {
@@ -224,12 +228,18 @@ export class PeopleRepository {
     return uploadPersonDocument(this.api, personId, item.documentTypeId, file, onProgress);
   }
 
-  validate(documentId: string): Promise<PersonDocumentDto> {
-    return this.api.post(`/v1/documents/${documentId}/validate`);
+  /** `seenStatus` is what the page showed: a document decided since answers 409 (PLAN D116); the dates per D115. */
+  validate(document: Pick<PersonDocumentDto, 'id' | 'status'>, dates: { issuedAt?: string | null; expiresAt?: string | null } = {}): Promise<PersonDocumentDto> {
+    return this.api.post(`/v1/documents/${document.id}/validate`, {
+      seenStatus: document.status,
+      issuedAt: dates.issuedAt ?? null,
+      expiresAt: dates.expiresAt ?? null,
+    });
   }
 
-  reject(documentId: string, reason: string): Promise<PersonDocumentDto> {
-    return this.api.post(`/v1/documents/${documentId}/reject`, { reason });
+  /** The answer's `candidateEmailed` says whether the candidate was told (PLAN D117). */
+  reject(document: Pick<PersonDocumentDto, 'id' | 'status'>, reason: string): Promise<PersonDocumentDto> {
+    return this.api.post(`/v1/documents/${document.id}/reject`, { reason, seenStatus: document.status });
   }
 
   url(documentId: string, download: boolean): Promise<{ url: string }> {

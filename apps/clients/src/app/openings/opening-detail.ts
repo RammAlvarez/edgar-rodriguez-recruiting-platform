@@ -9,7 +9,7 @@ import { CommentThread } from './comment-thread';
 
 /**
  * Vacante detail of the portal (SPEC §4.6): the candidate list — before Apto only initials, fuente, etapa and fecha de
- * captura; from Apto the full name, sueldo ofrecido, fecha de entrevista and documents completeness; once hired the fecha de
+ * captura; from Apto the full name, sueldo ofrecido, fecha de entrevista and «Documentos validados: N %» (PLAN D114); once hired the fecha de
  * ingreso instead of the interview and documents (PLAN D105) — and the comment thread.
  */
 @Component({
@@ -75,7 +75,7 @@ import { CommentThread } from './comment-thread';
                           <span>Entrevista: <strong>{{ c.interviewAt | timestamp }}</strong></span>
                         }
                         @if (c.documentsCompleteness !== null) {
-                          <span>Documentos: <strong>{{ percent(c) }} %</strong></span>
+                          <span>Documentos validados: <strong>{{ percent(c) }} %</strong></span>
                         }
                       </div>
                     }

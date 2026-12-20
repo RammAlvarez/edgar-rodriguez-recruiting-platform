@@ -14,6 +14,18 @@ const today = () => {
 };
 
 /**
+ * The documents part of the hire dialog (PLAN D114): what is missing and what nobody validated yet, by name.
+ * « Faltan 2 documentos obligatorios: RFC, NSS. Sin revisar: CURP.»
+ */
+export function hireWarning(missing: readonly string[], unreviewed: readonly string[]): string {
+  const parts: string[] = [];
+  if (missing.length)
+    parts.push(` Faltan ${missing.length} ${missing.length === 1 ? 'documento obligatorio' : 'documentos obligatorios'}: ${missing.join(', ')}.`);
+  if (unreviewed.length) parts.push(` Sin revisar: ${unreviewed.join(', ')}.`);
+  return parts.join('');
+}
+
+/**
  * A stage move from the Kanban or the candidate detail (SPEC §4.3, PLAN D72): asks the motivo for No apto / Descartado
  * and the fecha de ingreso for Contratado, then shows "HEB – Auxiliar de limpieza: 2 de 3 cubiertas" for a hire.
  * Moving out of Contratado (D109) is for an Administrador only and asks for the reason the API requires. The API answers 403
@@ -58,10 +70,8 @@ export class StageMove {
     }
     if (to === 'hired') {
       // Warn, never block (owner, 2026-11-25): a hire may go ahead with documents still to come.
-      const missing = await this.candidates.missingRequiredDocuments(candidate.id).catch(() => 0);
-      const warning = missing
-        ? ` Faltan ${missing} ${missing === 1 ? 'documento obligatorio' : 'documentos obligatorios'} por entregar.`
-        : '';
+      const docs = await this.candidates.hireDocumentWarning(candidate.id).catch(() => ({ missing: [], unreviewed: [] }));
+      const warning = hireWarning(docs.missing, docs.unreviewed);
       hiredAt = await prompt(this.dialog, {
         title: `Contratar a ${candidate.displayName}`,
         body: `La vacante suma un contratado; al llegar a las solicitadas queda Cubierta.${warning}`,
