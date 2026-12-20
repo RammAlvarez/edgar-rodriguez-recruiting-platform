@@ -16,10 +16,15 @@ describe('hireDocumentWarning (PLAN D114)', () => {
       item('CV', false, null),
       item('Extra', true, null, false),
     ];
-    expect(hireDocumentWarning({ items })).toEqual({ missing: ['RFC', 'NSS', 'Comprobante'], unreviewed: ['CURP'] });
+    expect(hireDocumentWarning({ items })).toEqual({
+      missing: ['RFC', 'NSS', 'Comprobante'],
+      unreviewed: ['CURP'],
+    });
   });
 
   it('is empty when everything required is validated', () => {
-    expect(hireDocumentWarning({ items: [item('INE', true, 'validated'), item('CV', false, null)] })).toEqual({ missing: [], unreviewed: [] });
+    expect(
+      hireDocumentWarning({ items: [item('INE', true, 'validated'), item('CV', false, null)] }),
+    ).toEqual({ missing: [], unreviewed: [] });
   });
 });

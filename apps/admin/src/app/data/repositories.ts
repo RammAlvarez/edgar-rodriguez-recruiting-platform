@@ -14,6 +14,7 @@ import type {
   UpdateClientRequest,
   UpdateUserRequest,
   UserDto,
+  UserWorkloadDto,
 } from './api-types';
 
 /**
@@ -30,7 +31,9 @@ export class CatalogsRepository {
 
   /** `kind` is the route segment: zones, positions, education-levels, benefits, holidays, banks, document-types, document-templates. */
   save(kind: string, id: string | null, body: unknown): Promise<unknown> {
-    return id ? this.api.put(`/v1/catalogs/${kind}/${id}`, body) : this.api.post(`/v1/catalogs/${kind}`, body);
+    return id
+      ? this.api.put(`/v1/catalogs/${kind}/${id}`, body)
+      : this.api.post(`/v1/catalogs/${kind}`, body);
   }
 
   deleteHoliday(id: string): Promise<void> {
@@ -57,7 +60,10 @@ export class ClientsRepository {
   }
 
   detail(module: 'recruiting' | 'payroll', id: () => string) {
-    return liveQuery(() => this.api.get<ClientDetailDto>(`${this.base(module)}/${id()}`), ['clients', 'users']);
+    return liveQuery(
+      () => this.api.get<ClientDetailDto>(`${this.base(module)}/${id()}`),
+      ['clients', 'users'],
+    );
   }
 
   create(module: 'recruiting' | 'payroll', body: CreateClientRequest): Promise<ClientDetailDto> {
@@ -68,7 +74,11 @@ export class ClientsRepository {
     return this.api.put(`/v1/clients/${id}`, body);
   }
 
-  saveContact(clientId: string, contactId: string | null, body: ContactRequest): Promise<ClientDetailDto> {
+  saveContact(
+    clientId: string,
+    contactId: string | null,
+    body: ContactRequest,
+  ): Promise<ClientDetailDto> {
     return contactId
       ? this.api.put(`/v1/clients/${clientId}/contacts/${contactId}`, body)
       : this.api.post(`/v1/clients/${clientId}/contacts`, body);
@@ -79,7 +89,9 @@ export class ClientsRepository {
   }
 
   saveSite(clientId: string, siteId: string | null, body: SiteRequest): Promise<ClientDetailDto> {
-    return siteId ? this.api.put(`/v1/clients/${clientId}/sites/${siteId}`, body) : this.api.post(`/v1/clients/${clientId}/sites`, body);
+    return siteId
+      ? this.api.put(`/v1/clients/${clientId}/sites/${siteId}`, body)
+      : this.api.post(`/v1/clients/${clientId}/sites`, body);
   }
 
   private base(module: 'recruiting' | 'payroll'): string {
@@ -101,6 +113,11 @@ export class UsersRepository {
 
   update(id: string, body: UpdateUserRequest): Promise<UserDto> {
     return this.api.put(`/v1/users/${id}`, body);
+  }
+
+  /** What deactivating a Reclutador hands over and to whom it can go (PLAN D122). */
+  workload(id: string): Promise<UserWorkloadDto> {
+    return this.api.get(`/v1/users/${id}/workload`);
   }
 
   resendInvitation(id: string): Promise<InviteResultDto> {

@@ -19,6 +19,7 @@ const ICON = {
   opening_assigned: 'assignment_ind',
   client_comment: 'forum',
   opening_status_changed: 'sync_alt',
+  work_reassigned: 'swap_horiz',
 } as const;
 
 /** How long the list waits before asking again (the API also invalidates it after each change of the user's own). */
@@ -30,18 +31,43 @@ const REFRESH_MS = 60_000;
  */
 @Component({
   selector: 'app-notification-bell',
-  imports: [MatBadge, MatButton, MatIconButton, MatDivider, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, MatTooltip],
+  imports: [
+    MatBadge,
+    MatButton,
+    MatIconButton,
+    MatDivider,
+    MatIcon,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
+    MatTooltip,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button matIconButton type="button" [matMenuTriggerFor]="menu" (menuOpened)="list.reload()" aria-label="Avisos" matTooltip="Avisos">
-      <mat-icon fontSet="material-symbols-outlined" [matBadge]="unread() || null" matBadgeSize="small" matBadgeColor="warn"
-        [attr.aria-label]="unread() ? unread() + ' sin leer' : null">notifications</mat-icon>
+    <button
+      matIconButton
+      type="button"
+      [matMenuTriggerFor]="menu"
+      (menuOpened)="list.reload()"
+      aria-label="Avisos"
+      matTooltip="Avisos"
+    >
+      <mat-icon
+        fontSet="material-symbols-outlined"
+        [matBadge]="unread() || null"
+        matBadgeSize="small"
+        matBadgeColor="warn"
+        [attr.aria-label]="unread() ? unread() + ' sin leer' : null"
+        >notifications</mat-icon
+      >
     </button>
     <mat-menu #menu="matMenu" xPosition="before" class="bell-menu">
       <div class="head">
         <strong>Avisos</strong>
         @if (unread()) {
-          <button matButton type="button" (click)="$event.stopPropagation(); readAll()">Marcar todas como leídas</button>
+          <button matButton type="button" (click)="$event.stopPropagation(); readAll()">
+            Marcar todas como leídas
+          </button>
         }
       </div>
       <mat-divider />
@@ -116,7 +142,11 @@ export class NotificationBell {
   }
 
   when(at: string | Date): string {
-    return new Date(at).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Monterrey' });
+    return new Date(at).toLocaleString('es-MX', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'America/Monterrey',
+    });
   }
 
   async open(n: NotificationDto): Promise<void> {

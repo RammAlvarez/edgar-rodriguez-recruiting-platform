@@ -51,7 +51,12 @@ export class ApiClient {
     return this.request<T>('DELETE', path);
   }
 
-  private async request<T>(method: string, path: string, body?: unknown, query?: Query): Promise<T> {
+  private async request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    query?: Query,
+  ): Promise<T> {
     const headers = new Headers({ Accept: 'application/json' });
     const token = await this.options.auth.getToken();
     if (token) headers.set('Authorization', `Bearer ${token}`);
@@ -83,7 +88,8 @@ export class ApiClient {
   private url(path: string, query?: Query): string {
     const url = new URL(path.replace(/^\//, ''), this.options.baseUrl.replace(/\/?$/, '/'));
     for (const [key, value] of Object.entries(query ?? {})) {
-      if (value !== null && value !== undefined && value !== '') url.searchParams.set(key, String(value));
+      if (value !== null && value !== undefined && value !== '')
+        url.searchParams.set(key, String(value));
     }
     return url.toString();
   }

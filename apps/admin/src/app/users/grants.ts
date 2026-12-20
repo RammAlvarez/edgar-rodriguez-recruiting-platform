@@ -6,7 +6,10 @@ import { GRANTS } from '../data/labels';
  * The panel edits grants as checkboxes plus one optional «Solo para el cliente» (ARCHITECTURE §9.12). Reclutamiento,
  * Usuarios and Reportes always apply to all clients (PLAN D67), so the scope is never put on them.
  */
-export function toGrants(modules: readonly PermissionModule[], onlyClientId: string | null): GrantDto[] {
+export function toGrants(
+  modules: readonly PermissionModule[],
+  onlyClientId: string | null,
+): GrantDto[] {
   return modules.map((module) => ({
     module,
     clientId: GRANTS.find((g) => g.module === module)?.allClientsOnly ? null : onlyClientId,
@@ -14,9 +17,15 @@ export function toGrants(modules: readonly PermissionModule[], onlyClientId: str
 }
 
 /** Back from the API: the checked modules and the single client scope, or `mixed` when grants have different scopes. */
-export function fromGrants(grants: readonly GrantDto[]): { modules: PermissionModule[]; onlyClientId: string | null; mixed: boolean } {
+export function fromGrants(grants: readonly GrantDto[]): {
+  modules: PermissionModule[];
+  onlyClientId: string | null;
+  mixed: boolean;
+} {
   const scopes = new Set(
-    grants.filter((g) => !GRANTS.find((x) => x.module === g.module)?.allClientsOnly).map((g) => g.clientId ?? null),
+    grants
+      .filter((g) => !GRANTS.find((x) => x.module === g.module)?.allClientsOnly)
+      .map((g) => g.clientId ?? null),
   );
   return {
     modules: [...new Set(grants.map((g) => g.module))],
@@ -34,7 +43,11 @@ const ALL_CLIENTS = 'todos los clientes';
 export function clientColumn(user: UserDto, clientName: (id: string) => string): string {
   if (user.role === 'client') return user.clientName ?? '—';
   if (user.role !== 'administrator') return '—';
-  const scopes = new Set(user.grants.filter((g) => !GRANTS.find((x) => x.module === g.module)?.allClientsOnly).map((g) => g.clientId ?? null));
+  const scopes = new Set(
+    user.grants
+      .filter((g) => !GRANTS.find((x) => x.module === g.module)?.allClientsOnly)
+      .map((g) => g.clientId ?? null),
+  );
   if (scopes.size === 0 || (scopes.size === 1 && scopes.has(null))) return 'Todos';
   if (scopes.size === 1) return clientName([...scopes][0]!);
   return 'Según permiso';
@@ -47,8 +60,12 @@ export function accessSummary(user: UserDto, clientName: (id: string) => string)
   const groups = new Map<string, string[]>();
   for (const g of user.grants) {
     const option = GRANTS.find((x) => x.module === g.module);
-    const scope = option?.allClientsOnly || !g.clientId ? ALL_CLIENTS : `solo ${clientName(g.clientId)}`;
+    const scope =
+      option?.allClientsOnly || !g.clientId ? ALL_CLIENTS : `solo ${clientName(g.clientId)}`;
     groups.set(scope, [...(groups.get(scope) ?? []), option?.label ?? g.module]);
   }
-  return [...groups].map(([scope, labels]) => `${labels.join(', ')} — ${scope}`).join(' · ') || 'Sin permisos delegados';
+  return (
+    [...groups].map(([scope, labels]) => `${labels.join(', ')} — ${scope}`).join(' · ') ||
+    'Sin permisos delegados'
+  );
 }

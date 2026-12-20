@@ -23,6 +23,7 @@ export type GrantDto = S['GrantDto'];
 export type InviteResultDto = S['InviteResultDto'];
 export type InviteUserRequest = S['InviteUserRequest'];
 export type UpdateUserRequest = S['UpdateUserRequest'];
+export type UserWorkloadDto = S['UserWorkloadDto'];
 export type StatutoryHolidaysResult = S['StatutoryHolidaysResult'];
 export type ExpiringDocumentDto = S['ExpiringDocumentDto'];
 export type OpeningListItemDto = S['OpeningListItemDto'];

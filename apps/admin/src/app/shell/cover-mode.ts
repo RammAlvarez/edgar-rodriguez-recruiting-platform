@@ -5,6 +5,8 @@ interface Covering {
   readonly name: string;
   /** The Administrador who entered cover mode; nobody else ever sends it. */
   readonly by: string;
+  /** The recruiter is inactive: her history only, the API refuses writes (PLAN D122). */
+  readonly readOnly: boolean;
 }
 
 const KEY = 'platform.cover-mode';
@@ -27,7 +29,7 @@ export class CoverMode {
 
   readonly active = computed(() => {
     const c = this.current();
-    return c ? { id: c.id, name: c.name } : null;
+    return c ? { id: c.id, name: c.name, readOnly: c.readOnly } : null;
   });
   readonly recruiterId = () => this.current()?.id ?? null;
 
@@ -36,10 +38,10 @@ export class CoverMode {
     this.user.set(userId);
   }
 
-  enter(id: string, name: string): void {
+  enter(id: string, name: string, readOnly = false): void {
     const by = this.user()();
     if (!by) return;
-    this.save({ id, name, by });
+    this.save({ id, name, by, readOnly });
   }
 
   exit(): void {
@@ -61,7 +63,9 @@ function read(): Covering | null {
   try {
     const raw = sessionStorage.getItem(KEY);
     const value = raw ? (JSON.parse(raw) as Partial<Covering>) : null;
-    return value?.id && value.name && value.by ? { id: value.id, name: value.name, by: value.by } : null;
+    return value?.id && value.name && value.by
+      ? { id: value.id, name: value.name, by: value.by, readOnly: value.readOnly === true }
+      : null;
   } catch {
     return null;
   }

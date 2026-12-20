@@ -16,7 +16,12 @@ import { CoverMode } from './cover-mode';
 import { visibleNavigation } from './navigation';
 import { NotificationBell } from './notification-bell';
 
-const ROLE_LABELS = { administrator: 'Administrador', recruiter: 'Reclutador', client: 'Cliente', candidate: 'Candidato' } as const;
+const ROLE_LABELS = {
+  administrator: 'Administrador',
+  recruiter: 'Reclutador',
+  client: 'Cliente',
+  candidate: 'Candidato',
+} as const;
 
 /** Desktop-first shell: fixed sidenav ≥ 960px, modal below (design system "Layout"). */
 @Component({

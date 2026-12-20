@@ -34,7 +34,10 @@ import type { CandidateStage, OpeningStatus } from './recruiting-labels';
  * The hire warning (PLAN D114): the required documents not in yet (none, rejected or expired) and those delivered that nobody
  * validated, by name.
  */
-export function hireDocumentWarning(list: Pick<DocumentChecklistDto, 'items'>): { missing: string[]; unreviewed: string[] } {
+export function hireDocumentWarning(list: Pick<DocumentChecklistDto, 'items'>): {
+  missing: string[];
+  unreviewed: string[];
+} {
   const { missing, unreviewed } = requiredDocuments(list.items);
   return { missing, unreviewed };
 }
@@ -49,7 +52,11 @@ export class OpeningsRepository {
 
   list(clientId?: () => string | null) {
     return liveQuery(
-      () => this.api.get<OpeningListItemDto[]>('/v1/openings', clientId?.() ? { clientId: clientId()! } : undefined),
+      () =>
+        this.api.get<OpeningListItemDto[]>(
+          '/v1/openings',
+          clientId?.() ? { clientId: clientId()! } : undefined,
+        ),
       ['openings'],
     );
   }
@@ -59,15 +66,24 @@ export class OpeningsRepository {
   }
 
   detail(id: () => string) {
-    return liveQuery(() => this.api.get<OpeningDetailDto>(`/v1/openings/${id()}`), ['openings', 'candidates']);
+    return liveQuery(
+      () => this.api.get<OpeningDetailDto>(`/v1/openings/${id()}`),
+      ['openings', 'candidates'],
+    );
   }
 
   events(id: () => string) {
-    return liveQuery(() => this.api.get<OpeningEventDto[]>(`/v1/openings/${id()}/events`), ['openings', 'candidates']);
+    return liveQuery(
+      () => this.api.get<OpeningEventDto[]>(`/v1/openings/${id()}/events`),
+      ['openings', 'candidates'],
+    );
   }
 
   comments(id: () => string) {
-    return liveQuery(() => this.api.get<OpeningCommentDto[]>(`/v1/openings/${id()}/comments`), ['openings']);
+    return liveQuery(
+      () => this.api.get<OpeningCommentDto[]>(`/v1/openings/${id()}/comments`),
+      ['openings'],
+    );
   }
 
   /** A one-off read (dialogs), not a live query. */
@@ -79,7 +95,11 @@ export class OpeningsRepository {
     return id ? this.api.put(`/v1/openings/${id}`, body) : this.api.post('/v1/openings', body);
   }
 
-  changeStatus(id: string, status: OpeningStatus, reason: string | null): Promise<OpeningDetailDto> {
+  changeStatus(
+    id: string,
+    status: OpeningStatus,
+    reason: string | null,
+  ): Promise<OpeningDetailDto> {
     return this.api.post(`/v1/openings/${id}/status`, { status, reason });
   }
 
@@ -109,18 +129,28 @@ export class RecruitersRepository {
   private readonly api = inject(API_CLIENT);
 
   list() {
-    return liveQuery(() => this.api.get<RecruiterSummaryDto[]>('/v1/recruiters'), ['recruiters', 'users']);
+    return liveQuery(
+      () => this.api.get<RecruiterSummaryDto[]>('/v1/recruiters'),
+      ['recruiters', 'users'],
+    );
   }
 
   detail(id: () => string) {
-    return liveQuery(() => this.api.get<RecruiterDetailDto>(`/v1/recruiters/${id()}`), ['recruiters', 'openings', 'users']);
+    return liveQuery(
+      () => this.api.get<RecruiterDetailDto>(`/v1/recruiters/${id()}`),
+      ['recruiters', 'openings', 'users'],
+    );
   }
 
   staff() {
     return liveQuery(() => this.api.get<StaffOptionDto[]>('/v1/staff'), ['users']);
   }
 
-  assignOpenings(id: string, openingIds: string[], role: AssignmentRole): Promise<RecruiterDetailDto> {
+  assignOpenings(
+    id: string,
+    openingIds: string[],
+    role: AssignmentRole,
+  ): Promise<RecruiterDetailDto> {
     return this.api.post(`/v1/recruiters/${id}/openings`, { openingIds, role });
   }
 }
@@ -131,13 +161,20 @@ export class CandidatesRepository {
 
   list(openingId?: () => string | null) {
     return liveQuery(
-      () => this.api.get<CandidateListItemDto[]>('/v1/candidates', openingId?.() ? { openingId: openingId()! } : undefined),
+      () =>
+        this.api.get<CandidateListItemDto[]>(
+          '/v1/candidates',
+          openingId?.() ? { openingId: openingId()! } : undefined,
+        ),
       ['candidates'],
     );
   }
 
   detail(id: () => string) {
-    return liveQuery(() => this.api.get<CandidateDetailDto>(`/v1/candidates/${id()}`), ['candidates', 'people']);
+    return liveQuery(
+      () => this.api.get<CandidateDetailDto>(`/v1/candidates/${id()}`),
+      ['candidates', 'people'],
+    );
   }
 
   /** «Reenviar invitación» to the Candidates app (PLAN D77). */
@@ -146,7 +183,10 @@ export class CandidatesRepository {
   }
 
   history(id: () => string) {
-    return liveQuery(() => this.api.get<TimelineEntryDto[]>(`/v1/candidates/${id()}/history`), ['candidates']);
+    return liveQuery(
+      () => this.api.get<TimelineEntryDto[]>(`/v1/candidates/${id()}/history`),
+      ['candidates'],
+    );
   }
 
   notes(id: () => string) {
@@ -154,14 +194,20 @@ export class CandidatesRepository {
   }
 
   interviews(id: () => string) {
-    return liveQuery(() => this.api.get<InterviewDto[]>(`/v1/candidates/${id()}/interviews`), ['candidates']);
+    return liveQuery(
+      () => this.api.get<InterviewDto[]>(`/v1/candidates/${id()}/interviews`),
+      ['candidates'],
+    );
   }
 
   create(body: CreateCandidateRequest): Promise<CandidateDetailDto> {
     return this.api.post('/v1/candidates', body);
   }
 
-  update(id: string, body: { source: string; offeredSalary: string | null; comments: string | null }): Promise<CandidateDetailDto> {
+  update(
+    id: string,
+    body: { source: string; offeredSalary: string | null; comments: string | null },
+  ): Promise<CandidateDetailDto> {
     return this.api.put(`/v1/candidates/${id}`, body);
   }
 
@@ -178,20 +224,36 @@ export class CandidatesRepository {
     return hireDocumentWarning(list);
   }
 
-  move(id: string, stage: CandidateStage, reason: string | null, hiredAt: string | null): Promise<MoveStageResultDto> {
+  move(
+    id: string,
+    stage: CandidateStage,
+    reason: string | null,
+    hiredAt: string | null,
+  ): Promise<MoveStageResultDto> {
     return this.api.post(`/v1/candidates/${id}/stage`, { stage, reason, hiredAt });
   }
 
-  saveNote(id: string, noteId: string | null, contentHtml: string, contentJson: string | null): Promise<NoteDto> {
+  saveNote(
+    id: string,
+    noteId: string | null,
+    contentHtml: string,
+    contentJson: string | null,
+  ): Promise<NoteDto> {
     const body = { contentHtml, contentJson };
-    return noteId ? this.api.put(`/v1/candidates/${id}/notes/${noteId}`, body) : this.api.post(`/v1/candidates/${id}/notes`, body);
+    return noteId
+      ? this.api.put(`/v1/candidates/${id}/notes/${noteId}`, body)
+      : this.api.post(`/v1/candidates/${id}/notes`, body);
   }
 
   deleteNote(id: string, noteId: string): Promise<void> {
     return this.api.delete(`/v1/candidates/${id}/notes/${noteId}`);
   }
 
-  saveInterview(id: string, interviewId: string | null, body: InterviewRequest): Promise<InterviewDto> {
+  saveInterview(
+    id: string,
+    interviewId: string | null,
+    body: InterviewRequest,
+  ): Promise<InterviewDto> {
     return interviewId
       ? this.api.put(`/v1/candidates/${id}/interviews/${interviewId}`, body)
       : this.api.post(`/v1/candidates/${id}/interviews`, body);
@@ -213,23 +275,31 @@ export class PeopleRepository {
 
   /** Resolves to undefined while the person is not known yet; call `reload()` once it is. */
   checklist(personId: () => string | null, templateId: () => string | null) {
-    return liveQuery(
-      () => {
-        const id = personId();
-        return id
-          ? this.api.get<DocumentChecklistDto | undefined>(`/v1/people/${id}/documents`, templateId() ? { templateId: templateId()! } : undefined)
-          : Promise.resolve(undefined);
-      },
-      ['documents', 'people'],
-    );
+    return liveQuery(() => {
+      const id = personId();
+      return id
+        ? this.api.get<DocumentChecklistDto | undefined>(
+            `/v1/people/${id}/documents`,
+            templateId() ? { templateId: templateId()! } : undefined,
+          )
+        : Promise.resolve(undefined);
+    }, ['documents', 'people']);
   }
 
-  upload(personId: string, item: ChecklistItemDto, file: File, onProgress?: (f: number) => void): Promise<PersonDocumentDto> {
+  upload(
+    personId: string,
+    item: ChecklistItemDto,
+    file: File,
+    onProgress?: (f: number) => void,
+  ): Promise<PersonDocumentDto> {
     return uploadPersonDocument(this.api, personId, item.documentTypeId, file, onProgress);
   }
 
   /** `seenStatus` is what the page showed: a document decided since answers 409 (PLAN D116); the dates per D115. */
-  validate(document: Pick<PersonDocumentDto, 'id' | 'status'>, dates: { issuedAt?: string | null; expiresAt?: string | null } = {}): Promise<PersonDocumentDto> {
+  validate(
+    document: Pick<PersonDocumentDto, 'id' | 'status'>,
+    dates: { issuedAt?: string | null; expiresAt?: string | null } = {},
+  ): Promise<PersonDocumentDto> {
     return this.api.post(`/v1/documents/${document.id}/validate`, {
       seenStatus: document.status,
       issuedAt: dates.issuedAt ?? null,
@@ -238,12 +308,21 @@ export class PeopleRepository {
   }
 
   /** The answer's `candidateEmailed` says whether the candidate was told (PLAN D117). */
-  reject(document: Pick<PersonDocumentDto, 'id' | 'status'>, reason: string): Promise<PersonDocumentDto> {
-    return this.api.post(`/v1/documents/${document.id}/reject`, { reason, seenStatus: document.status });
+  reject(
+    document: Pick<PersonDocumentDto, 'id' | 'status'>,
+    reason: string,
+  ): Promise<PersonDocumentDto> {
+    return this.api.post(`/v1/documents/${document.id}/reject`, {
+      reason,
+      seenStatus: document.status,
+    });
   }
 
   url(documentId: string, download: boolean): Promise<{ url: string }> {
-    return this.api.get(`/v1/documents/${documentId}/url`, download ? { download: 'true' } : undefined);
+    return this.api.get(
+      `/v1/documents/${documentId}/url`,
+      download ? { download: 'true' } : undefined,
+    );
   }
 }
 
@@ -253,6 +332,9 @@ export class DashboardRepository {
   private readonly api = inject(API_CLIENT);
 
   expiringDocuments() {
-    return liveQuery(() => this.api.get<ExpiringDocumentDto[]>('/v1/dashboard/expiring-documents'), ['people']);
+    return liveQuery(
+      () => this.api.get<ExpiringDocumentDto[]>('/v1/dashboard/expiring-documents'),
+      ['people'],
+    );
   }
 }

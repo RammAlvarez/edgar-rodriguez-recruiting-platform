@@ -20,10 +20,22 @@ export const OPENING_STATUS: Record<OpeningStatus, { label: string; tone: PillTo
   cancelled: { label: 'Cancelada', tone: 'negative' },
 };
 
-export const PRIORITY: Record<OpeningPriority, string> = { high: 'Alta', medium: 'Media', low: 'Baja' };
+export const PRIORITY: Record<OpeningPriority, string> = {
+  high: 'Alta',
+  medium: 'Media',
+  low: 'Baja',
+};
 
 /** Kanban column order (SPEC §4.3). */
-export const STAGES: readonly CandidateStage[] = ['new', 'contacted', 'interview', 'suitable', 'not_suitable', 'hired', 'discarded'];
+export const STAGES: readonly CandidateStage[] = [
+  'new',
+  'contacted',
+  'interview',
+  'suitable',
+  'not_suitable',
+  'hired',
+  'discarded',
+];
 
 export const STAGE: Record<CandidateStage, { label: string; tone: PillTone }> = {
   new: { label: 'Nuevo', tone: '' },
@@ -43,11 +55,19 @@ export const SOURCES: readonly { value: CandidateSource; label: string }[] = [
   { value: 'job_board', label: 'Bolsa de trabajo' },
   { value: 'other', label: 'Otro' },
 ];
-export const SOURCE: Record<CandidateSource, string> = Object.fromEntries(SOURCES.map((s) => [s.value, s.label])) as Record<
-  CandidateSource,
-  string
->;
+export const SOURCE: Record<CandidateSource, string> = Object.fromEntries(
+  SOURCES.map((s) => [s.value, s.label]),
+) as Record<CandidateSource, string>;
 
-export const OUTCOME: Record<InterviewOutcome, string> = { pending: 'Pendiente', attended: 'Asistió', no_show: 'No se presentó', cancelled: 'Cancelada' };
+export const OUTCOME: Record<InterviewOutcome, string> = {
+  pending: 'Pendiente',
+  attended: 'Asistió',
+  no_show: 'No se presentó',
+  cancelled: 'Cancelada',
+};
 
-export const GENDER: Record<Gender, string> = { unspecified: 'Indistinto', male: 'Masculino', female: 'Femenino' };
+export const GENDER: Record<Gender, string> = {
+  unspecified: 'Indistinto',
+  male: 'Masculino',
+  female: 'Femenino',
+};

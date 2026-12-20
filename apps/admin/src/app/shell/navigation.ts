@@ -20,7 +20,12 @@ const ADMIN: readonly MeRole[] = ['administrator'];
 const RECRUITER: readonly MeRole[] = ['recruiter'];
 
 export const NAVIGATION: readonly NavSection[] = [
-  { label: null, items: [{ path: 'inicio', label: 'Inicio', icon: 'dashboard', roles: ADMIN, grant: 'recruiting' }] },
+  {
+    label: null,
+    items: [
+      { path: 'inicio', label: 'Inicio', icon: 'dashboard', roles: ADMIN, grant: 'recruiting' },
+    ],
+  },
   {
     label: null,
     items: [
@@ -33,29 +38,89 @@ export const NAVIGATION: readonly NavSection[] = [
     items: [
       { path: 'vacantes', label: 'Vacantes', icon: 'work', roles: ADMIN, grant: 'recruiting' },
       { path: 'candidatos', label: 'Candidatos', icon: 'group', roles: ADMIN, grant: 'recruiting' },
-      { path: 'reclutadores', label: 'Reclutadores', icon: 'support_agent', roles: ADMIN, grant: 'recruiting' },
+      {
+        path: 'reclutadores',
+        label: 'Reclutadores',
+        icon: 'support_agent',
+        roles: ADMIN,
+        grant: 'recruiting',
+      },
       { path: 'clientes', label: 'Clientes', icon: 'domain', roles: ADMIN, grant: 'recruiting' },
-      { path: 'reportes', label: 'Reportes', icon: 'bar_chart', roles: ADMIN, grant: 'recruiting_reports' },
+      {
+        path: 'reportes',
+        label: 'Reportes',
+        icon: 'bar_chart',
+        roles: ADMIN,
+        grant: 'recruiting_reports',
+      },
     ],
   },
   {
     label: 'Nómina',
     items: [
       { path: 'personal', label: 'Personal', icon: 'badge', roles: ADMIN, grant: 'payroll_staff' },
-      { path: 'calendario', label: 'Calendario', icon: 'calendar_month', roles: ADMIN, grant: 'payroll_attendance' },
-      { path: 'asistencia', label: 'Asistencia', icon: 'fact_check', roles: ADMIN, grant: 'payroll_attendance' },
-      { path: 'incidencias', label: 'Incidencias', icon: 'edit_note', roles: ADMIN, grant: 'payroll_incidents' },
-      { path: 'prenomina', label: 'Prenómina', icon: 'payments', roles: ADMIN, grant: 'payroll_prepayroll' },
-      { path: 'clientes-nomina', label: 'Clientes (nómina)', icon: 'business_center', roles: ADMIN, grant: 'payroll_prepayroll' },
-      { path: 'reportes-nomina', label: 'Reportes de nómina', icon: 'summarize', roles: ADMIN, grant: 'payroll_prepayroll' },
+      {
+        path: 'calendario',
+        label: 'Calendario',
+        icon: 'calendar_month',
+        roles: ADMIN,
+        grant: 'payroll_attendance',
+      },
+      {
+        path: 'asistencia',
+        label: 'Asistencia',
+        icon: 'fact_check',
+        roles: ADMIN,
+        grant: 'payroll_attendance',
+      },
+      {
+        path: 'incidencias',
+        label: 'Incidencias',
+        icon: 'edit_note',
+        roles: ADMIN,
+        grant: 'payroll_incidents',
+      },
+      {
+        path: 'prenomina',
+        label: 'Prenómina',
+        icon: 'payments',
+        roles: ADMIN,
+        grant: 'payroll_prepayroll',
+      },
+      {
+        path: 'clientes-nomina',
+        label: 'Clientes (nómina)',
+        icon: 'business_center',
+        roles: ADMIN,
+        grant: 'payroll_prepayroll',
+      },
+      {
+        path: 'reportes-nomina',
+        label: 'Reportes de nómina',
+        icon: 'summarize',
+        roles: ADMIN,
+        grant: 'payroll_prepayroll',
+      },
     ],
   },
   {
     label: 'Administración',
     items: [
-      { path: 'usuarios', label: 'Usuarios', icon: 'manage_accounts', roles: ADMIN, grant: 'users' },
+      {
+        path: 'usuarios',
+        label: 'Usuarios',
+        icon: 'manage_accounts',
+        roles: ADMIN,
+        grant: 'users',
+      },
       // SPEC §3.4 / PLAN D69: catalogs are edited by Administradores with Reclutamiento.
-      { path: 'catalogos', label: 'Catálogos', icon: 'list_alt', roles: ADMIN, grant: 'recruiting' },
+      {
+        path: 'catalogos',
+        label: 'Catálogos',
+        icon: 'list_alt',
+        roles: ADMIN,
+        grant: 'recruiting',
+      },
     ],
   },
 ];

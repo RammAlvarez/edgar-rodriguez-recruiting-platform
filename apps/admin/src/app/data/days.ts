@@ -32,6 +32,10 @@ export function daysShort(value: Days): string {
 @Pipe({ name: 'days' })
 export class DaysPipe implements PipeTransform {
   transform(value: Days, form: 'value' | 'text' | 'short' = 'value'): string {
-    return form === 'text' ? daysText(value) : form === 'short' ? daysShort(value) : daysValue(value);
+    return form === 'text'
+      ? daysText(value)
+      : form === 'short'
+        ? daysShort(value)
+        : daysValue(value);
   }
 }

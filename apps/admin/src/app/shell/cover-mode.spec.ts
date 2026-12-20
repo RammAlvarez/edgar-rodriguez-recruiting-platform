@@ -10,7 +10,7 @@ describe('CoverMode (Ver como reclutador)', () => {
 
     const reloaded = new CoverMode();
     reloaded.bindUser(() => 'admin-1');
-    expect(reloaded.active()).toEqual({ id: 'rec-1', name: 'Mónica Soto' });
+    expect(reloaded.active()).toEqual({ id: 'rec-1', name: 'Mónica Soto', readOnly: false });
     expect(reloaded.recruiterId()).toBe('rec-1');
   });
 
@@ -23,6 +23,16 @@ describe('CoverMode (Ver como reclutador)', () => {
     other.bindUser(() => 'recruiter-9');
     expect(other.active()).toBeNull();
     expect(other.recruiterId()).toBeNull();
+  });
+
+  it('keeps an inactive recruiter read-only across a reload (PLAN D122)', () => {
+    const before = new CoverMode();
+    before.bindUser(() => 'admin-1');
+    before.enter('rec-2', 'Laura Treviño', true);
+
+    const reloaded = new CoverMode();
+    reloaded.bindUser(() => 'admin-1');
+    expect(reloaded.active()).toEqual({ id: 'rec-2', name: 'Laura Treviño', readOnly: true });
   });
 
   it('is cleared by «Salir» and does nothing before anyone is signed in', () => {

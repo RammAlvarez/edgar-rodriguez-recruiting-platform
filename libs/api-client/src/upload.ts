@@ -20,7 +20,9 @@ export function uploadToPresignedUrl(
       if (e.lengthComputable) onProgress?.(e.loaded / e.total);
     };
     xhr.onload = () =>
-      xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`));
+      xhr.status >= 200 && xhr.status < 300
+        ? resolve()
+        : reject(new Error(`Upload failed (${xhr.status})`));
     xhr.onerror = () => reject(new Error('Upload failed'));
     xhr.send(file);
   });

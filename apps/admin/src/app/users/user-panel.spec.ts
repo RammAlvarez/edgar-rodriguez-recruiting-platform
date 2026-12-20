@@ -8,7 +8,16 @@ import { MfaRepository } from '../data/mfa-repository';
 import { UsersRepository } from '../data/repositories';
 import { UserPanel } from './user-panel';
 
-const user = { id: 'u-1', displayName: 'Ana', email: 'ana@x.mx', role: 'administrator', clientId: null, mfaRequired: false, isActive: true, grants: [] };
+const user = {
+  id: 'u-1',
+  displayName: 'Ana',
+  email: 'ana@x.mx',
+  role: 'administrator',
+  clientId: null,
+  mfaRequired: false,
+  isActive: true,
+  grants: [],
+};
 
 function panel(target: typeof user, me: { id: string; mfaEnabled: boolean } | null) {
   TestBed.configureTestingModule({
