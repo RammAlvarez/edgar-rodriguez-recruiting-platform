@@ -246,7 +246,7 @@ public sealed class ClientPortalTests(ApiFactory factory) : ApiTest(factory)
             var n = Assert.Single(await Of(user));
             Assert.Equal("El cliente comentó en HEB – Auxiliar de limpieza", n.Title);
             Assert.Equal("¿Pueden venir el lunes?", n.Body);
-            Assert.Equal($"/mis-vacantes/{_opening}", n.Link);
+            Assert.Equal($"/mis-vacantes/{_opening}?tab=comentarios", n.Link);
         }
         Assert.Empty(await Of(outsider.Uid));
 

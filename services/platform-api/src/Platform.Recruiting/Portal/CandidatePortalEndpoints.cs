@@ -119,7 +119,7 @@ public static class CandidatePortalEndpoints
         {
             var team = await db.Set<JobOpeningRecruiter>().Where(x => x.JobOpeningId == a.JobOpeningId).Select(x => x.UserId).ToListAsync(ct);
             await Notifier.NotifyAsync(db, team, new NotificationDraft(NotificationKind.ProfileCompleted, $"profile-completed:{person.Uid}",
-                $"{name} completó su perfil", "CURP, RFC, NSS y domicilio capturados. Revisa sus documentos.", $"/mis-candidatos/{a.Uid}"),
+                $"{name} completó su perfil", "CURP, RFC, NSS y domicilio capturados. Revisa sus documentos.", $"/mis-candidatos/{a.Uid}?tab=documentos"),
                 now, ct);
         }
     }

@@ -21,6 +21,7 @@ const me = (over: Record<string, unknown>) => ({
   mfaRequired: false,
   mfaEnabled: false,
   mfaVerified: false,
+  unansweredCommentsDigest: false,
   grants: [],
   actingFor: null,
   personId: null,
@@ -96,6 +97,7 @@ describe('when two-step verification becomes required', () => {
       mfaRequired: true,
       mfaEnabled: true,
       mfaVerified: false,
+      unansweredCommentsDigest: false,
     });
 
     changed.value = true;

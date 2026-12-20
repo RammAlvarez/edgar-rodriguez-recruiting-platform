@@ -3483,6 +3483,8 @@ export type components = {
             /** @default false */
             mfaVerified: boolean;
             phone?: null | string;
+            /** @default false */
+            unansweredCommentsDigest: boolean;
         };
         /** @enum {unknown} */
         MeRole: "administrator" | "recruiter" | "client" | "candidate";
@@ -3552,7 +3554,7 @@ export type components = {
             read: boolean;
         };
         /** @enum {unknown} */
-        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment" | "opening_status_changed" | "work_reassigned" | "profile_completed";
+        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment" | "opening_status_changed" | "work_reassigned" | "profile_completed" | "unanswered_comments";
         NotificationsDto: {
             /** Format: int32 */
             unread: number | string;
@@ -4749,6 +4751,7 @@ export type components = {
         };
         UpdateMyProfileRequest: {
             phone: null | string;
+            unansweredCommentsDigest?: null | boolean;
         };
         UpdatePositionRequest: {
             name: string;
@@ -12152,6 +12155,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -12178,6 +12190,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
         };
     };

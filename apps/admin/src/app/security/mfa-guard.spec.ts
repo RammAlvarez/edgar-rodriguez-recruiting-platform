@@ -3,7 +3,7 @@ import type { MeDto } from '@platform/shared';
 import { mfaPending } from './mfa-guard';
 
 const me = (over: Partial<MeDto>): MeDto =>
-  ({ id: 'u', displayName: 'U', email: 'u@x', role: 'administrator', clientId: null, mfaRequired: false, mfaEnabled: false, mfaVerified: false,
+  ({ id: 'u', displayName: 'U', email: 'u@x', role: 'administrator', clientId: null, mfaRequired: false, mfaEnabled: false, mfaVerified: false, unansweredCommentsDigest: false,
     grants: [], actingFor: null, personId: null, ...over }) as MeDto;
 
 describe('mfaPending', () => {

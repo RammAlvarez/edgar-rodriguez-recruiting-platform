@@ -424,7 +424,7 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
         var bell = await WithDb(db => db.Set<Platform.Core.Notifications.Notification>()
             .SingleAsync(n => n.UserId == _monica.Uid && n.Kind == Platform.Core.Notifications.NotificationKind.ProfileCompleted));
         Assert.Equal("Rosa Leal Garza completó su perfil", bell.Title);
-        Assert.Equal($"/mis-candidatos/{candidate}", bell.Link);
+        Assert.Equal($"/mis-candidatos/{candidate}?tab=documentos", bell.Link);
         Assert.True(await WithDb(db => db.Set<Person>().Where(p => p.Uid == personId).Select(p => p.IsForeign).SingleAsync()));
 
         // Saving again rings nothing.

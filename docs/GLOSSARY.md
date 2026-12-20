@@ -34,6 +34,9 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Motivo (de la pausa o cancelación, portal del cliente) | `statusReason` | The reason staff typed, shown to the client while the vacante is paused or cancelled (D118). |
 | Resultado de la entrevista: Pendiente · Asistió · No se presentó · Cancelada | `InterviewOutcome`: `Pending` · `Attended` · `NoShow` · `Cancelled` | «Cancelada» emails the candidate a notice (D119). |
 | Recordatorio de entrevista | job `interview-reminders`, `reminder_sent_at` | The day-before email (D119). |
+| Avisos de … · Solo lectura | `GET /v1/notifications` with `X-Acting-For`, `NotificationEndpoints.CoverModeReadOnly` | The covered recruiter's bell in «Ver como reclutador» (D141). |
+| volvió a subir … (antes rechazado) | `CandidateDocumentListener.UploadedAsync` | A new file after a rejection (D141). |
+| Resumen diario de comentarios del cliente sin responder | `users.unanswered_comments_digest`, `NotificationKind.UnansweredComments`, `ClientComments.UnansweredAsync` | An Administrador's opt-in in «Mi perfil» → «Avisos» (D141). |
 | Con el cliente · Contacto del cliente | `interviews.with_client`, `client_contact_id`, `InterviewOptionsDto.contacts` | The client's people interview, optionally a named contact of the vacante's client (D140). |
 | Lugar (sitios del cliente) | `InterviewOptionsDto.sites` (`InterviewSiteDto.label`) | «Programar entrevista» offers the client's active sites; free text still allowed (D140). |
 | «… asistió. ¿Lo mueves a Apto o No apto?» · «… no se presentó. ¿Reprogramas o lo descartas?» | `nextStepAfterResult` (`InterviewFlow`) | What a new result proposes; never automatic (D140). |

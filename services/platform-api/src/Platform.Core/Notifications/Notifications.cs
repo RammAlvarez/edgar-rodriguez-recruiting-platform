@@ -30,6 +30,12 @@ public enum NotificationKind
     WorkReassigned,
     /// <summary>The candidate completed «Mi perfil» (CURP, RFC, NSS, address) for the first time; told to líder and apoyo (PLAN D136).</summary>
     ProfileCompleted,
+
+    /// <summary>
+    /// The daily line of an Administrador who opted in: vacantes whose last client comment has no reply yet (PLAN D141); goes out in
+    /// the digest email.
+    /// </summary>
+    UnansweredComments,
 }
 
 /// <summary>
@@ -139,20 +145,26 @@ public sealed record NotificationDto(Guid Id, NotificationKind Kind, string Titl
 /// <summary>The bell: the latest items and how many are unread.</summary>
 public sealed record NotificationsDto(int Unread, IReadOnlyList<NotificationDto> Items);
 
-/// <summary>The bell (SPEC §3.5): the caller's own notifications only — staff of the admin app.</summary>
+/// <summary>
+/// The bell (SPEC §3.5): the caller's own notifications only — staff of the admin app; in cover mode the covered recruiter's,
+/// read only (PLAN D141).
+/// </summary>
 public static class NotificationEndpoints
 {
     public const string Tag = "notifications";
 
     public static readonly AccessRule Access = AccessRule.ForRoles(UserRole.Administrator, UserRole.Recruiter);
 
+    public const string CoverModeReadOnly = "En «Ver como reclutador» los avisos son de solo lectura.";
+
     public static IEndpointRouteBuilder MapNotificationEndpoints(this IEndpointRouteBuilder v1)
     {
         var g = v1.MapGroup("/notifications").WithTags("Notifications");
 
+        // PLAN D141 (audit A-10): in «Ver como reclutador» the bell is the covered recruiter's, read only.
         g.MapGet("", async (DbContext db, RequestContext ctx, CancellationToken ct) =>
             {
-                var me = ctx.RequiredPrincipal.UserId;
+                var me = ctx.ScopeUserId;
                 var mine = db.Set<Notification>().AsNoTracking().Where(n => n.UserId == me);
                 var items = await mine.OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id).Take(50)
                     .Select(n => new NotificationDto(n.Uid, n.Kind, n.Title, n.Body, n.Link, n.CreatedAt, n.ReadAt != null)).ToListAsync(ct);
@@ -162,6 +174,8 @@ public static class NotificationEndpoints
 
         g.MapPost("/{id:guid}/read", async (Guid id, DbContext db, RequestContext ctx, IClock clock, CancellationToken ct) =>
             {
+                if (ctx.ActingFor is not null)
+                    return ApiResults.Forbidden(CoverModeReadOnly);
                 var me = ctx.RequiredPrincipal.UserId;
                 var n = await db.Set<Notification>().SingleOrDefaultAsync(x => x.Uid == id && x.UserId == me, ct);
                 if (n is null)
@@ -171,17 +185,20 @@ public static class NotificationEndpoints
                 return TypedResults.NoContent();
             })
             .WithName("ReadNotification").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .Invalidates(Tag).RequireAccess(Access);
 
         g.MapPost("/read-all", async (DbContext db, RequestContext ctx, IClock clock, CancellationToken ct) =>
             {
+                if (ctx.ActingFor is not null)
+                    return ApiResults.Forbidden(CoverModeReadOnly);
                 var me = ctx.RequiredPrincipal.UserId;
                 var now = clock.UtcNow;
                 await db.Set<Notification>().Where(n => n.UserId == me && n.ReadAt == null)
                     .ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, now), ct);
                 return TypedResults.NoContent();
             })
-            .WithName("ReadAllNotifications").Produces(StatusCodes.Status204NoContent).Invalidates(Tag).RequireAccess(Access);
+            .WithName("ReadAllNotifications").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status403Forbidden).Invalidates(Tag).RequireAccess(Access);
 
         return v1;
     }

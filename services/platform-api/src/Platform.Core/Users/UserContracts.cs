@@ -51,7 +51,8 @@ public sealed record UserWorkloadDto(int LeadOpenings, int SupportOpenings, int 
     Guid? SuggestedReplacementId, IReadOnlyList<RecruiterOptionDto> Replacements);
 
 /// <summary>«Mi perfil»: what a staff user edits about themselves (PLAN D104).</summary>
-public sealed record UpdateMyProfileRequest(string? Phone);
+/// <summary><see cref="UnansweredCommentsDigest"/>: an Administrador's opt-in (PLAN D141); null leaves it unchanged.</summary>
+public sealed record UpdateMyProfileRequest(string? Phone, bool? UnansweredCommentsDigest = null);
 
 public static class UserMessages
 {

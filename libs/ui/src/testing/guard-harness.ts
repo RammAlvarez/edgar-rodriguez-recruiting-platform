@@ -7,7 +7,7 @@ import { hasGrant, Session, type SessionState } from '../session';
 
 /** For specs only (not exported from the index): the signed-in user as `/v1/me` would describe them. */
 export const makeMe = (role: MeRole, grants: PermissionModule[] = []): MeDto =>
-  ({ id: 'u', displayName: 'U', email: 'u@x', role, clientId: null, mfaRequired: false, mfaEnabled: false, mfaVerified: false,
+  ({ id: 'u', displayName: 'U', email: 'u@x', role, clientId: null, mfaRequired: false, mfaEnabled: false, mfaVerified: false, unansweredCommentsDigest: false,
     grants: grants.map((module) => ({ module, clientId: null })), actingFor: null, personId: null }) as unknown as MeDto;
 
 /**

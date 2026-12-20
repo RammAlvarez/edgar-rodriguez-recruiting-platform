@@ -23,10 +23,12 @@ public sealed class NotificationTests(ApiFactory factory) : ApiTest(factory)
     private HttpClient _owner = null!;
     private User _monica = null!;
     private Guid _opening;
+    private Guid _heb;
 
     private async Task ArrangeRecruiting()
     {
         var heb = await WithDb(db => db.AddClient("HEB"));
+        _heb = heb.Uid;
         _monica = await WithDb(db => db.AddUser(UserRole.Recruiter, "Mónica Soto"));
         _owner = await AsOwner();
         _opening = (await BodyOf(await _owner.PostAsJsonAsync("/v1/openings", OpeningTests.NewOpening(heb.Uid, _monica.Uid)))).GetProperty("id").GetGuid();
@@ -117,7 +119,7 @@ public sealed class NotificationTests(ApiFactory factory) : ApiTest(factory)
         await me.PostAsync("/v1/candidate-portal/privacy-notice", null);
         await Upload(me, person, types["INE"]);
         var told = Assert.Single(await Of(_monica.Uid));
-        Assert.Equal((NotificationKind.DocumentUploaded, $"/mis-candidatos/{candidate}"), (told.Kind, told.Link));
+        Assert.Equal((NotificationKind.DocumentUploaded, $"/mis-candidatos/{candidate}?tab=documentos"), (told.Kind, told.Link));
         Assert.StartsWith("Rosa Leal Garza subió", told.Title, StringComparison.Ordinal);
 
         var monica = Client(_monica.AuthUid);
@@ -150,6 +152,120 @@ public sealed class NotificationTests(ApiFactory factory) : ApiTest(factory)
 
         var told = Assert.Single(await Of(_monica.Uid));
         Assert.Equal("Rosa Leal Garza reemplazó CURP, que ya estaba validado", told.Title);
+    }
+
+    private async Task<HttpClient> AsCandidate(string email)
+    {
+        var me = AsEmail(email);
+        Assert.Equal(HttpStatusCode.OK, (await me.PostAsync("/v1/me/sessions", null)).StatusCode);
+        await me.PostAsync("/v1/candidate-portal/privacy-notice", null);
+        return me;
+    }
+
+    [Fact]
+    public async Task An_upload_tells_the_lider_the_apoyo_and_the_applications_recruiter_on_the_documents_tab()
+    {
+        // PLAN D141 (audit A-10): the apoyo used to get nothing.
+        await ArrangeRecruiting();
+        var pricila = await WithDb(db => db.AddUser(UserRole.Recruiter, "Pricila de León"));
+        var laura = await WithDb(db => db.AddUser(UserRole.Recruiter, "Laura Treviño"));
+        Assert.Equal(HttpStatusCode.OK, (await _owner.PostAsJsonAsync($"/v1/openings/{_opening}/recruiters",
+            new { userIds = new[] { pricila.Uid }, role = "support" })).StatusCode);
+        var (candidate, person, email) = await Capture();
+        // Captured by Laura in cover of nobody: she is the application's recruiter without being on the vacante.
+        await WithDb(db => db.Set<Platform.Recruiting.Candidates.Candidate>().Where(c => c.Uid == candidate)
+            .ExecuteUpdateAsync(u => u.SetProperty(c => c.RecruiterId, laura.Uid)));
+        await WithDb(db => db.Set<Notification>().ExecuteDeleteAsync());
+        var types = await DocumentTypes();
+
+        await Upload(await AsCandidate(email), person, types["INE"]);
+
+        foreach (var user in new[] { _monica.Uid, pricila.Uid, laura.Uid })
+        {
+            var n = Assert.Single(await Of(user));
+            Assert.Equal(NotificationKind.DocumentUploaded, n.Kind);
+            Assert.Equal($"/mis-candidatos/{candidate}?tab=documentos", n.Link);
+        }
+    }
+
+    [Fact]
+    public async Task A_new_file_after_a_rejection_says_volvio_a_subir()
+    {
+        await ArrangeRecruiting();
+        var (_, person, email) = await Capture();
+        var types = await DocumentTypes();
+        var me = await AsCandidate(email);
+        await Upload(me, person, types["CURP"]);
+        var curp = await WithDb(db => db.Set<PersonDocument>().Where(d => d.PersonId == person).Select(d => d.Uid).SingleAsync());
+        Assert.Equal(HttpStatusCode.OK, (await _owner.PostAsJsonAsync($"/v1/documents/{curp}/reject",
+            new { reason = "Ilegible", seenStatus = "delivered" })).StatusCode);
+
+        await Upload(me, person, types["CURP"]);
+
+        Assert.Equal(["Rosa Leal Garza subió CURP", "Rosa Leal Garza volvió a subir CURP (antes rechazado)"],
+            (await Of(_monica.Uid)).Select(n => n.Title));
+    }
+
+    [Fact]
+    public async Task In_cover_mode_the_bell_is_the_covered_recruiters_and_read_only()
+    {
+        await ArrangeRecruiting();
+        var (_, person, email) = await Capture();
+        await Upload(await AsCandidate(email), person, (await DocumentTypes())["INE"]);
+        var (admin, _) = await SignedIn(UserRole.Administrator, new UserPermission { Module = PermissionModule.Recruiting });
+        var covering = Client(admin.AuthUid, actingFor: _monica.Uid.ToString());
+
+        var bell = await BodyOf(await covering.GetAsync("/v1/notifications"));
+        Assert.Equal(1, bell.GetProperty("unread").GetInt32());
+        var id = bell.GetProperty("items")[0].GetProperty("id").GetGuid();
+        foreach (var refused in new[] { await covering.PostAsync($"/v1/notifications/{id}/read", null), await covering.PostAsync("/v1/notifications/read-all", null) })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+            Assert.Equal("En «Ver como reclutador» los avisos son de solo lectura.", await DetailOf(refused));
+        }
+        Assert.Equal(1, (await BodyOf(await Client(_monica.AuthUid).GetAsync("/v1/notifications"))).GetProperty("unread").GetInt32());
+        // Outside cover mode the Administrador sees only her own.
+        Assert.Equal(0, (await BodyOf(await Client(admin.AuthUid).GetAsync("/v1/notifications"))).GetProperty("items").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task An_Administrador_who_opts_in_gets_the_unanswered_client_comments_in_the_digest()
+    {
+        await ArrangeRecruiting();
+        var (admin, adminHttp) = await SignedIn(UserRole.Administrator, new UserPermission { Module = PermissionModule.Recruiting });
+        var (other, _) = await SignedIn(UserRole.Administrator, new UserPermission { Module = PermissionModule.Recruiting });
+        var gabriela = await WithDb(db => db.AddUser(UserRole.Client, "Gabriela Villarreal", clientId: _heb));
+        await WithDb(db => db.AcceptClientNotice(gabriela.Uid));
+        var portal = Client(gabriela.AuthUid);
+
+        // Only an Administrador may opt in; «me» says so.
+        var monica = Client(_monica.AuthUid);
+        Assert.Equal(HttpStatusCode.BadRequest, (await monica.PutAsJsonAsync("/v1/me/profile", new { phone = (string?)null, unansweredCommentsDigest = true })).StatusCode);
+        var me = await BodyOf(await adminHttp.PutAsJsonAsync("/v1/me/profile", new { phone = (string?)null, unansweredCommentsDigest = true }));
+        Assert.True(me.GetProperty("unansweredCommentsDigest").GetBoolean());
+        Assert.True((await BodyOf(await adminHttp.GetAsync("/v1/me"))).GetProperty("unansweredCommentsDigest").GetBoolean());
+        // Saving the phone alone leaves the choice as it is.
+        Assert.True((await BodyOf(await adminHttp.PutAsJsonAsync("/v1/me/profile", new { phone = (string?)null }))).GetProperty("unansweredCommentsDigest").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.OK, (await portal.PostAsJsonAsync($"/v1/client-portal/openings/{_opening}/comments", new { body = "¿Hay avances?" })).StatusCode);
+        await Job("notifications-digest");
+
+        var line = Assert.Single(await Of(admin.Uid));
+        Assert.Equal(NotificationKind.UnansweredComments, line.Kind);
+        Assert.Equal("HEB – Auxiliar de limpieza: comentario del cliente sin responder", line.Title);
+        Assert.Equal($"/vacantes/{_opening}?tab=comentarios", line.Link);
+        Assert.Contains("comentario del cliente sin responder", Assert.Single(Factory.Email.To(admin.Email)).Subject, StringComparison.Ordinal);
+        Assert.Empty(await Of(other.Uid));
+
+        // An internal note answers nothing; a reply to the client does, and the next day there is no line.
+        await _owner.PostAsJsonAsync($"/v1/openings/{_opening}/comments", new { body = "Revisar", visibleToClient = false });
+        Factory.Clock.Now = DateTimeOffset.UtcNow.AddDays(1);
+        await Job("notifications-digest");
+        Assert.Equal(2, (await Of(admin.Uid)).Count);
+        await _owner.PostAsJsonAsync($"/v1/openings/{_opening}/comments", new { body = "Sí, mañana", visibleToClient = true });
+        Factory.Clock.Now = DateTimeOffset.UtcNow.AddDays(2);
+        await Job("notifications-digest");
+        Assert.Equal(2, (await Of(admin.Uid)).Count);
     }
 
     [Fact]

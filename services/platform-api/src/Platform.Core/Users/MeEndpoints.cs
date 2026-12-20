@@ -38,7 +38,8 @@ public sealed record MeDto(
     Guid? PersonId,
     bool MfaEnabled = false,
     bool MfaVerified = false,
-    string? Phone = null);
+    string? Phone = null,
+    bool UnansweredCommentsDigest = false);
 
 /// <summary>Where the «Cambiar contraseña» link went (PLAN D138).</summary>
 public sealed record PasswordEmailResultDto(string Email);
@@ -97,8 +98,18 @@ public static class MeEndpoints
             {
                 var user = await db.Set<User>().SingleAsync(u => u.Uid == ctx.RequiredPrincipal.UserId, ct);
                 user.Phone = r.Phone.Clean();
+                // PLAN D141: only an Administrador opts in to the unanswered-comments digest; left out, it stays as it is.
+                if (r.UnansweredCommentsDigest is { } digest)
+                {
+                    if (digest && user.Role != UserRole.Administrator)
+                        return ApiResults.Validation(new Dictionary<string, string[]>
+                        {
+                            ["unansweredCommentsDigest"] = ["Este resumen es solo para administradores."],
+                        });
+                    user.UnansweredCommentsDigest = digest;
+                }
                 await db.SaveChangesAsync(ct);
-                return Results.Ok(Me(ctx) with { Phone = user.Phone });
+                return Results.Ok(Me(ctx) with { Phone = user.Phone, UnansweredCommentsDigest = user.UnansweredCommentsDigest });
             })
             .WithName("UpdateMyProfile")
             .WithTags("Users")
@@ -145,6 +156,7 @@ public static class MeEndpoints
         };
         return new MeDto(p.UserId, p.DisplayName, p.Email, role, p.ClientId, p.MfaRequired,
             p.Grants.Select(g => new GrantDto(g.Module, g.ClientId)).ToList(),
-            ctx.ActingFor is { } a ? new ActingForDto(a.UserId, a.DisplayName) : null, null, p.MfaEnabled, p.MfaVerified, p.Phone);
+            ctx.ActingFor is { } a ? new ActingForDto(a.UserId, a.DisplayName) : null, null, p.MfaEnabled, p.MfaVerified, p.Phone,
+            p.UnansweredCommentsDigest);
     }
 }

@@ -26,6 +26,12 @@ public sealed class User : IStamped
     public DateTimeOffset? InvitedAt { get; set; }
     public DateTimeOffset? AcceptedAt { get; set; }
 
+    /// <summary>
+    /// An Administrador's opt-in (Mi perfil, PLAN D141): the daily digest also lists the vacantes whose last client comment has
+    /// no reply.
+    /// </summary>
+    public bool UnansweredCommentsDigest { get; set; }
+
     public List<UserPermission> Permissions { get; set; } = [];
 
     public DateTimeOffset CreatedAt { get; set; }

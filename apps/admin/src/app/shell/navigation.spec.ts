@@ -11,6 +11,7 @@ const me = (role: MeRole, grants: PermissionModule[] = []): MeDto => ({
   mfaRequired: false,
   mfaEnabled: false,
   mfaVerified: false,
+  unansweredCommentsDigest: false,
   grants: grants.map((module) => ({ module, clientId: null })),
   actingFor: null,
   personId: null,

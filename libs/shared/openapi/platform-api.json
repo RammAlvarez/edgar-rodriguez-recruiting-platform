@@ -9386,6 +9386,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -9399,6 +9409,16 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -14109,6 +14129,10 @@
               "null",
               "string"
             ]
+          },
+          "unansweredCommentsDigest": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -14386,7 +14410,8 @@
           "client_comment",
           "opening_status_changed",
           "work_reassigned",
-          "profile_completed"
+          "profile_completed",
+          "unanswered_comments"
         ]
       },
       "NotificationsDto": {
@@ -19358,6 +19383,12 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "unansweredCommentsDigest": {
+            "type": [
+              "null",
+              "boolean"
             ]
           }
         }

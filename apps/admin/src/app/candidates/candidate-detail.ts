@@ -21,6 +21,7 @@ import { NoteEditor, type NoteDraft } from './note-editor';
 import { PersonPanel, type PersonPanelData } from './person-panel';
 import { pendingAuthorization, StageMove } from './stage-move';
 import { DaysPipe } from '../data/days';
+import { urlTab } from '../shell/tab-param';
 
 /**
  * «Perfil del candidato» (SPEC §4.2, ARCHITECTURE §9 2b): header with name, vacante, etapa, reclutador; left column
@@ -158,7 +159,7 @@ import { DaysPipe } from '../data/days';
             </section>
           </div>
           <div class="right">
-            <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+            <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms" [selectedIndex]="tab.index()" (selectedIndexChange)="tab.select($event)">
               <mat-tab label="Documentos">
                 @if (checklist.value(); as list) {
                   <ui-document-checklist [checklist]="list" [canReview]="true" [uploading]="uploading()"
@@ -315,6 +316,8 @@ export class CandidateDetail {
   readonly base = this.workspace ? '/mis-candidatos' : '/candidatos';
   readonly openingBase = this.workspace ? '/mis-vacantes' : '/vacantes';
 
+  /** `?tab=documentos` from a bell (PLAN D141). */
+  readonly tab = urlTab(['documentos', 'entrevistas', 'historial']);
   readonly candidate = this.repo.detail(() => this.candidateId);
   readonly notes = this.repo.notes(() => this.candidateId);
   readonly interviews = this.repo.interviews(() => this.candidateId);

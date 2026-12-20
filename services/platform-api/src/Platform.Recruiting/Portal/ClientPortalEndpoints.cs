@@ -168,7 +168,7 @@ public static class ClientPortalEndpoints
             return;
         var name = (await OpeningQueries.DisplayNames(db, [openingId], ct)).GetValueOrDefault(openingId) ?? "una vacante";
         await Notifier.NotifyAsync(db, recruiters, new NotificationDraft(NotificationKind.ClientComment, $"client-comment:{comment.Uid}",
-                $"El cliente comentó en {name}", comment.Body, $"/mis-vacantes/{openingId}"),
+                $"El cliente comentó en {name}", comment.Body, $"/mis-vacantes/{openingId}?tab=comentarios"),
             clock.UtcNow, ct);
     }
 

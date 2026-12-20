@@ -100,7 +100,7 @@ edgar-rodriguez-recruiting-platform/
 | `period-roll` | daily 02:00 | creates the next period per payroll group from its cut-off weekday |
 | `status-roll` | daily 02:05 | returns expired vacation / sick-leave / suspension periods to `active` |
 | `document-expiry` | daily 03:00 | marks expired documents, queues 30/7-day reminders |
-| `notifications-digest` | daily 08:00 | sends pending email notifications through `EmailSender` |
+| `notifications-digest` | daily 08:00 | adds the opted-in Administradores' «comentarios del cliente sin responder» line (PLAN D141), then sends pending email notifications through `EmailSender` |
 | `interview-reminders` | daily 10:00 | emails each candidate whose «Pendiente» interview is tomorrow (Monterrey), on an open application of a vacante that is not paused, once per date (`interviews.reminder_sent_at`, claimed before the send; skipped interviews are not marked so concurrent runs send once; best-effort, a failed send is not retried; PLAN D119) |
 
 - Time zones: each payroll group has an IANA zone; "today", lock times and `yyyy-MM-dd` date keys are computed in that zone on the server.

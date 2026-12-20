@@ -125,7 +125,7 @@ public sealed class AuthenticationMiddleware(RequestDelegate next)
                 user.Role == UserRole.Administrator
                     ? user.Permissions.Select(p => new Grant(p.Module, p.ClientId)).ToList()
                     : [],
-                mfaEnabled, mfaVerified, user.Phone);
+                mfaEnabled, mfaVerified, user.Phone, user.UnansweredCommentsDigest);
 
             // Verificación en dos pasos (D89): staff who have it, or must, pass the code before anything but /me and /me/mfa.
             if (user.Role is UserRole.Administrator or UserRole.Recruiter && (mfaEnabled || user.MfaRequired) && !mfaVerified

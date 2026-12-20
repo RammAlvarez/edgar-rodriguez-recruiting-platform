@@ -26,6 +26,7 @@ import { OpeningPanel, type OpeningPanelData } from './opening-panel';
 import { prompt } from './prompt-dialog';
 import { REASON_HINT, statusChangeBody } from './status-change';
 import { DaysPipe } from '../data/days';
+import { urlTab } from '../shell/tab-param';
 
 /**
  * «Detalle de vacante» (SPEC §4.1, ARCHITECTURE §9 2a): "Cliente – Puesto", status, counters, líder; tabs Pipeline (Kanban),
@@ -117,7 +118,7 @@ import { DaysPipe } from '../data/days';
           <div class="kpi"><div class="label">Días abierta</div><div class="value">{{ o.daysOpen | days }}</div></div>
           <div class="kpi wide"><div class="label">Sueldo mensual</div><div class="value">{{ (o.monthlySalary | money: true) || '—' }}</div></div>
         </div>
-        <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+        <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms" [selectedIndex]="tab.index()" (selectedIndexChange)="tab.select($event)">
           <mat-tab label="Pipeline">
             <div class="tab-actions">
               @if (o.status === 'open' || o.status === 'in_progress') {
@@ -320,6 +321,8 @@ export class OpeningDetail {
   readonly base = this.workspace ? '/mis-vacantes' : '/vacantes';
   readonly candidateBase = this.workspace ? '/mis-candidatos' : '/candidatos';
 
+  /** `?tab=comentarios` from a bell (PLAN D141). */
+  readonly tab = urlTab(['pipeline', 'candidatos', 'documentos', 'comentarios', 'actividad']);
   readonly opening = this.repo.detail(() => this.openingId);
   readonly sortBy: Record<string, (c: CandidateListItemDto) => SortValue> = {
     name: (c) => c.fullName,
