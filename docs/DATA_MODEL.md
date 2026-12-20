@@ -106,6 +106,7 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | `document_template_scope` | `candidate`, `employee` |
 | `payment_type` | `spei` (1), `tef` (2), `baz_transfer` (3) |
 | `manual_payment_method` | `cash`, `check`, `other` — how a line was paid outside the bank files (PLAN D94) |
+| `privacy_audience` | `candidate`, `client` — who an aviso de privacidad is for (§3.12, PLAN D128) |
 | `notification_kind` | `document_expiring`, `document_uploaded`, `opening_idle`, `attendance_missing`, `period_in_review`, `user_invited`, `opening_assigned` (D102), `client_comment` (D107: a client's comment in the Clients app, to the vacante's líder and apoyo), `opening_status_changed` (D118: a vacante paused, cancelled or reopened, to its líder and apoyo), `work_reassigned` (D122: a deactivated recruiter's work handed to the user, one item) — as built; `comment_posted` was never added |
 
 ---
@@ -199,7 +200,7 @@ The shared registry. Columns were chosen so every bank layout can be produced wi
 | street, ext_number, neighborhood, postal_code (5), municipality, state | text | |
 | source | candidate_source | how the person first reached us |
 | notes | text | |
-| privacy_notice_accepted_at | timestamptz | when the person accepted the aviso de privacidad in the Candidates app (ARCHITECTURE §6, PLAN D77) |
+| privacy_notice_accepted_at | timestamptz | when the person last accepted the aviso de privacidad in the Candidates app (ARCHITECTURE §6, PLAN D77); kept in step with `privacy_notice_acceptances` (§3.12, PLAN D128), which holds the versions and consents |
 | deleted_at | timestamptz | soft delete (LFPDPPP erasure handled by anonymization job) |
 | xmin (system column) | xid | the row version, mapped as `Person.Version` (EF concurrency token, no column added): edits send it back and a stale one answers 409 (PLAN D121) |
 
@@ -277,6 +278,34 @@ notifications(id, user_id FK, kind notification_kind, title, body, link, dedupe_
 ```
 
 Catalog rows are deactivated (`is_active`), never deleted, so past records keep their labels; only `holidays` rows are deleted (a wrong date). `POST /v1/catalogs/holidays/statutory {year}` adds the LFT art. 74 days of a year (fraction IX, election days, by hand).
+
+### 3.12 `privacy_notices` and `privacy_notice_acceptances` (PLAN D128, D129)
+
+The avisos de privacidad (LFPDPPP 2025) of the two portals, versioned. Edited in Catálogos → Avisos de privacidad.
+
+| `privacy_notices` column | Type | Notes |
+|---|---|---|
+| id / uid | bigint identity / uuid UNIQUE | |
+| audience | privacy_audience NOT NULL | `candidate` (Candidates app) or `client` (Clients app) |
+| version | int NOT NULL CHECK ≥ 1 | UNIQUE `(audience, version)`; the highest of an audience is the current one |
+| body | text NOT NULL | Markdown subset (`#`/`##` headings, paragraphs, `- ` / `1. ` lists, `**bold**`, `*italic*`); ≤ 50,000 characters (API) |
+| published_at | timestamptz NOT NULL | |
+| published_by | uuid FK → users.uid NULL | null for version 1, seeded by the migration `PrivacyNotices` (texts recorded in `docs/AVISO_DE_PRIVACIDAD_CANDIDATOS.md` and `docs/AVISO_DE_PRIVACIDAD_CLIENTES.md`) |
+
+Immutable: the trigger `tr_privacy_notices_immutable` refuses UPDATE and DELETE; a change is a new version.
+
+| `privacy_notice_acceptances` column | Type | Notes |
+|---|---|---|
+| id / uid | bigint identity / uuid UNIQUE | |
+| notice_id | uuid FK → privacy_notices.uid NOT NULL | the version accepted |
+| person_id | uuid FK → people.uid NULL | a candidate's acceptance |
+| user_id | uuid FK → users.uid NULL | a Cliente user's acceptance; CHECK exactly one of `person_id`, `user_id` |
+| accepted_at | timestamptz NOT NULL | |
+| data_use | boolean NOT NULL CHECK true | the finalidades necesarias, sueldo ofrecido included (patrimonial data, art. 7) |
+| client_transfer | boolean NOT NULL | candidates: the vacante's company may see name, sueldo ofrecido, interview, documents % and fecha de ingreso from Apto (art. 35); false for clients |
+| talent_pool | boolean NOT NULL | candidates: keep the profile for other vacantes (bolsa de talento), optional; false for clients |
+
+Append-only: «Mis autorizaciones» adds a row for the current version. The **latest row** of a person or user (any version) holds the consents in force; the current version is accepted when a row for it exists. Indexes `(person_id, accepted_at)`, `(user_id, accepted_at)`, `(notice_id)`. The migration carried every `people.privacy_notice_accepted_at` over as an acceptance of candidate version 1 with `client_transfer = true` (the earlier summary already told them of the transfer) and `talent_pool = false`.
 
 ---
 
@@ -867,11 +896,12 @@ Input to every decision: `uid` from `IAuthProvider.VerifyAsync`, `role` and `is_
 
 | Role | Rule |
 |---|---|
-| `client` | `job_openings.client_id = :client_id AND visible_to_client` with `gender_requirement` and `age_range` excluded from the DTO; `candidates` through those openings; person fields masked until `stage ∈ (suitable, hired)`, `offered_salary` visible from `suitable`; never `person_documents`, `person_bank_accounts`, payroll or bank tables |
+| `client` | `job_openings.client_id = :client_id AND visible_to_client` with `gender_requirement` and `age_range` excluded from the DTO; `candidates` through those openings; person fields masked until `stage ∈ (suitable, hired)` **and** the person's latest `privacy_notice_acceptances` row has `client_transfer` (PLAN D129; otherwise initials and «Pendiente de autorización del candidato», plus `hired_at` of a hire), `offered_salary` visible from `suitable` under the same rule; never `person_documents`, `person_bank_accounts`, payroll or bank tables |
 | `recruiter` | `job_openings` where `lead_recruiter_id = :uid OR id IN job_opening_recruiters(:uid)`; candidates of those; `person_documents` of those people; nothing in payroll or bank tables, reports |
 | `administrator` (cover mode) | the API receives header `X-Acting-For: <recruiter user uid>`; data scope = that recruiter's rule below, writes stamped with `acting_for_user_id`, `candidates.recruiter_id` defaults to the recruiter. Only `administrator` may send the header. For an inactive recruiter only reads are allowed (PLAN D122). |
 | `administrator` | everything, minus modules without a grant (`recruiting` covers Inicio, Vacantes, Candidatos, Reclutadores, Clientes and catalog edits — PLAN D69); `client_id`-scoped grants add `payroll_groups.client_id = :client` filters on payroll/bank tables; `payroll_payment_files` is required to generate any `payment_batches` row, `payroll_card_requests` for `registration_batches` |
-| candidate (Candidates app) | own `people` row (via `candidates.person_id` matched by verified email) and own `person_documents` — upload and view, never validate or reject; no `users` row; exactly one person may match the email (PLAN D77) |
+| candidate (Candidates app) | own `people` row (via `candidates.person_id` matched by verified email) and own `person_documents` — upload and view, never validate or reject; own `privacy_notice_acceptances` (add only); no `users` row; exactly one person may match the email (PLAN D77) |
+| anyone (no session) | only `GET /v1/privacy-notices/{audience}/current`, the current aviso de privacidad (`AccessRule.Anonymous`, PLAN D130) |
 
 ---
 

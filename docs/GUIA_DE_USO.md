@@ -281,7 +281,8 @@ Todo Reclutamiento está en el menú lateral, bajo **Reclutamiento**: *Vacantes*
    ![Entrar a Mi postulación](guia/img/20-entrar.png)
    ![Enlace enviado](guia/img/20-enlace-enviado.png)
 
-2. ☐ La primera vez aparece el **aviso de privacidad** → marque «He leído el aviso de privacidad…» → **Continuar**.
+2. ☐ La primera vez aparece el **aviso de privacidad** → marque «He leído el aviso de privacidad…» y, para que la
+   empresa vea su nombre cuando lo seleccionen, «Autorizo que, cuando me seleccionen…» → **Continuar**.
 
    ![Aviso de privacidad](guia/img/20b-aviso.png)
 
@@ -308,13 +309,14 @@ Todo Reclutamiento está en el menú lateral, bajo **Reclutamiento**: *Vacantes*
 
 **Quién:** el contacto del cliente.
 
-1. ☐ El correo «Tu acceso al Portal de clientes» lleva al portal → escriba su correo → abra el enlace que le llega →
-   **Mis vacantes** muestra cada vacante con su avance por etapa, **sin** sueldo, sexo ni edad.
+1. ☐ El correo «Tu acceso al Portal de clientes» lleva al portal → escriba su correo → abra el enlace que le llega → la primera vez
+   acepte el **aviso de privacidad** (y el compromiso de confidencialidad sobre los candidatos) → **Mis vacantes** muestra cada vacante con su avance por etapa, **sin** sueldo, sexo ni edad.
 
    ![Mis vacantes en el portal del cliente](guia/img/30a-cliente-vacantes.png)
 
 2. ☐ Abra la vacante → los candidatos aparecen con **iniciales** hasta que son *Apto*; a partir de *Apto* ve el
-   nombre completo, el sueldo ofrecido, la entrevista y el porcentaje de documentos.
+   nombre completo, el sueldo ofrecido, la entrevista y el porcentaje de documentos, si el candidato lo autorizó (si no,
+   «Pendiente de autorización del candidato»).
 
    ![Vacante en el portal del cliente](guia/img/30-cliente-vacante.png)
 
@@ -335,7 +337,7 @@ Todo Reclutamiento está en el menú lateral, bajo **Reclutamiento**: *Vacantes*
 3. ☐ La campana del reclutador tiene «… subió Identificación oficial».
 4. ☐ Pestaña **Comentarios del cliente** de la vacante → está el comentario de 4.6; respóndalo.
 5. ☐ Mueva a **Apto** → recargue la App Clientes: ahora ve el nombre completo, sueldo ofrecido, entrevista y
-   porcentaje de documentos.
+   porcentaje de documentos (el candidato autorizó compartirlos en el aviso de privacidad).
 6. ☐ Botón de etapa → **«Mover a Contratado»** → capture la fecha de ingreso → **«Marcar como contratado»** → «… 1 de
    2 cubiertas». Si faltan documentos obligatorios, el diálogo lo **avisa** («Faltan N documentos obligatorios por
    entregar»), pero permite contratar. Con el segundo contratado la vacante queda *Cubierta*.
@@ -492,7 +494,7 @@ La semana aparece sola en cuanto hay asistencia capturada en ella.
 | **Una persona, un registro** | Si alguien ya existe (misma CURP o RFC), la plataforma lo encuentra y no lo duplica, en cualquiera de los dos negocios. |
 | **Asistencia** | Se captura diario; lo no capturado cuenta como no trabajado; los días cerrados se corrigen con motivo. |
 | **Cuentas bancarias** | Se guardan cifradas; en pantalla solo se ven los últimos 4 dígitos. |
-| **Lo que ve el cliente** | Nunca sueldo, sexo, edad ni documentos personales; el nombre completo solo desde *Apto*. |
+| **Lo que ve el cliente** | Nunca sueldo, sexo, edad ni documentos personales; el nombre completo solo desde *Apto* y con la autorización del candidato. |
 | **Bancos** | La plataforma genera los archivos en el formato de cada banco; subirlos al portal bancario lo hace una persona. |
 | **Reportes** | *Reportes de reclutamiento* solo para quien el dueño autorice. |
 | **Pantallas pequeñas** | Todas las apps funcionan en celular. |

@@ -49,6 +49,13 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Alguien más ya revisó este documento | 409 on `seenStatus` mismatch or a lost `xmin` race (`PersonDocument.RowVersion`) | Stale validate / reject (D116). |
 | Falta el estado que mostraba la página | `DocumentEndpoints.SeenStatusRequired` (400 on `seenStatus`) | Validate / reject without `seenStatus` (D116). |
 | Se envió / No se envió correo al candidato | `candidateEmailed` | On the reject answer (D117). |
+| Aviso de privacidad (integral) · Avisos de privacidad (Catálogos) | `PrivacyNotice` (`privacy_notices`), `PrivacyAudience` `candidate` / `client`, `/aviso-de-privacidad` | Versioned per audience, never edited in place; the highest version is current; public page without sign-in (D128, D130). |
+| Actualizamos nuestro aviso de privacidad | `PrivacyStatusDto.accepted` false with `acceptedVersion` set | A newer version than the one accepted: the portal asks again (D128). |
+| Aviso simplificado | `PrivacyNotices.Simplified` | The short notice in the invitation emails, linking the full one (art. 16, D130). |
+| Autorización de transferencia · Pendiente de autorización (del candidato) | `clientTransfer` (`privacy_notice_acceptances.client_transfer`), `clientTransferAuthorized`, `ClientCandidateDto.pendingAuthorization` | The candidate lets the vacante's company see name, sueldo, interview, documents % from Apto; without it, initials (D129). |
+| Bolsa de talento | `talentPool` | Optional consent to keep the profile for other vacantes (D129). |
+| Mis autorizaciones | `ConsentsCard` (Mi perfil) | Changes the two optional consents; adds an acceptance row (D129). |
+| Faltan datos por completar | `hasPlaceholders` | The aviso text still has «[…]» placeholders (D128). |
 | Verificación en dos pasos | MFA (TOTP) | Users column: *Activa* (`mfaEnabled`), *Requerida, sin activar* (`mfaRequired`), *No activada*. |
 
 ## Nómina

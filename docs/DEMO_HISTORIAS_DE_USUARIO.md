@@ -242,7 +242,8 @@ datos ni pedirle sus documentos otra vez.
 - ☐ Mi respuesta aparece en el portal del cliente.
 
 ### HU-R8 · Presentar y contratar
-- ☐ Muevo al candidato a **Apto** → el cliente ya ve su nombre completo.
+- ☐ Muevo al candidato a **Apto** → el cliente ya ve su nombre completo (si el candidato autorizó compartir sus datos en el
+  aviso de privacidad; si no, ve sus iniciales y «Pendiente de autorización del candidato»).
 - ☐ **Mover a Contratado**: si faltan documentos obligatorios, el diálogo dice «Faltan N documentos obligatorios: …» y
   «Sin revisar: …» (D114) pero deja contratar. Con la fecha de ingreso → «1 de 2 cubiertas».
 - ☐ El candidato recibe el correo «¡Felicidades! La empresa te contrató» con su fecha de ingreso.
@@ -259,8 +260,8 @@ datos ni pedirle sus documentos otra vez.
 ### HU-C1 · Entrar sin contraseña
 - ☐ El correo «Tu postulación: …» me lleva a la app: escribo mi correo, me llega un enlace y con él entro, sin
   contraseña.
-- ☐ La primera vez acepto el **aviso de privacidad**: dice que mis datos se usan solo para el reclutamiento y que, si
-  me contratan, trabajaré para la empresa de la vacante.
+- ☐ La primera vez leo y acepto el **aviso de privacidad** y autorizo que la empresa vea mis datos cuando me
+  seleccionen (opcional); si me contratan, trabajaré para la empresa de la vacante.
 - ☐ Un enlace viejo o usado me deja pedir uno nuevo con mi correo.
 
 ### HU-C2 · Completar mi perfil
