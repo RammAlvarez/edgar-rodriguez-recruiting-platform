@@ -241,7 +241,7 @@ document_templates(id, name_es UNIQUE (ignoring capitals), scope document_templa
 document_template_items(id, template_id FK, document_type_id FK, is_required bool, UNIQUE(template_id, document_type_id))
 ```
 
-`default_validity_days` only when `has_expiry` (CHECK). Reference rows (13 types, a default template per scope) are inserted by the S3 migration (`ReferenceDataSql`), never overwritten afterwards.
+`default_validity_days` only when `has_expiry` (CHECK). It is the fixed validity counted from the document's issue date; empty with `has_expiry` means «Vigente hasta» is captured (PLAN D115). Reference rows (13 types, a default template per scope) are inserted by the S3 migration (`ReferenceDataSql`), never overwritten afterwards.
 
 Seed codes: `INE`, `CURP`, `RFC`, `NSS`, `ACTA_NAC`, `DOMICILIO`, `ESTUDIOS`, `CUENTA_BANCO`, `ANTECEDENTES`, `RECOMENDACION`, `CV`, `FOTO`, `CONTRATO`.
 
@@ -255,13 +255,13 @@ Seed codes: `INE`, `CURP`, `RFC`, `NSS`, `ACTA_NAC`, `DOMICILIO`, `ESTUDIOS`, `C
 | status | document_status default `delivered` | a row exists once a file is confirmed, so «pending» in the checklist is the absence of a row (PLAN D66) |
 | storage_key | text | S3 object key decided by the API: `people/<person uid>/<doc_type>/<uuid>.<ext>` (bucket from env); objects private, presigned URLs only |
 | original_filename, content_type, size_bytes | | ≤ 10 MB |
-| issued_at, expires_at | date | `expired` set by the daily `document-expiry` job (`POST /internal/jobs/document-expiry`) |
-| validated_by | uuid FK users NULL | |
-| validated_at | timestamptz | |
+| issued_at, expires_at | date | Asked at «Validar» for a type that expires: `expires_at` («Vigente hasta») or `issued_at` («Fecha de emisión»), `expires_at` = `issued_at` + `default_validity_days` (PLAN D115). `expired` is not stored: the API reads a delivered or validated row past `expires_at` as `expired`; the daily `document-expiry` job (`POST /internal/jobs/document-expiry`) only rings the 30/7-day bell |
+| validated_by | uuid FK users NULL | whoever validated **or rejected** it; staff see «Validado por <nombre> · <fecha>» (PLAN D116) |
+| validated_at | timestamptz | when; a decision sent with a different `seenStatus` than the current one answers 409 (D116) |
 | rejection_reason | text | |
 | version | int | re-uploads create a new row; previous kept (`superseded_by`) |
 
-View `platform.person_document_completeness(person_id, template_id) → numeric(5,2)` used by both apps: required items whose current document is `delivered` or `validated`, truncated to two decimals (PLAN D66). The current document of a type is the row with `superseded_by IS NULL` (partial unique index); `superseded_by` is a deferrable FK so a re-upload swaps versions in one transaction.
+View `platform.person_document_completeness(person_id, template_id) → numeric(5,2)` used by both apps: required items whose current document is `validated` and not expired (`expires_at` null or ≥ today in America/Monterrey), truncated to two decimals (PLAN D66, D114, D115; `delivered` counted too until migration `ValidatedDocumentCompleteness`). The current document of a type is the row with `superseded_by IS NULL` (partial unique index); `superseded_by` is a deferrable FK so a re-upload swaps versions in one transaction.
 
 ### 3.11 Catalogs
 

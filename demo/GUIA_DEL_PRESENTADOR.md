@@ -122,15 +122,17 @@ nuevo.»
 celular y domicilio. No hay cuenta bancaria ni nada de nómina o pago.»
 
 **HU-C3 · Subir mis documentos.** «Ve los documentos que pide la vacante. Sube su INE en PDF y su comprobante de
-domicilio en foto. Quedan Entregados.»
+domicilio en foto. Quedan En revisión hasta que Mónica los valide.»
 
 **HU-C4 · Seguir mi postulación.** «Ve su vacante, su etapa en palabras sencillas ("Estás en la etapa de entrevista"), la
 fecha y el lugar de su entrevista y, bajo "Te acompaña", el nombre, celular y correo de Mónica. No ve notas internas ni a otros candidatos. Las tres pestañas caben en el celular.»
 
 ## Sección D · Documentos, presentar al candidato y el portal del cliente (5 min)
 
-**HU-R6 · Revisar y validar documentos.** «A Mónica le avisa la campana que Juan subió su identificación. Ve el checklist
-con su avance. Valida la INE y rechaza el comprobante con un motivo: a Juan le llega un correo con el motivo. El perfil
+**HU-R6 · Revisar y validar documentos.** «A Mónica le avisa la campana que Juan subió su identificación. Ve el checklist:
+cuántos están entregados y cuántos validados; el porcentaje solo cuenta los validados. Valida la INE: le pide la fecha
+"Vigente hasta" de la credencial, y la fila dice quién la validó y cuándo. Rechaza el comprobante con un motivo: el aviso
+dice que a Juan le llegó un correo con el motivo. El perfil
 ya tiene los datos que capturó Juan, incluido su NSS. En su
 celular, Juan ve "Rechazado" con el motivo y lo vuelve a subir.»
 
@@ -148,7 +150,7 @@ iniciales, la fuente, la etapa y la fecha de captura.»
 presentarte con la empresa".»
 
 **HU-K3 · Ver candidatos con privacidad (desde Apto).** «Ahora el cliente ve el nombre completo de Juan, el sueldo ofrecido,
-la fecha de su entrevista y el porcentaje de documentos. Nunca ve los documentos, las notas internas ni exportaciones.»
+la fecha de su entrevista y el porcentaje de documentos validados. Nunca ve los documentos, las notas internas ni exportaciones.»
 
 **HU-K4 · Comentar con el reclutador.** «Gabriela pregunta si Juan puede presentarse el lunes a la inducción.»
 
@@ -158,7 +160,8 @@ Gabriela ve la respuesta en su portal, sin llamar.»
 
 ## Sección E · Cierre (7 min)
 
-**HU-R8 · Contratar.** «Mónica contrata a Juan. El diálogo avisa cuántos documentos obligatorios faltan, pero deja
+**HU-R8 · Contratar.** «Mónica contrata a Juan. El diálogo nombra los documentos obligatorios que faltan y los que nadie
+ha revisado (el comprobante que Juan volvió a subir), pero deja
 contratar: "1 de 2 cubiertas". El contratado no tiene botón para pasarlo a Nómina: su proceso termina aquí, es empleado
 del cliente. En su celular Juan ve "¡Felicidades! La empresa te contrató", su fecha de ingreso y todos los pasos completos;
 también le llega un correo. Faltan documentos a propósito: la empresa recibe a la persona y los documentos pueden llegar

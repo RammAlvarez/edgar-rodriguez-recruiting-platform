@@ -32,22 +32,26 @@ test('HU-R6 · Revisar y validar documentos', async ({ demo }) => {
   await expect(r.getByRole('menuitem').filter({ hasText: /Identificación oficial/ }).first()).toBeVisible();
   await cerrarTodo(r);
 
-  await paso(r, 'Pestaña Documentos de Juan: el checklist con su % de avance; la INE está Entregada');
+  await paso(r, 'Pestaña Documentos de Juan: «N entregados · N validados»; el % solo cuenta los validados. La INE está Entregada');
   await perfilDeJuan(r);
   await pestana(r, 'Documentos');
-  await expect(r.getByText(/de \d+ obligatorios entregados/)).toBeVisible();
+  await expect(r.getByText(/\d+ entregados? · \d+ validados?/)).toBeVisible();
   await expect(filaDoc(r, /Identificación oficial/)).toContainText('Entregado');
 
-  await paso(r, 'Validar la INE → Validado');
+  await paso(r, 'Validar la INE: pide «Vigente hasta» (la fecha que trae la credencial) → Validado, con quién y cuándo');
   await click(filaDoc(r, /Identificación oficial/).getByRole('button', { name: 'Validar' }));
+  await fill(r.getByRole('dialog').getByLabel('Vigente hasta'), '2031-12-31');
+  await click(r.getByRole('dialog').getByRole('button', { name: 'Validar' }));
   await aviso(r, 'Documento validado');
   await expect(filaDoc(r, /Identificación oficial/)).toContainText('Validado');
+  await expect(filaDoc(r, /Identificación oficial/)).toContainText(`Validado por ${MONICA.nombre}`);
+  await expect(filaDoc(r, /Identificación oficial/)).toContainText('vence 31/12/2031');
 
   await paso(r, 'Rechazar el comprobante de domicilio, con motivo');
   await click(filaDoc(r, 'Comprobante de domicilio').getByRole('button', { name: 'Rechazar' }));
   await fill(r.getByRole('dialog').getByLabel('Motivo'), 'La foto salió borrosa; súbelo otra vez, por favor.');
   await click(r.getByRole('dialog').getByRole('button', { name: 'Rechazar' }));
-  await aviso(r, 'Documento rechazado');
+  await aviso(r, 'Documento rechazado. Se envió correo al candidato.');
   await correo(demo, JUAN.correo, 'Revisa tu documento: Comprobante de domicilio');
   await nota(r, 'A Juan le llegó un correo con el motivo y el enlace a Mi postulación ✓');
 
@@ -64,7 +68,7 @@ test('HU-R6 · Revisar y validar documentos', async ({ demo }) => {
   await expect(filaDoc(phone, 'Comprobante de domicilio')).toContainText('Rechazado');
   await expect(filaDoc(phone, 'Comprobante de domicilio')).toContainText('borrosa');
   await filaDoc(phone, 'Comprobante de domicilio').locator('input[type=file]').setInputFiles(COMPROBANTE_DE_NUEVO);
-  await expect(filaDoc(phone, 'Comprobante de domicilio')).toContainText('Entregado');
+  await expect(filaDoc(phone, 'Comprobante de domicilio')).toContainText('En revisión');
 });
 
 test('HU-K1 · Entrar al portal (Cliente)', async ({ page, demo }) => {
@@ -147,13 +151,13 @@ test('HU-R8 · Presentar al candidato: Apto', async ({ demo }) => {
 
 test('HU-K3 · Ver candidatos con privacidad: desde Apto', async ({ demo }) => {
   const k = await portalHeb(demo);
-  await paso(k, 'Desde Apto el cliente ve el nombre completo, el sueldo ofrecido, la entrevista y el % de documentos');
+  await paso(k, 'Desde Apto el cliente ve el nombre completo, el sueldo ofrecido, la entrevista y el % de documentos validados');
   await actualizar(k);
   const juan = k.locator('.candidate').filter({ hasText: JUAN.prosa });
   await expect(juan).toBeVisible();
   await expect(juan).toContainText('Sueldo ofrecido');
   await expect(juan).toContainText('Entrevista');
-  await expect(juan).toContainText('Documentos');
+  await expect(juan).toContainText('Documentos validados');
 
   await paso(k, 'Nunca ve los documentos personales, las notas internas ni exportaciones');
   await expect(k.getByText('Llamada de primer contacto')).toHaveCount(0);

@@ -84,14 +84,14 @@ test('HU-C3 · Subir mis documentos', async ({ demo }) => {
   await expect(fila(/Identificación oficial/)).toBeVisible();
   await expect(fila('Comprobante de domicilio')).toBeVisible();
 
-  await paso(phone, 'Sube la INE en PDF → Entregado');
+  await paso(phone, 'Sube la INE en PDF → En revisión');
   await fila(/Identificación oficial/).locator('input[type=file]').setInputFiles(INE);
   await aviso(phone, /entregado/);
-  await expect(fila(/Identificación oficial/)).toContainText('Entregado');
+  await expect(fila(/Identificación oficial/)).toContainText('En revisión');
 
-  await paso(phone, 'Y el comprobante de domicilio en JPG (en el celular, con la cámara) → Entregado');
+  await paso(phone, 'Y el comprobante de domicilio en JPG (en el celular, con la cámara) → En revisión');
   await fila('Comprobante de domicilio').locator('input[type=file]').setInputFiles(COMPROBANTE);
-  await expect(fila('Comprobante de domicilio')).toContainText('Entregado');
+  await expect(fila('Comprobante de domicilio')).toContainText('En revisión');
   await nota(phone, 'Si el reclutador rechaza uno, Juan verá «Rechazado» con el motivo (sección D)');
 });
 

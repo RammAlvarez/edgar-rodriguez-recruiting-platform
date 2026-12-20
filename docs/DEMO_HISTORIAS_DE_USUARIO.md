@@ -221,9 +221,10 @@ datos ni pedirle sus documentos otra vez.
 **Como** reclutadora, **quiero** revisar los documentos que sube el candidato, **para** completar su expediente.
 
 - ☐ La campana avisa «… subió Identificación oficial».
-- ☐ Pestaña *Documentos*: veo el checklist con % de avance; el documento está *Entregado*.
-- ☐ **Validar** → *Validado*. **Rechazar** con motivo → el candidato recibe el correo «Revisa tu documento: …», ve el
-  motivo y puede volver a subirlo.
+- ☐ Pestaña *Documentos*: veo «N entregados · N validados» y el % (solo validados, D114); el documento está *Entregado*.
+- ☐ **Validar** la INE pide «Vigente hasta» (D115) → *Validado*, con «Validado por Mónica Soto · fecha» (D116).
+  **Rechazar** con motivo → el aviso dice «Se envió correo al candidato» (D117); el candidato recibe el correo «Revisa tu
+  documento: …», ve el motivo y puede volver a subirlo.
 - ☐ El perfil muestra los datos que capturó el candidato (CURP, RFC, NSS, domicilio, fecha de nacimiento), sin
   cortar el correo ni la CURP.
 
@@ -235,8 +236,8 @@ datos ni pedirle sus documentos otra vez.
 
 ### HU-R8 · Presentar y contratar
 - ☐ Muevo al candidato a **Apto** → el cliente ya ve su nombre completo.
-- ☐ **Mover a Contratado**: si faltan documentos obligatorios, el diálogo dice «Faltan N documentos obligatorios por
-  entregar» pero deja contratar. Con la fecha de ingreso → «1 de 2 cubiertas».
+- ☐ **Mover a Contratado**: si faltan documentos obligatorios, el diálogo dice «Faltan N documentos obligatorios: …» y
+  «Sin revisar: …» (D114) pero deja contratar. Con la fecha de ingreso → «1 de 2 cubiertas».
 - ☐ El candidato recibe el correo «¡Felicidades! La empresa te contrató» con su fecha de ingreso.
 - ☐ Con el segundo contratado, la vacante queda *Cubierta*.
 - ☐ El contratado **no** tiene botón para pasarlo a Nómina: su proceso termina aquí (es empleado del cliente).
@@ -262,7 +263,7 @@ datos ni pedirle sus documentos otra vez.
 
 ### HU-C3 · Subir mis documentos
 - ☐ *Mis documentos* muestra los que pide la vacante.
-- ☐ Subo la INE (PDF) y el comprobante de domicilio (JPG; en el celular, con la cámara) → *Entregado*.
+- ☐ Subo la INE (PDF) y el comprobante de domicilio (JPG; en el celular, con la cámara) → *En revisión* (D114).
 - ☐ Si el reclutador rechaza uno, veo *Rechazado* con el motivo y puedo subirlo otra vez.
 
 ### HU-C4 · Seguir mi postulación
@@ -298,8 +299,8 @@ datos ni pedirle sus documentos otra vez.
 privacidad hasta que estén aprobados.
 
 - ☐ Antes de *Apto*: solo iniciales, fuente, etapa y fecha de captura.
-- ☐ Desde *Apto*: nombre completo («Juan Pérez García»), sueldo ofrecido, fecha de entrevista y % de documentos
-  completos.
+- ☐ Desde *Apto*: nombre completo («Juan Pérez García»), sueldo ofrecido, fecha de entrevista y «Documentos
+  validados: N %» (D114).
 - ☐ Ya *Contratado*: fecha de ingreso y sueldo, sin la entrevista pasada ni el % de documentos (D105).
 - ☐ Nunca veo los documentos personales, las notas internas ni exportaciones.
 

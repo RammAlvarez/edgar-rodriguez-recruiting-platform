@@ -134,7 +134,7 @@ Per-person checklist driven by a configurable **document template** per vacante 
 | `FOTO` | Fotografía | — |
 | `CONTRATO` | Contrato firmado (staff only) | — |
 
-Each document instance: file (PDF/JPG/PNG, ≤ 10 MB), status (`pendiente` / `entregado` / `validado` / `rechazado` / `vencido`), fecha de vencimiento, who validated, rejection reason. A **completeness %** per person is derived from the template. Candidates upload from the Candidates app; recruiters/admins can upload on their behalf and validate.
+Each document instance: file (PDF/JPG/PNG, ≤ 10 MB), status (`pendiente` / `entregado` / `validado` / `rechazado` / `vencido`), fecha de emisión and fecha de vencimiento, who validated and when, rejection reason. A **completeness %** per person is derived from the template and counts only *validated*, unexpired documents (PLAN D114); staff also see «N entregados · N validados». For a type that expires, «Validar» asks «Vigente hasta» or, for a fixed validity, «Fecha de emisión» (expiry = issue + the type's days); past that date the document is *vencido* and counts as missing (D115). A decision on a document someone else decided meanwhile is refused (D116), and the rejection toast says whether the candidate was emailed (D117). Candidates upload from the Candidates app (replacing a validated file asks first, D116); recruiters/admins can upload on their behalf and validate.
 
 ### 3.3 Clients (`clients`)
 
@@ -202,7 +202,7 @@ Mirrors `BD_CANDIDATOS`. A **candidate** is a *person applying to a vacante* (on
 | Sueldo ofrecido | decimal |
 | Comentarios | recruiter notes, timeline |
 
-Views: Kanban by etapa per vacante (drag & drop), table with filters, candidate detail. **Candidate detail layout:** header (name, vacante, cliente, etapa pill, reclutador); left column: *Datos personales* card (teléfono, correo, domicilio, CURP, RFC, fuente…) and below it the **Notas** card; right column: tab group *Documentos* (checklist with completeness %) · *Entrevistas* · *Historial* (stage history). Duplicate warning if CURP/RFC already exists.
+Views: Kanban by etapa per vacante (drag & drop), table with filters, candidate detail. **Candidate detail layout:** header (name, vacante, cliente, etapa pill, reclutador); left column: *Datos personales* card (teléfono, correo, domicilio, CURP, RFC, fuente…) and below it the **Notas** card; right column: tab group *Documentos* (checklist: «N entregados · N validados», the validated %, «Validado por … · fecha») · *Entrevistas* · *Historial* (stage history). Duplicate warning if CURP/RFC already exists.
 
 **Notas (rich text).** A list of dated notes per candidate, newest first, each with author (and "cubriendo a …" in cover mode), editable by its author or an Administrador. Editor toolbar: H1, H2, H3, Bold, Italic, numbered list, bulleted list, hyperlink — nothing else (no images, tables or colours). Content is stored as sanitized HTML plus the editor's JSON; links open in a new tab; `@` is plain text (no mentions in v1). Notes are internal: never visible in the Clients app or the Candidates app. The legacy free-text `COMENTARIOS` column from the Excel is imported as the first note.
 
@@ -235,7 +235,7 @@ Same `clients` entity as the core; this screen adds the recruiting angle: vacant
 Per client, read-only:
 
 - **Mis vacantes**: cards with estatus, solicitadas vs contratadas, días abierta, reclutador líder (name + phone), count of candidates per etapa.
-- **Vacante detail**: candidate list. Before *Apto*: initials + fuente + etapa + fecha de captura only. From *Apto* on: full name, sueldo ofrecido, fecha de entrevista, documents completeness % (never the documents themselves). The vacante card never shows the internal Sexo/Edad fields.
+- **Vacante detail**: candidate list. Before *Apto*: initials + fuente + etapa + fecha de captura only. From *Apto* on: full name, sueldo ofrecido, fecha de entrevista, «Documentos validados: N %» (PLAN D114; never the documents themselves). The vacante card never shows the internal Sexo/Edad fields.
 - **Comentarios**: a thread per vacante between the client and the recruiter (optional, cheap, high perceived value).
 - No exports, no personal documents, no salaries of other candidates.
 
@@ -429,7 +429,7 @@ Create/invite users, assign role (Administrador / Reclutador / Cliente), link Cl
 
 ## 7. Candidates app
 
-Passwordless. First visit: the aviso de privacidad (PLAN D77, P8); then the candidate completes the profile the recruiter started (name, phone, address, CURP, RFC, NSS — never a bank account: a hire is the client's employee, PLAN D101/D102), uploads the documents required by the vacante's template (camera on mobile), and sees: estado de mi postulación (stage, in friendly words), documentos pendientes/validados/rechazados (with reason), reclutador de contacto. Nothing else. Spanish only, mobile-first.
+Passwordless. First visit: the aviso de privacidad (PLAN D77, P8); then the candidate completes the profile the recruiter started (name, phone, address, CURP, RFC, NSS — never a bank account: a hire is the client's employee, PLAN D101/D102), uploads the documents required by the vacante's template (camera on mobile), and sees: estado de mi postulación (stage, in friendly words), documentos pendientes / en revisión / validados / rechazados (with reason) / vencidos (PLAN D114), reclutador de contacto. Nothing else. Spanish only, mobile-first.
 
 ---
 

@@ -30,11 +30,12 @@ async function contratar(r: Page, nombre: string, etapaActual: string): Promise<
 test('HU-R8 · Contratar', async ({ demo }) => {
   const r = await monica(demo);
 
-  await paso(r, 'Mónica mueve a Juan a Contratado: si faltan documentos obligatorios, el diálogo lo dice, pero deja contratar');
+  await paso(r, 'Mónica mueve a Juan a Contratado: el diálogo nombra los documentos que faltan y los que nadie ha revisado, pero deja contratar');
   await perfil(r, JUAN);
   await contratar(r, JUAN.prosa, 'Apto');
   const dialogo = r.getByRole('dialog').filter({ hasText: `Contratar a ${JUAN.prosa}` });
-  await expect(dialogo).toContainText(/Faltan \d+ documentos? obligatorios? por entregar/);
+  await expect(dialogo).toContainText(/Faltan \d+ documentos? obligatorios?: /);
+  await expect(dialogo).toContainText(/Sin revisar: .*Comprobante de domicilio/);
 
   await paso(r, 'Con la fecha de ingreso → «1 de 2 cubiertas»');
   await click(dialogo.getByRole('button', { name: 'Marcar como contratado' }));

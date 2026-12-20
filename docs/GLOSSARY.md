@@ -32,6 +32,13 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Predeterminada | `isDefault` | Template or benefit chosen by default. |
 | Permisos | `PermissionModule` grants | An Administrador grants only the ones they hold (D67, D108). |
 | Define tu contraseña | `/entrar/contrasena?codigo=…` | The staff invitation's page in the admin app (D113). |
+| Pendiente · Entregado (staff) / En revisión (candidato) · Validado · Rechazado · Vencido | `DocumentStatus`: none · `delivered` · `validated` · `rejected` · `expired` | *Vencido* is read from `expiresAt`, not stored; it counts as missing (D114, D115). |
+| Documentos validados: N % | `completeness` / `documentsCompleteness` | Required documents validated and not expired (D114). |
+| N entregados · N validados | `requiredDocuments()` (`@platform/ui/document-status`) | Staff checklist summary (D114). |
+| Vigente hasta / Fecha de emisión | `expiresAt` / `issuedAt` on `ValidateDocumentRequest` | Asked at «Validar»; *Fecha de emisión* for a fixed validity (`validityDays`) (D115). |
+| Validado por … · fecha | `reviewedByName` · `validatedAt` | Staff only (D116). |
+| Alguien más ya revisó este documento | 409 on `seenStatus` mismatch | Stale validate / reject (D116). |
+| Se envió / No se envió correo al candidato | `candidateEmailed` | On the reject answer (D117). |
 | Verificación en dos pasos | MFA (TOTP) | Users column: *Activa* (`mfaEnabled`), *Requerida, sin activar* (`mfaRequired`), *No activada*. |
 
 ## Nómina
