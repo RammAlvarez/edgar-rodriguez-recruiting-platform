@@ -734,7 +734,7 @@ Pass 2 re-ran the five High findings on a fresh **fin** restore, with a new vaca
 3. **Client feedback per candidate.** Should the portal get «Me interesa / Agendar entrevista / No me interesa»
    actions? Does that conflict with «read-only» in SPEC §4.6? (R-11)
 4. **Interviews with the client.** Who interviews in practice, the agency or the client's manager? Should «Entrevistador»
-   allow a client contact, and should «Lugar» come from the client's sites? (R-7)
+   allow a client contact, and should «Lugar» come from the client's sites? (R-7) — **Answered: yes, «Con el cliente» with an optional contact of that client, and «Lugar» from its sites with free text (PLAN D140).**
 5. **Reschedule and reminders.** D107 left «a reschedule sends nothing yet». Is the next step an email on reschedule,
    a reminder the day before, and candidate confirmation? (R-5)
 6. **One person, many applications.** When a person is hired, should their other open applications be closed
@@ -1595,7 +1595,7 @@ and findings with a single fix share a row.
 | 13 | R-4, R-18, A-10 | The bell opens the wrong tab on a stale page, is hard to scan, misses the apoyo, and is empty in cover mode | Deep links (`?tab=`) with a refetch; unread in bold, grouped, «volvió a subir»; upload bells to líder and apoyo; the covered recruiter's bell in cover mode; opt-in admin digest | Rec, Adm | M | No |
 | 14 | R-10, C-2, C-7 | The client is never told anything after the invitation | Daily client digest: presented, replies, hires; unread badges in the portal; «Enviado a Mónica Soto» toast | Cli | M | Yes: §6 Q2 |
 | 15 | R-11, C-1 | The portal is read-only when the client must decide; requests arrive as free text per vacante | Per-candidate «Me interesa · Agendar entrevista · No me interesa (motivo)» that bells the recruiter and feeds «Motivos de pérdida» | Cli, Rec | L | Yes: §6 Q3, SPEC §4.6 |
-| 16 | R-6, R-7 | Interview and stage are separate chores; the form cannot record the client's interviewer or site; a no-show is accepted for a future date | A drop on Entrevista opens the form; a result proposes the next stage; interviewer defaults to «yo» and allows «Con el cliente»; «Lugar» from the client's sites; result only after the date; close interviews on exit stages | Rec, Cli | M | Partly: §6 Q4 |
+| 16 | R-6, R-7 | Interview and stage are separate chores; the form cannot record the client's interviewer or site; a no-show is accepted for a future date | A drop on Entrevista opens the form; a result proposes the next stage; interviewer defaults to «yo» and allows «Con el cliente»; «Lugar» from the client's sites; result only after the date; close interviews on exit stages | Rec, Cli | M | Partly: §6 Q4 · **Done (D140)** |
 | 17 | R-8 | Reasons are free text (No apto, Descartado, document rejection) | Short catalogs plus «Otro» | Rec, Adm | S | Yes: §6 Q10 |
 | 18 | R-9, A-11 | Portal visibility is on by default and shown nowhere | «Visible para el cliente / Oculta» chip in the header, tables and client tab; decide the default | Rec, Adm, Cli | S | Yes: default |
 | 19 | E-8, R-17 | Search misses accents, «Nombre Apellido» order, partial CURP and formatted phones; duplicates are warned by CURP/RFC only | One normaliser on server and client; search box on Vacantes; duplicate warning by phone and email with «Usar esa persona» | Rec | S | No · **Done (D131)** |

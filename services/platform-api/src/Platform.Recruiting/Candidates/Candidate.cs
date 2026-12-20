@@ -117,6 +117,15 @@ public sealed class Interview : IStamped
     public Guid CandidateId { get; set; }
     public DateTimeOffset ScheduledAt { get; set; }
     public Guid? InterviewerId { get; set; }
+
+    /// <summary>
+    /// «Con el cliente» (PLAN D142, audit R-7): the client's people interview; <see cref="InterviewerId"/> is then empty and
+    /// <see cref="ClientContactId"/> may name one of that client's contacts.
+    /// </summary>
+    public bool WithClient { get; set; }
+
+    /// <summary>A contact of the vacante's client who interviews (only with <see cref="WithClient"/>).</summary>
+    public Guid? ClientContactId { get; set; }
     public string? Location { get; set; }
     public InterviewOutcome Outcome { get; set; } = InterviewOutcome.Pending;
     public string? Notes { get; set; }

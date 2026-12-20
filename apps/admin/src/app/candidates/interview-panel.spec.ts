@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clashMessage, interviewerOptions } from './interview-panel';
+import { clashMessage, interviewerLabel, interviewerOptions, resultAllowed } from './interview-panel';
 
 describe('clashMessage (PLAN D120)', () => {
   it('names the person, the other interview in Monterrey time and its vacante', () => {
@@ -32,5 +32,32 @@ describe('interviewerOptions (PLAN D122)', () => {
     expect(interviewerOptions(team, { interviewerId: 'm', interviewerName: 'Mónica Soto' })).toEqual([{ id: 'm', label: 'Mónica Soto' }]);
     expect(interviewerOptions(team, null)).toEqual([{ id: 'm', label: 'Mónica Soto' }]);
     expect(interviewerOptions(undefined, { interviewerId: 'l', interviewerName: 'Laura Treviño' })).toEqual([]);
+  });
+});
+
+describe('resultAllowed (PLAN D142)', () => {
+  const now = new Date('2027-01-05T16:00:00Z');
+
+  it('allows Asistió and No se presentó only once the time has passed', () => {
+    expect(resultAllowed('attended', new Date('2027-01-05T17:00:00Z'), now)).toBe(false);
+    expect(resultAllowed('no_show', new Date('2027-01-05T17:00:00Z'), now)).toBe(false);
+    expect(resultAllowed('attended', new Date('2027-01-05T15:59:00Z'), now)).toBe(true);
+    expect(resultAllowed('attended', null, now)).toBe(false);
+  });
+
+  it('always allows Pendiente and Cancelada', () => {
+    expect(resultAllowed('pending', new Date('2027-02-01T00:00:00Z'), now)).toBe(true);
+    expect(resultAllowed('cancelled', new Date('2027-02-01T00:00:00Z'), now)).toBe(true);
+  });
+});
+
+describe('interviewerLabel (PLAN D142)', () => {
+  it('says «Con el cliente», with the contact when there is one', () => {
+    expect(interviewerLabel({ withClient: true, clientContactName: 'Gabriela Villarreal', interviewerName: null })).toBe(
+      'Con el cliente · Gabriela Villarreal',
+    );
+    expect(interviewerLabel({ withClient: true, clientContactName: null, interviewerName: null })).toBe('Con el cliente');
+    expect(interviewerLabel({ withClient: false, clientContactName: null, interviewerName: 'Mónica Soto' })).toBe('Mónica Soto');
+    expect(interviewerLabel({ withClient: false, clientContactName: null, interviewerName: null })).toBe('Sin entrevistador');
   });
 });

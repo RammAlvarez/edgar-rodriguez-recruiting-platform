@@ -4629,6 +4629,47 @@
         }
       }
     },
+    "/v1/candidates/{id}/interview-options": {
+      "get": {
+        "tags": [
+          "Candidates"
+        ],
+        "operationId": "GetInterviewOptions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOptionsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/candidates/{id}/interviews/{interviewId}": {
       "put": {
         "tags": [
@@ -13491,6 +13532,29 @@
           }
         }
       },
+      "InterviewContactDto": {
+        "required": [
+          "id",
+          "fullName",
+          "jobTitle"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "jobTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "InterviewDto": {
         "required": [
           "id",
@@ -13554,6 +13618,48 @@
               "null",
               "string"
             ]
+          },
+          "withClient": {
+            "type": "boolean",
+            "default": false
+          },
+          "clientContactId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "clientContactName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "InterviewOptionsDto": {
+        "required": [
+          "clientName",
+          "sites",
+          "contacts"
+        ],
+        "type": "object",
+        "properties": {
+          "clientName": {
+            "type": "string"
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InterviewSiteDto"
+            }
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InterviewContactDto"
+            }
           }
         }
       },
@@ -13600,6 +13706,37 @@
               "null",
               "string"
             ]
+          },
+          "withClient": {
+            "type": "boolean",
+            "default": false
+          },
+          "clientContactId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "InterviewSiteDto": {
+        "required": [
+          "id",
+          "name",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
           }
         }
       },
@@ -14090,6 +14227,15 @@
               "null",
               "string"
             ]
+          },
+          "interviewsCancelled": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },

@@ -251,17 +251,44 @@ public static class CandidateEndpoints
             OpeningRules.AddEvent(db, ctx, clock, opening, OpeningEventKind.CandidateHired, candidate: c.Uid);
         else if (undoesHire)
             OpeningRules.AddEvent(db, ctx, clock, opening, OpeningEventKind.HireUndone, reason: reason, candidate: c.Uid);
+        // PLAN D142 (audit R-6): an application that ends calls off its upcoming interviews.
+        var cancelled = CandidateMessages.IsExit(r.Stage)
+            ? await CancelUpcomingInterviewsAsync(db, clock.UtcNow, i => i.CandidateId == c.Uid, ct)
+            : [];
         await db.SaveChangesAsync(ct);
+        var statusBefore = opening.Status;
         await OpeningRules.RecomputeAsync(db, opening, ctx, clock, ct);
+        // The hire that fills the vacante closes it for the others too: their upcoming interviews are called off.
+        var othersCancelled = opening.Status == OpeningStatus.Filled && statusBefore != OpeningStatus.Filled
+            ? await CancelUpcomingInterviewsAsync(db, clock.UtcNow,
+                i => i.CandidateId != c.Uid && db.Set<Candidate>().Any(x => x.Uid == i.CandidateId && x.JobOpeningId == opening.Uid), ct)
+            : [];
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         // PLAN D107: the candidate hears of the hire and the fecha de ingreso, after the commit.
         var emailed = c.IsHired && await CandidateEmails.HiredAsync(db, email, links, logs, c.Uid, c.HiredAt!.Value, ct);
+        // PLAN D119, D142: a called-off interview is told, except to the person just hired (the hire email says it all).
+        foreach (var i in (c.IsHired ? [] : cancelled).Concat(othersCancelled))
+            await CandidateEmails.InterviewCancelledAsync(db, email, links, logs, i.CandidateId, i.ScheduledAt, ct, closing: true);
 
         var detail = (await Detail(db, ctx, id, clock, ct))!;
         var hiredNow = await db.Set<Candidate>().CountAsync(x => x.JobOpeningId == opening.Uid && x.IsHired, ct);
         return TypedResults.Ok(new MoveStageResultDto(detail, detail.OpeningName, hiredNow, opening.HeadcountRequested, opening.Status,
-            emailed ? detail.Person.Email : null));
+            emailed ? detail.Person.Email : null, cancelled.Count));
+    }
+
+    /// <summary>
+    /// PLAN D142: the matching upcoming «Pendiente» interviews become «Cancelada» (in the caller's transaction, not saved). Past
+    /// ones still waiting for a result keep «Pendiente», so «Marcar resultado» can record what happened (as D118).
+    /// </summary>
+    private static async Task<List<(Guid CandidateId, DateTimeOffset ScheduledAt)>> CancelUpcomingInterviewsAsync(DbContext db,
+        DateTimeOffset now, System.Linq.Expressions.Expression<Func<Interview, bool>> which, CancellationToken ct)
+    {
+        var interviews = await db.Set<Interview>().Where(i => i.Outcome == InterviewOutcome.Pending && i.ScheduledAt > now)
+            .Where(which).ToListAsync(ct);
+        foreach (var i in interviews)
+            i.Outcome = InterviewOutcome.Cancelled;
+        return interviews.Select(i => (i.CandidateId, i.ScheduledAt)).ToList();
     }
 
     private static CandidateStageChange StageChange(RequestContext ctx, IClock clock, Candidate c, CandidateStage? from,

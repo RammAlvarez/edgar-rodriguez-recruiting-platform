@@ -15,7 +15,8 @@ import { DocumentChecklist, type ChecklistDocument, type ChecklistItem } from '@
 import type { CandidateDetailDto, InterviewDto, NoteDto, TimelineEntryDto } from '../data/api-types';
 import { OUTCOME, SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
 import { CandidatesRepository, PeopleRepository } from '../data/recruiting-repositories';
-import { InterviewPanel, type InterviewPanelData } from './interview-panel';
+import { InterviewFlow } from './interview-flow';
+import { interviewerLabel } from './interview-panel';
 import { NoteEditor, type NoteDraft } from './note-editor';
 import { PersonPanel, type PersonPanelData } from './person-panel';
 import { pendingAuthorization, StageMove } from './stage-move';
@@ -179,7 +180,7 @@ import { DaysPipe } from '../data/days';
                       <mat-icon fontSet="material-symbols-outlined" class="muted">event</mat-icon>
                       <div class="grow">
                         <div class="title">{{ i.scheduledAt | timestamp }}</div>
-                        <div class="muted">{{ i.interviewerName ?? 'Sin entrevistador' }} · {{ i.location ?? 'Sin lugar' }}</div>
+                        <div class="muted">{{ interviewerOf(i) }} · {{ i.location ?? 'Sin lugar' }}</div>
                       </div>
                       @if (awaitingOutcome(i)) {
                         <!-- A past interview still «Pendiente»: the way to record what happened (D106). -->
@@ -306,6 +307,7 @@ export class CandidateDetail {
   private readonly people = inject(PeopleRepository);
   private readonly review = inject(DocumentReview);
   readonly stageMove = inject(StageMove);
+  private readonly flow = inject(InterviewFlow);
   readonly pendingAuthorization = pendingAuthorization;
   /** Route param, read from the snapshot: the live queries start in field initializers, before inputs are bound. */
   private readonly candidateId = this.route.snapshot.paramMap.get('id')!;
@@ -378,9 +380,12 @@ export class CandidateDetail {
     openSidePanel<PersonPanel, PersonPanelData>(this.dialog, PersonPanel, { person: c.person });
   }
 
+  /** PLAN D142: a new result proposes the next stage (Apto / No apto, Reprogramar / Descartar). */
   interview(c: CandidateDetailDto, i: InterviewDto | null): void {
-    openSidePanel<InterviewPanel, InterviewPanelData>(this.dialog, InterviewPanel, { candidateId: c.id, candidateName: c.displayName, interview: i });
+    this.flow.open({ id: c.id, displayName: c.displayName, stage: c.stage, clientTransferAuthorized: c.clientTransferAuthorized }, i);
   }
+
+  readonly interviewerOf = interviewerLabel;
 
   editNote(n: NoteDto): void {
     this.editingNote.set(n.id);

@@ -1106,6 +1106,22 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/candidates/{id}/interview-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetInterviewOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/candidates/{id}/interviews/{interviewId}": {
         parameters: {
             query?: never;
@@ -3328,6 +3344,12 @@ export type components = {
             openingName: null | string;
             recruiterName: null | string;
         };
+        InterviewContactDto: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+            jobTitle: null | string;
+        };
         InterviewDto: {
             /** Format: uuid */
             id: string;
@@ -3341,6 +3363,16 @@ export type components = {
             notes: null | string;
             clash?: null | components["schemas"]["InterviewClashDto"];
             emailedTo?: null | string;
+            /** @default false */
+            withClient: boolean;
+            /** Format: uuid */
+            clientContactId?: null | string;
+            clientContactName?: null | string;
+        };
+        InterviewOptionsDto: {
+            clientName: string;
+            sites: components["schemas"]["InterviewSiteDto"][];
+            contacts: components["schemas"]["InterviewContactDto"][];
         };
         /** @enum {unknown} */
         InterviewOutcome: "pending" | "attended" | "no_show" | "cancelled";
@@ -3352,6 +3384,16 @@ export type components = {
             location: null | string;
             outcome: components["schemas"]["InterviewOutcome"];
             notes: null | string;
+            /** @default false */
+            withClient: boolean;
+            /** Format: uuid */
+            clientContactId?: null | string;
+        };
+        InterviewSiteDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            label: string;
         };
         InviteResultDto: {
             user: components["schemas"]["UserDto"];
@@ -3469,6 +3511,11 @@ export type components = {
             headcountRequested: number | string;
             openingStatus: components["schemas"]["OpeningStatus"];
             emailedTo: null | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            interviewsCancelled: number | string;
         };
         NewContactFields: {
             fullName: string;
@@ -4926,9 +4973,12 @@ export type HttpValidationProblemDetails = components['schemas']['HttpValidation
 export type IncidentDto = components['schemas']['IncidentDto'];
 export type IncidentRequest = components['schemas']['IncidentRequest'];
 export type InterviewClashDto = components['schemas']['InterviewClashDto'];
+export type InterviewContactDto = components['schemas']['InterviewContactDto'];
 export type InterviewDto = components['schemas']['InterviewDto'];
+export type InterviewOptionsDto = components['schemas']['InterviewOptionsDto'];
 export type InterviewOutcome = components['schemas']['InterviewOutcome'];
 export type InterviewRequest = components['schemas']['InterviewRequest'];
+export type InterviewSiteDto = components['schemas']['InterviewSiteDto'];
 export type InviteResultDto = components['schemas']['InviteResultDto'];
 export type InviteUserRequest = components['schemas']['InviteUserRequest'];
 export type ItemSource = components['schemas']['ItemSource'];
@@ -8567,6 +8617,37 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetInterviewOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOptionsDto"];
                 };
             };
             /** @description Not Found */

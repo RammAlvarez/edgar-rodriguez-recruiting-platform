@@ -4277,6 +4277,10 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("candidate_id");
 
+                    b.Property<Guid?>("ClientContactId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_contact_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -4328,6 +4332,10 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("updated_by");
 
+                    b.Property<bool>("WithClient")
+                        .HasColumnType("boolean")
+                        .HasColumnName("with_client");
+
                     b.HasKey("Id")
                         .HasName("pk_interviews");
 
@@ -4336,6 +4344,9 @@ namespace Platform.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ActingForUserId")
                         .HasDatabaseName("ix_interviews_acting_for_user_id");
+
+                    b.HasIndex("ClientContactId")
+                        .HasDatabaseName("ix_interviews_client_contact_id");
 
                     b.HasIndex("InterviewerId")
                         .HasDatabaseName("ix_interviews_interviewer_id");
@@ -5499,6 +5510,13 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_interviews_candidates_candidate_id");
+
+                    b.HasOne("Platform.Core.Clients.ClientContact", null)
+                        .WithMany()
+                        .HasForeignKey("ClientContactId")
+                        .HasPrincipalKey("Uid")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_interviews_client_contacts_client_contact_id");
 
                     b.HasOne("Platform.Core.Users.User", null)
                         .WithMany()

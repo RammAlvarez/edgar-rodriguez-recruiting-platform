@@ -1,4 +1,4 @@
-import { hireWarning, pendingAuthorization, reverseBody, reversesDecision, TRANSFER_WARNING, transferWarning } from './stage-move';
+import { cancelledInterviewsText, hireWarning, needsInterview, noInterviewWarning, pendingAuthorization, reverseBody, reversesDecision, TRANSFER_WARNING, transferWarning } from './stage-move';
 
 describe('hireWarning (PLAN D114)', () => {
   it('lists what is missing and what nobody validated yet', () => {
@@ -39,5 +39,23 @@ describe('reversing a decision (PLAN D132)', () => {
     expect(reverseBody('suitable', 'new', true)).toBe('Pasa de Apto a Nuevo. El cliente ya vio su nombre. El motivo queda en el historial.');
     expect(reverseBody('suitable', 'new', false)).toContain('solo con sus iniciales');
     expect(reverseBody('discarded', 'new', true)).toBe('Pasa de Descartado a Nuevo. El motivo queda en el historial.');
+  });
+});
+
+describe('interviews and the stage (PLAN D142)', () => {
+  const now = new Date('2027-01-05T16:00:00Z');
+
+  it('opens «Programar entrevista» unless an upcoming one is pending', () => {
+    expect(needsInterview([], now)).toBe(true);
+    expect(needsInterview([{ outcome: 'pending', scheduledAt: new Date('2027-01-04T16:00:00Z') }], now)).toBe(true);
+    expect(needsInterview([{ outcome: 'cancelled', scheduledAt: new Date('2027-01-06T16:00:00Z') }], now)).toBe(true);
+    expect(needsInterview([{ outcome: 'pending', scheduledAt: new Date('2027-01-06T16:00:00Z') }], now)).toBe(false);
+  });
+
+  it('says how many interviews a move called off, and warns when none was scheduled', () => {
+    expect(cancelledInterviewsText(0)).toBe('');
+    expect(cancelledInterviewsText(1)).toBe(' Se canceló 1 entrevista pendiente.');
+    expect(cancelledInterviewsText(2)).toBe(' Se cancelaron 2 entrevistas pendientes.');
+    expect(noInterviewWarning('Juan Pérez García')).toBe('Juan Pérez García quedó en Entrevista sin entrevista programada.');
   });
 });

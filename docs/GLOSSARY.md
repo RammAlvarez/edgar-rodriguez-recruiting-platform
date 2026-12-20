@@ -34,6 +34,10 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Motivo (de la pausa o cancelación, portal del cliente) | `statusReason` | The reason staff typed, shown to the client while the vacante is paused or cancelled (D118). |
 | Resultado de la entrevista: Pendiente · Asistió · No se presentó · Cancelada | `InterviewOutcome`: `Pending` · `Attended` · `NoShow` · `Cancelled` | «Cancelada» emails the candidate a notice (D119). |
 | Recordatorio de entrevista | job `interview-reminders`, `reminder_sent_at` | The day-before email (D119). |
+| Con el cliente · Contacto del cliente | `interviews.with_client`, `client_contact_id`, `InterviewOptionsDto.contacts` | The client's people interview, optionally a named contact of the vacante's client (D140). |
+| Lugar (sitios del cliente) | `InterviewOptionsDto.sites` (`InterviewSiteDto.label`) | «Programar entrevista» offers the client's active sites; free text still allowed (D140). |
+| «… asistió. ¿Lo mueves a Apto o No apto?» · «… no se presentó. ¿Reprogramas o lo descartas?» | `nextStepAfterResult` (`InterviewFlow`) | What a new result proposes; never automatic (D140). |
+| «… quedó en Entrevista sin entrevista programada.» | `noInterviewWarning`, `StageMove.scheduleAfterMove` | «Programar entrevista» closed after a move to Entrevista (D140). |
 | «Ojo: … ya tiene una entrevista …» | `InterviewDto.clash` (`InterviewClashDto`) | Another pending interview of the person within an hour (D120); `openingName` when the vacante is in the caller's scope, else `recruiterName` («con otra persona del equipo (…)», D124). |
 | Fecha de ingreso | `hiredAt` | Shown to the client and the candidate after a hire (D105). |
 | Buscar persona ya capturada | existing `personId` on «Nuevo candidato» | Reuses a person of the registry for another vacante. |

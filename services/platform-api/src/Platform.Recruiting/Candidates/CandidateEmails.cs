@@ -40,10 +40,14 @@ public static partial class CandidateEmails
         SendAsync(db, email, logs, candidateId, "interview_changed", openOnly: true,
             (to, first, opening) => InterviewChanged(to, first, opening, scheduledAt, location, links.Candidates), ct, notPaused: true);
 
-    /// <summary>Staff cancelled an upcoming interview (PLAN D119). Only an open application is told (D107).</summary>
+    /// <summary>
+    /// Staff cancelled an upcoming interview (PLAN D119). Only an open application is told (D107), except when the interview was
+    /// called off because the application or the vacante just closed (<paramref name="closing"/>, PLAN D142): the candidate must
+    /// not come to it.
+    /// </summary>
     public static Task<bool> InterviewCancelledAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs,
-        Guid candidateId, DateTimeOffset scheduledAt, CancellationToken ct) =>
-        SendAsync(db, email, logs, candidateId, "interview_cancelled", openOnly: true,
+        Guid candidateId, DateTimeOffset scheduledAt, CancellationToken ct, bool closing = false) =>
+        SendAsync(db, email, logs, candidateId, "interview_cancelled", openOnly: !closing,
             (to, first, opening) => InterviewCancelled(to, first, opening, scheduledAt, links.Candidates), ct);
 
     /// <summary>

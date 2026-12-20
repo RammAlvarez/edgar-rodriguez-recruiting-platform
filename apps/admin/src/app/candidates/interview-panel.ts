@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatAutocomplete, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatButton } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogActions, MatDialogContent, MatDialogRef, MatDialogTitle } from '@angular/material/dialog';
 import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
@@ -7,6 +9,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { formatTimestamp } from '@platform/shared';
+import { Session } from '@platform/ui/session';
 import type { InterviewDto, StaffOptionDto } from '../data/api-types';
 import { OUTCOME, type InterviewOutcome } from '../data/recruiting-labels';
 import { CandidatesRepository, RecruitersRepository } from '../data/recruiting-repositories';
@@ -17,6 +20,23 @@ export interface InterviewPanelData {
   /** The person's name, for the clash warning (PLAN D120). */
   readonly candidateName: string;
   readonly interview: InterviewDto | null;
+  /** A new interview that starts from another one (PLAN D142 «Reprogramar»): its entrevistador and lugar. */
+  readonly copyOf?: InterviewDto | null;
+}
+
+/** The «Entrevistador» value that means «Con el cliente» (PLAN D142). */
+export const WITH_CLIENT = 'cliente';
+
+/** PLAN D142: «Asistió» and «No se presentó» only once the interview's time has passed (the API answers 400 before). */
+export function resultAllowed(outcome: InterviewOutcome, scheduledAt: Date | null, now = new Date()): boolean {
+  if (outcome !== 'attended' && outcome !== 'no_show') return true;
+  return !!scheduledAt && scheduledAt.getTime() <= now.getTime();
+}
+
+/** «Con el cliente · Gabriela Villarreal», a team member, or «Sin entrevistador». */
+export function interviewerLabel(i: Pick<InterviewDto, 'withClient' | 'clientContactName' | 'interviewerName'>): string {
+  if (i.withClient) return i.clientContactName ? `Con el cliente · ${i.clientContactName}` : 'Con el cliente';
+  return i.interviewerName ?? 'Sin entrevistador';
 }
 
 /**
@@ -53,10 +73,15 @@ const toLocalInput = (d: Date) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
-/** «Programar entrevista» / edit (DATA_MODEL §4.5): fecha y hora, entrevistador, lugar, resultado, notas. */
+/**
+ * «Programar entrevista» / edit (DATA_MODEL §4.5): fecha y hora, entrevistador, lugar, resultado, notas. PLAN D142 (audit R-7):
+ * a new interview's entrevistador is the signed-in user; «Con el cliente» names a contact of the vacante's client; «Lugar»
+ * offers the client's sites (free text still allowed); «Asistió» / «No se presentó» only after the interview's time. Closes
+ * with the saved interview (or nothing when cancelled).
+ */
 @Component({
   selector: 'app-interview-panel',
-  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatButton],
+  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatButton, MatAutocomplete, MatAutocompleteTrigger],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ data.interview ? 'Editar entrevista' : 'Programar entrevista' }}</h2>
@@ -74,23 +99,42 @@ const toLocalInput = (d: Date) => {
             @for (u of interviewers(); track u.id) {
               <mat-option [value]="u.id">{{ u.label }}</mat-option>
             }
+            <mat-option [value]="withClient">Con el cliente</mat-option>
           </mat-select>
           <mat-error>{{ s.msg('interviewerId') }}</mat-error>
         </mat-form-field>
+        @if (form.controls.interviewerId.value === withClient) {
+          <mat-form-field>
+            <mat-label>Contacto del cliente</mat-label>
+            <mat-select formControlName="clientContactId">
+              <mat-option [value]="null">Sin especificar</mat-option>
+              @for (c of options()?.contacts ?? []; track c.id) {
+                <mat-option [value]="c.id">{{ c.fullName }}@if (c.jobTitle) { · {{ c.jobTitle }} }</mat-option>
+              }
+            </mat-select>
+            <mat-hint>{{ options()?.contacts?.length ? 'Quién entrevista por parte de ' + options()!.clientName : 'El cliente no tiene contactos registrados' }}</mat-hint>
+            <mat-error>{{ s.msg('clientContactId') }}</mat-error>
+          </mat-form-field>
+        }
         <mat-form-field>
           <mat-label>Lugar</mat-label>
-          <input matInput formControlName="location" autocomplete="off" />
-          <mat-hint>Dirección, sucursal o «Videollamada»</mat-hint>
+          <input matInput formControlName="location" autocomplete="off" [matAutocomplete]="places" />
+          <mat-autocomplete #places="matAutocomplete">
+            @for (site of sites(); track site.id) {
+              <mat-option [value]="site.label">{{ site.label }}</mat-option>
+            }
+          </mat-autocomplete>
+          <mat-hint>{{ options()?.sites?.length ? 'Elige un sitio del cliente o escribe otro lugar («Videollamada»)' : 'Dirección, sucursal o «Videollamada»' }}</mat-hint>
           <mat-error>{{ s.msg('location') }}</mat-error>
         </mat-form-field>
         <mat-form-field>
           <mat-label>Resultado</mat-label>
           <mat-select formControlName="outcome">
             @for (o of outcomes; track o.value) {
-              <mat-option [value]="o.value">{{ o.label }}</mat-option>
+              <mat-option [value]="o.value" [disabled]="!allowed(o.value)">{{ o.label }}</mat-option>
             }
           </mat-select>
-          <mat-hint>«Cancelada» le avisa al candidato por correo. La etapa se cambia en el Pipeline</mat-hint>
+          <mat-hint>{{ outcomeHint() }}</mat-hint>
           <mat-error>{{ s.msg('outcome') }}</mat-error>
         </mat-form-field>
         <mat-form-field>
@@ -111,30 +155,69 @@ const toLocalInput = (d: Date) => {
 })
 export class InterviewPanel {
   readonly data = inject<InterviewPanelData>(MAT_DIALOG_DATA);
-  readonly ref = inject(MatDialogRef<InterviewPanel, boolean>);
+  readonly ref = inject(MatDialogRef<InterviewPanel, InterviewDto | undefined>);
   private readonly candidates = inject(CandidatesRepository);
   private readonly snack = inject(MatSnackBar);
   private readonly staffList = inject(RecruitersRepository).staff();
+  readonly options = this.candidates.interviewOptions(() => this.data.candidateId).value;
   readonly interviewers = computed(() => interviewerOptions(this.staffList.value(), this.data.interview));
   readonly outcomes = (Object.keys(OUTCOME) as InterviewOutcome[]).map((value) => ({ value, label: OUTCOME[value] }));
+  readonly withClient = WITH_CLIENT;
 
   private readonly i = this.data.interview;
+  private readonly from = this.i ?? this.data.copyOf ?? null;
+  /** A new interview is the signed-in user's unless it copies another (PLAN D142). */
+  private readonly me = inject(Session).me()?.id ?? null;
   readonly form = inject(FormBuilder).group({
     scheduledAt: [this.i ? toLocalInput(new Date(this.i.scheduledAt)) : '', Validators.required],
-    interviewerId: [this.i?.interviewerId ?? (null as string | null)],
-    location: [this.i?.location ?? '', Validators.maxLength(200)],
+    interviewerId: [this.from ? (this.from.withClient ? WITH_CLIENT : (this.from.interviewerId ?? null)) : (this.me as string | null)],
+    clientContactId: [this.from?.withClient ? (this.from.clientContactId ?? null) : (null as string | null)],
+    location: [this.from?.location ?? '', Validators.maxLength(200)],
     outcome: [(this.i?.outcome ?? 'pending') as InterviewOutcome],
     notes: [this.i?.notes ?? '', Validators.maxLength(2000)],
   });
   readonly s = new PanelState(this.form);
 
+  private readonly when = toSignal(this.form.controls.scheduledAt.valueChanges, { initialValue: this.form.controls.scheduledAt.value });
+  private readonly typed = toSignal(this.form.controls.location.valueChanges, { initialValue: this.form.controls.location.value });
+  /** The client's sites matching what is typed in «Lugar». */
+  readonly sites = computed(() => {
+    const q = (this.typed() ?? '').trim().toLowerCase();
+    return (this.options()?.sites ?? []).filter((s) => !q || s.label.toLowerCase().includes(q));
+  });
+
+  constructor() {
+    // A new interview at a client with a single site starts there (PLAN D142); anything typed wins.
+    effect(() => {
+      const sites = this.options()?.sites ?? [];
+      untracked(() => {
+        const location = this.form.controls.location;
+        if (!this.i && sites.length === 1 && !location.value && location.pristine) location.setValue(sites[0].label);
+      });
+    });
+  }
+
+  allowed(outcome: InterviewOutcome): boolean {
+    const at = this.when();
+    return resultAllowed(outcome, at ? new Date(at) : null);
+  }
+
+  readonly outcomeHint = computed(() =>
+    this.allowed('attended')
+      ? '«Cancelada» le avisa al candidato por correo'
+      : 'Asistió y No se presentó se marcan después de la hora de la entrevista',
+  );
+
   save(): Promise<void> {
     return this.s.run(async () => {
       const v = this.form.getRawValue();
       const text = (x: string | null | undefined) => (x == null || x.trim() === '' ? null : x.trim());
+      const client = v.interviewerId === WITH_CLIENT;
       const saved = await this.candidates.saveInterview(this.data.candidateId, this.i?.id ?? null, {
         scheduledAt: new Date(v.scheduledAt!),
-        interviewerId: v.interviewerId ?? null,
+        interviewerId: client ? null : (v.interviewerId ?? null),
+        withClient: client,
+        clientContactId: client ? (v.clientContactId ?? null) : null,
         location: text(v.location),
         outcome: v.outcome!,
         notes: text(v.notes),
@@ -147,7 +230,7 @@ export class InterviewPanel {
         const done = saved.outcome === 'cancelled' && this.i?.outcome !== 'cancelled' ? 'Entrevista cancelada' : this.i ? 'Entrevista actualizada' : 'Entrevista programada';
         this.snack.open(`${done}.${emailed}`, undefined, { duration: emailed ? 6000 : 4000 });
       }
-      this.ref.close(true);
+      this.ref.close(saved);
     });
   }
 }

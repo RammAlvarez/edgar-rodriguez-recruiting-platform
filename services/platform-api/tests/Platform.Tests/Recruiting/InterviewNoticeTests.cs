@@ -96,6 +96,8 @@ public sealed class InterviewNoticeTests(ApiFactory factory) : ApiTest(factory)
         // Notes alone, or a result, send nothing.
         var count = Factory.Email.To(email).Count;
         await Edit(candidate, id, Body("2027-01-14T18:00:00Z", "Videollamada", notes: "Llega 10 minutos antes"));
+        // A result is recorded once the interview's time has passed (PLAN D142).
+        Factory.Clock.SetMonterrey(new DateTime(2027, 1, 14, 13, 0, 0));
         await Edit(candidate, id, Body("2027-01-14T18:00:00Z", "Videollamada", outcome: "attended"));
         Assert.Equal(count, Factory.Email.To(email).Count);
     }

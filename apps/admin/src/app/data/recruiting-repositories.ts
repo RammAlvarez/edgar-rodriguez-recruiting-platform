@@ -11,6 +11,7 @@ import type {
   CreateCandidateRequest,
   DocumentChecklistDto,
   InterviewDto,
+  InterviewOptionsDto,
   InterviewRequest,
   MoveStageResultDto,
   NoteDto,
@@ -201,6 +202,16 @@ export class CandidatesRepository {
       () => this.api.get<InterviewDto[]>(`/v1/candidates/${id()}/interviews`),
       ['candidates'],
     );
+  }
+
+  /** PLAN D142: the vacante client's sites («Lugar») and contacts («Con el cliente»). */
+  interviewOptions(id: () => string) {
+    return liveQuery(() => this.api.get<InterviewOptionsDto>(`/v1/candidates/${id()}/interview-options`), ['clients']);
+  }
+
+  /** A one-off read of the interviews (a move to Entrevista checks for an upcoming one, PLAN D142). */
+  listInterviews(id: string): Promise<InterviewDto[]> {
+    return this.api.get(`/v1/candidates/${id}/interviews`);
   }
 
   create(body: CreateCandidateRequest): Promise<CandidateDetailDto> {

@@ -73,9 +73,12 @@ public sealed record UpdateCandidateRequest(CandidateSource? Source, decimal? Of
 /// </summary>
 public sealed record MoveStageRequest(CandidateStage Stage, string? Reason, DateOnly? HiredAt);
 
-/// <summary>The moved candidate and the vacante's counters, for the toast "HEB – Auxiliar de limpieza: 2 de 3 cubiertas".</summary>
+/// <summary>
+/// The moved candidate and the vacante's counters, for the toast "HEB – Auxiliar de limpieza: 2 de 3 cubiertas".
+/// <see cref="InterviewsCancelled"/>: the application's upcoming interviews the move called off (PLAN D142).
+/// </summary>
 public sealed record MoveStageResultDto(CandidateDetailDto Candidate, string OpeningName, int Hired, int HeadcountRequested,
-    OpeningStatus OpeningStatus, string? EmailedTo);
+    OpeningStatus OpeningStatus, string? EmailedTo, int InterviewsCancelled = 0);
 
 public enum TimelineKind
 {
@@ -100,9 +103,22 @@ public sealed record NoteDto(Guid Id, string ContentHtml, string? ContentJson, G
 /// <summary>The editor's HTML (sanitized on the server, PLAN D74) and its JSON document for lossless re-editing.</summary>
 public sealed record NoteRequest(string ContentHtml, string? ContentJson);
 
-/// <summary><see cref="Clash"/> is set only in the answer to a save (PLAN D120): the warning, never a refusal.</summary>
+/// <summary>
+/// <see cref="Clash"/> is set only in the answer to a save (PLAN D120): the warning, never a refusal. <see cref="WithClient"/> and
+/// <see cref="ClientContactName"/>: the client's people interview (PLAN D142).
+/// </summary>
 public sealed record InterviewDto(Guid Id, DateTimeOffset ScheduledAt, Guid? InterviewerId, string? InterviewerName, string? Location,
-    InterviewOutcome Outcome, string? Notes, InterviewClashDto? Clash = null, string? EmailedTo = null);
+    InterviewOutcome Outcome, string? Notes, InterviewClashDto? Clash = null, string? EmailedTo = null, bool WithClient = false,
+    Guid? ClientContactId = null, string? ClientContactName = null);
+
+/// <summary>A site of the vacante's client, as «Lugar» offers it (PLAN D142): <see cref="Label"/> is what the field takes.</summary>
+public sealed record InterviewSiteDto(Guid Id, string Name, string Label);
+
+/// <summary>A contact of the vacante's client who may interview («Con el cliente», PLAN D142).</summary>
+public sealed record InterviewContactDto(Guid Id, string FullName, string? JobTitle);
+
+/// <summary>What «Programar entrevista» offers besides the team: the client's active sites and its contacts (PLAN D142).</summary>
+public sealed record InterviewOptionsDto(string ClientName, IReadOnlyList<InterviewSiteDto> Sites, IReadOnlyList<InterviewContactDto> Contacts);
 
 /// <summary>
 /// Another pending interview of the same person within an hour (PLAN D120, D124): when, and on which vacante when that vacante is in
@@ -111,8 +127,12 @@ public sealed record InterviewDto(Guid Id, DateTimeOffset ScheduledAt, Guid? Int
 /// </summary>
 public sealed record InterviewClashDto(DateTimeOffset ScheduledAt, string? OpeningName, string? RecruiterName);
 
+/// <summary>
+/// <see cref="WithClient"/>: «Con el cliente» instead of a team member (then <see cref="InterviewerId"/> stays empty), with an
+/// optional <see cref="ClientContactId"/> of the vacante's client (PLAN D142).
+/// </summary>
 public sealed record InterviewRequest(DateTimeOffset ScheduledAt, Guid? InterviewerId, string? Location, InterviewOutcome Outcome,
-    string? Notes);
+    string? Notes, bool WithClient = false, Guid? ClientContactId = null);
 
 public static class CandidateMessages
 {
@@ -126,6 +146,16 @@ public static class CandidateMessages
     public const string ReminderClosed = "Este proceso ya terminó; no se envían recordatorios.";
     public const string ReminderTooSoon = "Ya se le recordó en las últimas 24 horas. Inténtalo mañana.";
     public const string ReverseReasonRequired = "Indica el motivo para cambiar esta decisión.";
+    public const string ResultTooEarly = "El resultado se registra después de la hora de la entrevista.";
+    public const string InterviewerOrClient = "Elige a alguien del equipo o «Con el cliente», no ambos.";
+    public const string ContactNotOfClient = "Elige un contacto de este cliente.";
+
+    /// <summary>
+    /// PLAN D142: the stages that end an application. Moving there calls off its upcoming «Pendiente» interviews (No apto and
+    /// Descartado also tell the candidate, D119; Contratado already sends the hire email).
+    /// </summary>
+    public static bool IsExit(CandidateStage stage) =>
+        stage is CandidateStage.NotSuitable or CandidateStage.Discarded or CandidateStage.Hired;
 
     /// <summary>PLAN D132: leaving a decision (Apto, No apto, Descartado) for anything but Contratado asks for a reason, kept in the Historial.</summary>
     public static bool IsDecision(CandidateStage stage) =>
@@ -205,5 +235,6 @@ internal sealed class InterviewRequestValidator : AbstractValidator<InterviewReq
         RuleFor(r => r.Location).OptionalText(200);
         RuleFor(r => r.Outcome).IsInEnum();
         RuleFor(r => r.Notes).OptionalText(2000);
+        RuleFor(r => r.InterviewerId).Null().When(r => r.WithClient).WithMessage(CandidateMessages.InterviewerOrClient);
     }
 }

@@ -2,11 +2,13 @@ import { inject, Injectable } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { apiMessage } from '@platform/api-client';
+import { openSidePanel } from '@platform/ui';
 import { Session } from '@platform/ui/session';
-import type { MoveStageResultDto } from '../data/api-types';
+import type { InterviewDto, MoveStageResultDto } from '../data/api-types';
 import { STAGE, type CandidateStage } from '../data/recruiting-labels';
 import { CandidatesRepository } from '../data/recruiting-repositories';
 import { prompt } from '../openings/prompt-dialog';
+import { InterviewPanel, type InterviewPanelData } from './interview-panel';
 
 const today = () => {
   const d = new Date();
@@ -54,6 +56,21 @@ export function reverseBody(from: CandidateStage, to: CandidateStage, authorized
   return `Pasa de ${STAGE[from].label} a ${STAGE[to].label}.${seen} El motivo queda en el historial.`;
 }
 
+/** PLAN D142: the toast's line for the interviews a move to an exit stage called off. */
+export function cancelledInterviewsText(n: number): string {
+  return n <= 0 ? '' : n === 1 ? ' Se canceló 1 entrevista pendiente.' : ` Se cancelaron ${n} entrevistas pendientes.`;
+}
+
+/** PLAN D142: a move to Entrevista opens «Programar entrevista» unless one is already pending and upcoming. */
+export function needsInterview(interviews: readonly Pick<InterviewDto, 'outcome' | 'scheduledAt'>[], now = new Date()): boolean {
+  return !interviews.some((i) => i.outcome === 'pending' && new Date(i.scheduledAt).getTime() > now.getTime());
+}
+
+/** The warning when «Programar entrevista» is closed without saving after a move to Entrevista (PLAN D142). */
+export function noInterviewWarning(name: string): string {
+  return `${name} quedó en Entrevista sin entrevista programada.`;
+}
+
 /**
  * A stage move from the Kanban or the candidate detail (SPEC §4.3, PLAN D72): asks the motivo for No apto / Descartado
  * and the fecha de ingreso for Contratado, then shows "HEB – Auxiliar de limpieza: 2 de 3 cubiertas" for a hire.
@@ -73,10 +90,14 @@ export class StageMove {
     return stage !== 'hired' || this.session.me()?.role === 'administrator';
   }
 
-  /** Null when cancelled or refused (the API's message is shown). */
+  /**
+   * Null when cancelled or refused (the API's message is shown). `suggestedReason` starts the motivo dialog (PLAN D142: «No se
+   * presentó a la entrevista»). A move to Entrevista then opens «Programar entrevista» (PLAN D142).
+   */
   async move(
     candidate: { id: string; displayName: string; stage: CandidateStage; clientTransferAuthorized?: boolean },
     to: CandidateStage,
+    options: { suggestedReason?: string } = {},
   ): Promise<MoveStageResultDto | null> {
     const privacy = transferWarning(to, candidate.clientTransferAuthorized);
     let reason: string | null = null;
@@ -105,9 +126,11 @@ export class StageMove {
     } else if (to === 'not_suitable' || to === 'discarded') {
       reason = await prompt(this.dialog, {
         title: `${STAGE[to].label}: ${candidate.displayName}`,
+        body: 'Sus entrevistas pendientes se cancelan y se le avisa por correo.',
         label: 'Motivo',
         confirm: `Marcar como ${STAGE[to].label.toLowerCase()}`,
         kind: 'text',
+        initial: options.suggestedReason,
       });
       if (reason === null) return null;
     }
@@ -133,11 +156,36 @@ export class StageMove {
           : `${candidate.displayName} → ${STAGE[to].label}`;
       // PLAN D129: a warning, never a block — the move is already saved. PLAN D134: and whether the candidate was emailed.
       const emailed = result.emailedTo ? ` Le enviamos un correo a ${result.emailedTo}.` : '';
-      this.snack.open(`${done}.${emailed}${privacy ? ` ${privacy}` : ''}`, undefined, { duration: privacy || emailed ? 10000 : 5000 });
+      const calledOff = cancelledInterviewsText(Number(result.interviewsCancelled ?? 0));
+      this.snack.open(`${done}.${emailed}${calledOff}${privacy ? ` ${privacy}` : ''}`, undefined,
+        { duration: privacy || emailed || calledOff ? 10000 : 5000 });
+      if (to === 'interview') await this.scheduleAfterMove(candidate);
       return result;
     } catch (e) {
       this.snack.open(apiMessage(e, 'No se pudo mover al candidato.'), undefined, { duration: 6000 });
       return null;
     }
+  }
+
+  /**
+   * PLAN D142 (audit R-6): after a move to Entrevista, «Programar entrevista» opens with the entrevistador and the client's site
+   * filled in. Closing it keeps the move and warns, with «Programar» to open it again.
+   */
+  private async scheduleAfterMove(candidate: { id: string; displayName: string }): Promise<void> {
+    const interviews = await this.candidates.listInterviews(candidate.id).catch(() => [] as InterviewDto[]);
+    if (!needsInterview(interviews)) return;
+    const open = () =>
+      openSidePanel<InterviewPanel, InterviewPanelData, InterviewDto>(this.dialog, InterviewPanel, {
+        candidateId: candidate.id,
+        candidateName: candidate.displayName,
+        interview: null,
+      }).afterClosed();
+    open().subscribe((saved) => {
+      if (saved) return;
+      this.snack
+        .open(noInterviewWarning(candidate.displayName), 'Programar', { duration: 10000 })
+        .onAction()
+        .subscribe(() => open().subscribe());
+    });
   }
 }

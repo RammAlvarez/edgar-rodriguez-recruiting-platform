@@ -164,9 +164,11 @@ test('HU-R4 · Mover candidatos en el Kanban', async ({ demo }) => {
   await arrastrar(tarjeta(r, JUAN.prosa), columna(r, 'contacted'));
   await expect(columna(r, 'contacted')).toContainText(JUAN.prosa);
 
-  await paso(r, 'Y de Contactado a Entrevista');
+  await paso(r, 'Y de Contactado a Entrevista: se abre «Programar entrevista» (aquí lo cierra; la programa en el perfil)');
   await arrastrar(tarjeta(r, JUAN.prosa), columna(r, 'interview'));
   await expect(columna(r, 'interview')).toContainText(JUAN.prosa);
+  await click(panel(r).getByRole('button', { name: 'Cancelar' }));
+  await aviso(r, 'quedó en Entrevista sin entrevista programada');
 
   await paso(r, 'Mover a No apto o Descartado pide un motivo (aquí lo cancela: Ana sigue en proceso)');
   await arrastrar(tarjeta(r, ANA.prosa), columna(r, 'not_suitable'));

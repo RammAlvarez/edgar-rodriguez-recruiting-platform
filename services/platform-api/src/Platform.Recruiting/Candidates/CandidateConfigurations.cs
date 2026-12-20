@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Platform.Core.Clients;
 using Platform.Core.People;
 using Platform.Core.Persistence;
 using Platform.Core.Users;
@@ -90,5 +91,6 @@ internal sealed class InterviewConfiguration : IEntityTypeConfiguration<Intervie
         b.HasOne<Candidate>().WithMany().HasForeignKey(i => i.CandidateId).HasPrincipalKey(c => c.Uid).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<User>().WithMany().HasForeignKey(i => i.InterviewerId).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<User>().WithMany().HasForeignKey(i => i.ActingForUserId).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ClientContact>().WithMany().HasForeignKey(i => i.ClientContactId).HasPrincipalKey(c => c.Uid).OnDelete(DeleteBehavior.SetNull);
     }
 }

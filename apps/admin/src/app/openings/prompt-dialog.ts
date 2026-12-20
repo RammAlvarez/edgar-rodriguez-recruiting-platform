@@ -90,3 +90,47 @@ export function prompt(dialog: MatDialog, data: PromptData): Promise<string | nu
       .subscribe((r) => resolve(r ?? null)),
   );
 }
+
+export interface ChoiceData<T extends string> {
+  readonly title: string;
+  readonly body?: string;
+  /** The choices, first the most likely; each a button. «Ahora no» closes with null. */
+  readonly choices: readonly { readonly value: T; readonly label: string; readonly destructive?: boolean }[];
+  readonly dismiss?: string;
+}
+
+/** A question with a few answers (PLAN D142: what to do after an interview's result). */
+@Component({
+  selector: 'app-choice-dialog',
+  imports: [MatDialogTitle, MatDialogContent, MatDialogActions, MatButton],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h2 mat-dialog-title>{{ data.title }}</h2>
+    @if (data.body) {
+      <mat-dialog-content><p>{{ data.body }}</p></mat-dialog-content>
+    }
+    <mat-dialog-actions align="end">
+      <button matButton type="button" (click)="ref.close(null)">{{ data.dismiss ?? 'Ahora no' }}</button>
+      @for (c of data.choices; track c.value; let first = $first) {
+        <button [matButton]="first ? 'filled' : 'outlined'" type="button" [class.destructive]="c.destructive" (click)="ref.close(c.value)"
+                [attr.cdkFocusInitial]="first ? '' : null">
+          {{ c.label }}
+        </button>
+      }
+    </mat-dialog-actions>
+  `,
+})
+export class ChoiceDialog {
+  readonly data = inject<ChoiceData<string>>(MAT_DIALOG_DATA);
+  readonly ref = inject(MatDialogRef<ChoiceDialog, string | null>);
+}
+
+/** Resolves to the chosen value, or null when dismissed. */
+export function choose<T extends string>(dialog: MatDialog, data: ChoiceData<T>): Promise<T | null> {
+  return new Promise((resolve) =>
+    dialog
+      .open<ChoiceDialog, ChoiceData<T>, string | null>(ChoiceDialog, { data, width: 'min(480px, 100vw)' })
+      .afterClosed()
+      .subscribe((r) => resolve((r as T | null | undefined) ?? null)),
+  );
+}
