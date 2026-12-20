@@ -57,7 +57,10 @@ public static class OpeningRules
             OccurredAt = clock.UtcNow,
         });
 
-    /// <summary>Client, zona, nivel de estudios, plantilla (candidate scope), bancos and líder must exist; 400 on the field.</summary>
+    /// <summary>
+    /// Client, zona, nivel de estudios, plantilla (candidate scope), bancos and líder must exist; 400 on the field. The líder's
+    /// row is locked (PLAN D122, <see cref="UserLocks"/>): call it inside the save's transaction.
+    /// </summary>
     public static async Task<IResult?> ReferenceProblems(DbContext db, OpeningRequest r, CancellationToken ct)
     {
         var errors = new Dictionary<string, string[]>();
@@ -73,13 +76,21 @@ public static class OpeningRules
         var banks = (r.PaymentBankIds ?? []).Distinct().ToList();
         if (banks.Count > 0 && await db.Set<Bank>().CountAsync(b => banks.Contains(b.Uid), ct) != banks.Count)
             errors["paymentBankIds"] = ["Uno de los bancos no existe."];
-        if (r.LeadRecruiterId is { } lead && !await IsActiveRecruiter(db, lead, ct))
+        if (r.LeadRecruiterId is { } lead && !await IsActiveRecruiter(db, lead, ct, locking: true))
             errors["leadRecruiterId"] = [OpeningMessages.NotARecruiter];
         return errors.Count == 0 ? null : ApiResults.Validation(errors);
     }
 
-    public static Task<bool> IsActiveRecruiter(DbContext db, Guid userId, CancellationToken ct) =>
-        db.Set<User>().AnyAsync(u => u.Uid == userId && u.Role == UserRole.Recruiter && u.IsActive, ct);
+    /// <summary>
+    /// With <paramref name="locking"/>, her row is locked <c>FOR SHARE</c> first (PLAN D122): a write that gives her work, inside
+    /// its transaction, either commits before her deactivation reads her workload or finds her inactive.
+    /// </summary>
+    public static async Task<bool> IsActiveRecruiter(DbContext db, Guid userId, CancellationToken ct, bool locking = false)
+    {
+        if (locking)
+            await UserLocks.ShareAsync(db, [userId], ct);
+        return await db.Set<User>().AnyAsync(u => u.Uid == userId && u.Role == UserRole.Recruiter && u.IsActive, ct);
+    }
 
     public static void Apply(JobOpening o, OpeningRequest r)
     {

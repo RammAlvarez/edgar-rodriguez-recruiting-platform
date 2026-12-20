@@ -6,14 +6,11 @@ import type { ChecklistItem } from '@platform/ui/document-checklist';
 import { PeopleRepository } from '../data/recruiting-repositories';
 import { prompt } from '../openings/prompt-dialog';
 
-const todayKey = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-
 /**
  * «Validar» and «Rechazar» on a checklist row (candidate profile and employee record). Validating a type that expires asks
- * its date first (PLAN D115): «Vigente hasta» when the type has no fixed validity, «Fecha de emisión» when it has one.
+ * its date first (PLAN D115): «Vigente hasta» when the type has no fixed validity, «Fecha de emisión» when it has one. The
+ * field starts with the date recorded at upload, if any, and is otherwise empty and required: never a made-up default such
+ * as today, so the reviewer reads it from the document (review round 2).
  * Both send the status the page showed; a 409 (someone decided meanwhile, D116) shows the API's message and reloads the
  * checklist. A rejection's toast says whether the candidate was emailed (D117).
  */
@@ -37,7 +34,7 @@ export class DocumentReview {
         label: fixed ? 'Fecha de emisión' : 'Vigente hasta',
         confirm: 'Validar',
         kind: 'date',
-        initial: (fixed ? d.issuedAt : d.status === 'expired' ? null : d.expiresAt) ?? (fixed ? todayKey() : ''),
+        initial: (fixed ? d.issuedAt : d.status === 'expired' ? null : d.expiresAt) ?? '',
       });
       if (value === null) return;
       dates = fixed ? { issuedAt: value } : { expiresAt: value };

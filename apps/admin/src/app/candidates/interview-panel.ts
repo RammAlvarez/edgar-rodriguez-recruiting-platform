@@ -7,7 +7,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { formatTimestamp } from '@platform/shared';
-import type { InterviewDto } from '../data/api-types';
+import type { InterviewDto, StaffOptionDto } from '../data/api-types';
 import { OUTCOME, type InterviewOutcome } from '../data/recruiting-labels';
 import { CandidatesRepository, RecruitersRepository } from '../data/recruiting-repositories';
 import { PanelState } from '../clients/panel-base';
@@ -22,6 +22,23 @@ export interface InterviewPanelData {
 /** PLAN D120: the same person has another pending interview within an hour. Saved anyway; the recruiter decides. */
 export function clashMessage(name: string, clash: NonNullable<InterviewDto['clash']>): string {
   return `Ojo: ${name} ya tiene una entrevista el ${formatTimestamp(new Date(clash.scheduledAt))} (${clash.openingName}).`;
+}
+
+/**
+ * The «Entrevistador» options: the active team, plus the stored entrevistador when she is no longer in it (deactivated, PLAN
+ * D122) as «Laura Treviño (inactivo)», so the select still shows her and saving sends her back unchanged (the API only checks
+ * a new entrevistador). Only once the team has loaded, so an active one never shows as inactive.
+ */
+export function interviewerOptions(
+  staff: readonly StaffOptionDto[] | undefined,
+  interview: Pick<InterviewDto, 'interviewerId' | 'interviewerName'> | null,
+): { id: string; label: string }[] {
+  const options = (staff ?? []).map((u) => ({ id: u.id, label: u.displayName }));
+  const stored = interview?.interviewerId;
+  if (staff && stored && !options.some((o) => o.id === stored)) {
+    options.push({ id: stored, label: `${interview.interviewerName ?? 'Entrevistador'} (inactivo)` });
+  }
+  return options;
 }
 
 /** "yyyy-MM-ddTHH:mm" in the browser's zone for a datetime-local input, and back to an ISO instant. */
@@ -48,8 +65,8 @@ const toLocalInput = (d: Date) => {
           <mat-label>Entrevistador</mat-label>
           <mat-select formControlName="interviewerId">
             <mat-option [value]="null">Sin asignar</mat-option>
-            @for (u of staff(); track u.id) {
-              <mat-option [value]="u.id">{{ u.displayName }}</mat-option>
+            @for (u of interviewers(); track u.id) {
+              <mat-option [value]="u.id">{{ u.label }}</mat-option>
             }
           </mat-select>
           <mat-error>{{ s.msg('interviewerId') }}</mat-error>
@@ -92,7 +109,7 @@ export class InterviewPanel {
   private readonly candidates = inject(CandidatesRepository);
   private readonly snack = inject(MatSnackBar);
   private readonly staffList = inject(RecruitersRepository).staff();
-  readonly staff = computed(() => this.staffList.value() ?? []);
+  readonly interviewers = computed(() => interviewerOptions(this.staffList.value(), this.data.interview));
   readonly outcomes = (Object.keys(OUTCOME) as InterviewOutcome[]).map((value) => ({ value, label: OUTCOME[value] }));
 
   private readonly i = this.data.interview;

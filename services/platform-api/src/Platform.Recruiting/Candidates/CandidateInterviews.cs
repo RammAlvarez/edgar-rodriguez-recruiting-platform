@@ -33,12 +33,14 @@ internal static class CandidateInterviews
             {
                 if (!await RecruitingScope.Candidates(db, ctx).AnyAsync(c => c.Uid == id, ct))
                     return ApiResults.NotFound(RecruitingScope.CandidateNotFound);
-                if (await InterviewerProblem(db, r, ct) is { } problem)
+                await using var tx = await db.Database.BeginTransactionAsync(ct);
+                if (await InterviewerProblem(db, r.InterviewerId, ct) is { } problem)
                     return problem;
                 var interview = new Interview { CandidateId = id, ActingForUserId = ctx.ActingFor?.UserId };
                 Apply(interview, r);
                 db.Add(interview);
                 await db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
                 // PLAN D107: the candidate hears of an upcoming interview (not of one recorded after the fact).
                 if (interview.Outcome == InterviewOutcome.Pending && interview.ScheduledAt > clock.UtcNow)
                     await CandidateEmails.InterviewAsync(db, email, links, logs, id, interview.ScheduledAt, interview.Location, ct);
@@ -53,7 +55,10 @@ internal static class CandidateInterviews
                 if (!await RecruitingScope.Candidates(db, ctx).AnyAsync(c => c.Uid == id, ct)
                     || await db.Set<Interview>().SingleOrDefaultAsync(i => i.Uid == interviewId && i.CandidateId == id, ct) is not { } interview)
                     return ApiResults.NotFound("La entrevista no existe.");
-                if (await InterviewerProblem(db, r, ct) is { } problem)
+                await using var tx = await db.Database.BeginTransactionAsync(ct);
+                // Only a new entrevistador is checked: one deactivated since keeps her past interviews (D122), and recording
+                // their result sends her back unchanged.
+                if (r.InterviewerId != interview.InterviewerId && await InterviewerProblem(db, r.InterviewerId, ct) is { } problem)
                     return problem;
                 var before = (interview.ScheduledAt, interview.Location, interview.Outcome);
                 Apply(interview, r);
@@ -61,6 +66,7 @@ internal static class CandidateInterviews
                 if (interview.ScheduledAt != before.ScheduledAt)
                     interview.ReminderSentAt = null;
                 await db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
                 await TellCandidateAsync(db, email, links, logs, clock.UtcNow, interview, before, ct);
                 return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct), await ClashAsync(db, interview, ct)));
             })
@@ -116,11 +122,20 @@ internal static class CandidateInterviews
         return new InterviewClashDto(nearest.ScheduledAt, opening);
     }
 
-    private static async Task<IResult?> InterviewerProblem(DbContext db, InterviewRequest r, CancellationToken ct) =>
-        r.InterviewerId is { } who && !await db.Set<User>().AnyAsync(u => u.Uid == who && u.IsActive
+    /// <summary>
+    /// The entrevistador must be active staff. Her row is locked first (PLAN D122, <see cref="UserLocks"/>), so a deactivation
+    /// handing her interviews over either sees this one or makes this check fail: call it inside the save's transaction.
+    /// </summary>
+    private static async Task<IResult?> InterviewerProblem(DbContext db, Guid? interviewerId, CancellationToken ct)
+    {
+        if (interviewerId is not { } who)
+            return null;
+        await UserLocks.ShareAsync(db, [who], ct);
+        return await db.Set<User>().AnyAsync(u => u.Uid == who && u.IsActive
             && (u.Role == UserRole.Administrator || u.Role == UserRole.Recruiter), ct)
-            ? ApiResults.Validation(new Dictionary<string, string[]> { ["interviewerId"] = ["Elige un entrevistador del equipo."] })
-            : null;
+            ? null
+            : ApiResults.Validation(new Dictionary<string, string[]> { ["interviewerId"] = ["Elige un entrevistador del equipo."] });
+    }
 
     private static void Apply(Interview i, InterviewRequest r)
     {

@@ -66,9 +66,18 @@ public static partial class CandidateEmails
 
     /// <summary>
     /// Applications still in process (D107), as <see cref="OpenApplications"/>: what the status change of a vacante (D118)
-    /// and the reminder job (D119) work on.
+    /// works on (the reminder job, D119, uses <see cref="Reachable"/>).
     /// </summary>
     public static IQueryable<Candidate> Open(DbContext db) => OpenApplications(db);
+
+    /// <summary>
+    /// Applications an interview email can reach now: open (<see cref="Open"/>), on a vacante that is not paused, of a person with
+    /// an email, the same rules the interview emails apply (D107, D118, D119). The reminder job only claims interviews of these.
+    /// </summary>
+    public static IQueryable<Candidate> Reachable(DbContext db) =>
+        OpenApplications(db)
+            .Where(c => !db.Set<JobOpening>().Any(o => o.Uid == c.JobOpeningId && o.Status == OpeningStatus.Paused))
+            .Where(c => db.Set<Person>().Any(p => p.Uid == c.PersonId && p.Email != null));
 
     /// <summary>The application was hired, starting on <paramref name="hiredAt"/>.</summary>
     public static Task<bool> HiredAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs, Guid candidateId,

@@ -180,18 +180,25 @@ public static partial class UserEndpoints
         await using var tx = await db.Database.BeginTransactionAsync(ct);
 
         // PLAN D122: a Reclutador who stops being one (deactivated or another role) hands her open work to another one. The
-        // checks run inside the transaction, after locking her row and the replacement's, so the workload is read at the
-        // moment it is handed over (work given to her meanwhile goes too) and the replacement cannot be deactivated meanwhile.
+        // checks run inside the transaction, after locking her row (FOR UPDATE) and the replacement's (FOR SHARE), so the
+        // workload is read at the moment it is handed over and the replacement cannot be deactivated meanwhile. Writes that
+        // give her work lock her row FOR SHARE (UserLocks): they finish before this read, or find her inactive. Both rows are
+        // locked in uid order, so two crossed deactivations (A handed to B while B is handed to A) cannot deadlock.
         Guid? replacement = null;
         if (user.IsActive && user.Role == UserRole.Recruiter && (!r.IsActive || r.Role != UserRole.Recruiter))
         {
-            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM platform.users WHERE uid = {user.Uid} FOR UPDATE", ct);
+            var other = r.ReplacementRecruiterId is { } named && named != user.Uid ? named : (Guid?)null;
+            foreach (var uid in new[] { user.Uid, other }.OfType<Guid>().Order())
+            {
+                if (uid == user.Uid)
+                    await UserLocks.UpdateAsync(db, uid, ct);
+                else
+                    await UserLocks.ShareAsync(db, [uid], ct);
+            }
             if (!(await handover.WorkloadAsync(user.Uid, ct)).IsEmpty)
             {
                 if (r.ReplacementRecruiterId is not { } chosen)
                     return ApiResults.Validation(new Dictionary<string, string[]> { ["replacementRecruiterId"] = [UserMessages.ReplacementRequired] });
-                if (chosen != user.Uid)
-                    await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM platform.users WHERE uid = {chosen} FOR SHARE", ct);
                 if (chosen == user.Uid
                     || !await db.Set<User>().AnyAsync(u => u.Uid == chosen && u.IsActive && u.Role == UserRole.Recruiter, ct))
                     return ApiResults.Validation(new Dictionary<string, string[]> { ["replacementRecruiterId"] = [UserMessages.ReplacementInvalid] });

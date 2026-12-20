@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using Platform.Core.Http;
 using Platform.Core.People;
 using Platform.Core.Users;
@@ -153,6 +154,12 @@ public sealed class PersonVersionTests(ApiFactory factory) : ApiTest(factory)
         var services = new ServiceCollection().AddPlatformProblemDetails().BuildServiceProvider();
         var selector = services.GetRequiredService<IOptions<ExceptionHandlerOptions>>().Value.StatusCodeSelector!;
         Assert.Equal(StatusCodes.Status409Conflict, selector(new DbUpdateConcurrencyException()));
+        // A deadlock (raw SQL throws it as is) or a serialization failure (a save wraps it): «Alguien más hizo un cambio…».
+        Assert.Equal(StatusCodes.Status409Conflict, selector(new PostgresException("deadlock detected", "ERROR", "ERROR", "40P01")));
+        Assert.Equal(StatusCodes.Status409Conflict,
+            selector(new DbUpdateException("save", new PostgresException("could not serialize", "ERROR", "ERROR", "40001"))));
+        Assert.Equal(StatusCodes.Status500InternalServerError,
+            selector(new PostgresException("syntax error", "ERROR", "ERROR", "42601")));
         Assert.Equal(StatusCodes.Status500InternalServerError, selector(new InvalidOperationException()));
     }
 

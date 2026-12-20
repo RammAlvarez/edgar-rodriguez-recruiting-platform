@@ -375,7 +375,7 @@ Never exposed to `client` or candidate scopes.
 
 ### 4.5 `interviews`
 
-`(id, candidate_id, scheduled_at timestamptz, interviewer_id FK users, location/text, outcome interview_outcome default 'pending', notes, reminder_sent_at timestamptz null)`. `cancelled` is set by staff or when the vacante is cancelled (PLAN D118); `reminder_sent_at` marks the day-before email of job `interview-reminders` (set by a conditional claim before the send, so concurrent runs send once; a failed send is not retried) and is cleared when `scheduled_at` changes (D119).
+`(id, candidate_id, scheduled_at timestamptz, interviewer_id FK users, location/text, outcome interview_outcome default 'pending', notes, reminder_sent_at timestamptz null)`. `cancelled` is set by staff or when the vacante is cancelled (PLAN D118); `reminder_sent_at` marks the day-before email of job `interview-reminders` (set by a conditional claim before the send, so concurrent runs send once; a failed send is not retried) and is cleared when `scheduled_at` changes (D119). Only interviews the email can reach are claimed (an open application on a vacante that is not paused, of a person with an email), so a set value means «reminded»; skipped ones stay null.
 
 ### 4.6 `opening_comments`
 

@@ -207,7 +207,9 @@ public static class ClientPortalEndpoints
             .ToListAsync(ct);
         var identifiedIds = rows.Where(r => Identified.Contains(r.c.Stage)).Select(r => r.c.Uid).ToList();
         var now = clock.UtcNow;
-        var interviews = (await db.Set<Interview>().AsNoTracking().Where(i => identifiedIds.Contains(i.CandidateId)).ToListAsync(ct))
+        // A cancelled interview is never shown to the client (PLAN D119), not even as the latest one held.
+        var interviews = (await db.Set<Interview>().AsNoTracking()
+                .Where(i => identifiedIds.Contains(i.CandidateId) && i.Outcome != InterviewOutcome.Cancelled).ToListAsync(ct))
             .ToLookup(i => i.CandidateId);
 
         var candidates = new List<ClientCandidateDto>();
@@ -227,7 +229,7 @@ public static class ClientPortalEndpoints
                     null, null, r.c.HiredAt));
                 continue;
             }
-            // The next pending interview, otherwise the latest one held.
+            // The next pending interview, otherwise the latest one held (never a cancelled one: filtered above).
             var mine = interviews[r.c.Uid].ToList();
             var interview = mine.Where(i => i.ScheduledAt >= now && i.Outcome == InterviewOutcome.Pending).MinBy(i => i.ScheduledAt)
                 ?? mine.MaxBy(i => i.ScheduledAt);

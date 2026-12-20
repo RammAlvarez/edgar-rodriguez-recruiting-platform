@@ -42,7 +42,8 @@ public static class RecruiterEndpoints
         g.MapPost("/{id:guid}/openings", async (Guid id, AssignOpeningsRequest r, DbContext db, RequestContext ctx, IClock clock,
                 CancellationToken ct) =>
             {
-                if (!await OpeningRules.IsActiveRecruiter(db, id, ct))
+                await using var tx = await db.Database.BeginTransactionAsync(ct);
+                if (!await OpeningRules.IsActiveRecruiter(db, id, ct, locking: true))
                     return ApiResults.NotFound("El reclutador no existe o está inactivo.");
                 var ids = r.OpeningIds.Distinct().ToList();
                 var openings = await db.Set<JobOpening>().Include(o => o.Recruiters).Where(o => ids.Contains(o.Uid)).ToListAsync(ct);
@@ -50,7 +51,6 @@ public static class RecruiterEndpoints
                     return ApiResults.Validation(new Dictionary<string, string[]> { ["openingIds"] = ["Una de las vacantes no existe."] });
                 if (openings.FirstOrDefault(o => !OpeningRules.Active.Contains(o.Status)) is not null)
                     return ApiResults.Conflict("Solo se asignan vacantes abiertas o en proceso.");
-                await using var tx = await db.Database.BeginTransactionAsync(ct);
                 foreach (var o in openings)
                 {
                     if (r.Role == AssignmentRole.Lead)

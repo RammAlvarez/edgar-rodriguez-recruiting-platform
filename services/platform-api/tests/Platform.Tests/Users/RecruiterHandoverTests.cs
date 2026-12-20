@@ -253,6 +253,50 @@ public sealed class RecruiterHandoverTests(ApiFactory factory) : ApiTest(factory
     }
 
     [Fact]
+    public async Task The_result_of_a_past_interview_of_a_deactivated_interviewer_can_still_be_recorded()
+    {
+        await Arrange();
+        object Body(Guid interviewer, string outcome) => new
+        {
+            scheduledAt = Factory.Clock.UtcNow.AddDays(-1),
+            interviewerId = interviewer,
+            location = "Oficinas Mitras",
+            outcome,
+            notes = (string?)null,
+        };
+        var past = await IdOf(await _owner.PostAsJsonAsync($"/v1/candidates/{_open1}/interviews", Body(_laura.Uid, "pending")));
+        Assert.Equal(HttpStatusCode.OK,
+            (await _owner.PutAsJsonAsync($"/v1/users/{_laura.Uid}", Edit(_laura, active: false, _monica.Uid))).StatusCode);
+
+        // «Asistió» on her past interview sends her back unchanged: only a new entrevistador must be active (D122).
+        var saved = await _owner.PutAsJsonAsync($"/v1/candidates/{_open1}/interviews/{past}", Body(_laura.Uid, "attended"));
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        var interview = await WithDb(db => db.Set<Interview>().AsNoTracking().SingleAsync(i => i.Uid == past));
+        Assert.Equal(_laura.Uid, interview.InterviewerId);
+        Assert.Equal(InterviewOutcome.Attended, interview.Outcome);
+
+        // Choosing her for another interview is still refused.
+        Assert.Equal(["Elige un entrevistador del equipo."], (await ErrorsOf(await _owner.PostAsJsonAsync(
+            $"/v1/candidates/{_open2}/interviews", Body(_laura.Uid, "pending"))))["interviewerId"]);
+    }
+
+    [Fact]
+    public async Task Two_crossed_deactivations_at_once_hand_over_once_without_a_deadlock()
+    {
+        await Arrange();
+        // Mónica is apoyo of one of Laura's vacantes, so both carry work: each is the other's replacement.
+        var results = await Task.WhenAll(
+            _owner.PutAsJsonAsync($"/v1/users/{_laura.Uid}", Edit(_laura, active: false, _monica.Uid)),
+            _owner.PutAsJsonAsync($"/v1/users/{_monica.Uid}", Edit(_monica, active: false, _laura.Uid)));
+
+        // Locked in uid order: one goes through, the other then finds its replacement inactive (400), never a 500 or a 409.
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.BadRequest], results.Select(r => r.StatusCode).Order());
+        var active = await WithDb(db => db.Set<User>().Where(u => u.Uid == _laura.Uid || u.Uid == _monica.Uid)
+            .Select(u => u.IsActive).ToListAsync());
+        Assert.Single(active, a => a);
+    }
+
+    [Fact]
     public async Task An_interviewer_with_only_pending_interviews_needs_a_replacement()
     {
         await Arrange();

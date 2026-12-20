@@ -59,7 +59,7 @@ public static class DocumentEndpoints
 
         people.MapPost("", Confirm)
             .WithName("ConfirmDocumentUpload").Validate<ConfirmDocumentRequest>().Produces<PersonDocumentDto>()
-            .ProducesProblem(StatusCodes.Status404NotFound).RequireAccess(StaffOrCandidate).Invalidates(Tag, PeopleEndpoints.Tag);
+            .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict).RequireAccess(StaffOrCandidate).Invalidates(Tag, PeopleEndpoints.Tag);
 
         var docs = v1.MapGroup("/documents/{id:guid}").WithTags("Documents");
 
@@ -197,14 +197,19 @@ public static class DocumentEndpoints
             ExpiresAt = expiresAt,
             Version = (previous?.Version ?? 0) + 1,
         };
-        if (previous is not null)
+        if (!await SaveNewVersionAsync(db, previous, doc, ct))
         {
-            // Free the "current" slot first (partial unique index); the superseded_by FK is deferred to the commit.
-            previous.SupersededBy = doc.Uid;
-            await db.SaveChangesAsync(ct);
+            // A review of the version it replaces committed meanwhile (D116): nothing is registered, so the copy goes too.
+            try
+            {
+                await storage.DeleteAsync(StorageBucket.Documents, finalKey, CancellationToken.None);
+            }
+            catch (Exception cleanup) when (cleanup is not OperationCanceledException)
+            {
+                // Best-effort: an orphan in the private bucket is harmless; the answer is the same.
+            }
+            return ApiResults.Conflict(ChangedWhileUploading);
         }
-        db.Add(doc);
-        await db.SaveChangesAsync(ct);
         // A candidate's own upload tells their recruiters (SPEC §3.5).
         if (ctx.Candidate is not null)
         {
@@ -218,6 +223,33 @@ public static class DocumentEndpoints
     }
 
     public const string AlreadyReviewed = "Alguien más ya revisó este documento.";
+
+    public const string ChangedWhileUploading = "Tu documento cambió mientras lo subías; recarga la página e inténtalo de nuevo.";
+
+    /// <summary>
+    /// Registers <paramref name="doc"/> as the current version, superseding <paramref name="previous"/>. False when the previous
+    /// version changed after it was read (a review committed meanwhile: the save is conditional on its <c>xmin</c>, D116);
+    /// nothing is saved then and the caller answers 409.
+    /// </summary>
+    public static async Task<bool> SaveNewVersionAsync(DbContext db, PersonDocument? previous, PersonDocument doc, CancellationToken ct)
+    {
+        try
+        {
+            if (previous is not null)
+            {
+                // Free the "current" slot first (partial unique index); the superseded_by FK is deferred to the commit.
+                previous.SupersededBy = doc.Uid;
+                await db.SaveChangesAsync(ct);
+            }
+            db.Add(doc);
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
+    }
 
     public const string SeenStatusRequired = "Falta el estado que mostraba la página; recarga la página e inténtalo de nuevo.";
 

@@ -359,6 +359,41 @@ public sealed class DocumentTests(ApiFactory factory) : ApiTest(factory)
         Assert.Null(stored.RejectionReason);
     }
 
+    [Fact]
+    public async Task An_upload_whose_previous_version_is_reviewed_meanwhile_registers_nothing()
+    {
+        await Arrange();
+        var doc = (await BodyOf(await Upload("CURP"))).GetProperty("id").GetGuid();
+
+        // The upload read the current version; a review commits before it supersedes it: the save loses on the row
+        // version and nothing is registered (the route then answers 409 «Tu documento cambió…» and deletes its copy).
+        await WithDb(async first =>
+        {
+            var previous = await first.Set<PersonDocument>().SingleAsync(d => d.Uid == doc);
+            await WithDb(async second =>
+            {
+                var b = await second.Set<PersonDocument>().SingleAsync(d => d.Uid == doc);
+                b.Status = DocumentStatus.Validated;
+                await second.SaveChangesAsync();
+            });
+            var next = new PersonDocument
+            {
+                PersonId = previous.PersonId,
+                DocumentTypeId = previous.DocumentTypeId,
+                StorageKey = previous.StorageKey + ".v2",
+                OriginalFilename = "curp.pdf",
+                ContentType = "application/pdf",
+                SizeBytes = 1000,
+                Version = previous.Version + 1,
+            };
+            Assert.False(await DocumentEndpoints.SaveNewVersionAsync(first, previous, next, CancellationToken.None));
+        });
+        var versions = await WithDb(db => db.Set<PersonDocument>().AsNoTracking().Where(d => d.PersonId == _person).ToListAsync());
+        var current = Assert.Single(versions);
+        Assert.Equal(DocumentStatus.Validated, current.Status);
+        Assert.Null(current.SupersededBy);
+    }
+
     private static string Iso(DateOnly d) => d.ToString("O", CultureInfo.InvariantCulture);
 
     [Fact]

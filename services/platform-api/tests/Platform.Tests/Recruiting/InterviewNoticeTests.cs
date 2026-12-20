@@ -188,6 +188,12 @@ public sealed class InterviewNoticeTests(ApiFactory factory) : ApiTest(factory)
         await Edit(cancelled, id, Body("2027-01-05T15:30:00Z", outcome: "cancelled"));
 
         Assert.Equal(0, await Reminders());
+
+        // Skipped, not marked: reminder_sent_at means «reminded», so resumed before its day the interview is still reminded.
+        Assert.Equal(0, await WithDb(db => db.Set<Interview>().CountAsync(i => i.ReminderSentAt != null)));
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/openings/{_opening}/status",
+            new { status = "open", reason = (string?)null })).StatusCode);
+        Assert.Equal(1, await Reminders());
     }
 
     [Fact]

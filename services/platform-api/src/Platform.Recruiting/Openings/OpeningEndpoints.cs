@@ -71,8 +71,10 @@ public static class OpeningEndpoints
 
         g.MapPost("", Create).WithName("CreateOpening").Mutation<OpeningRequest>().RequireAccess(RecruitingScope.Manage);
         g.MapPut("/{id:guid}", Update).WithName("UpdateOpening").Mutation<OpeningRequest>().RequireAccess(RecruitingScope.Manage);
-        g.MapPost("/{id:guid}/status", ChangeStatus).WithName("ChangeOpeningStatus").Mutation<OpeningStatusRequest>()
-            .RequireAccess(RecruitingScope.Manage);
+        // Cancelling a vacante cancels its upcoming interviews (D118): the candidate detail and its «Entrevistas» reload too.
+        g.MapPost("/{id:guid}/status", ChangeStatus).WithName("ChangeOpeningStatus").Validate<OpeningStatusRequest>()
+            .Produces<OpeningDetailDto>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
+            .Invalidates(Tag, RecruitersTag, ClientEndpoints.Tag, Candidates.CandidateEndpoints.Tag).RequireAccess(RecruitingScope.Manage);
         g.MapPost("/{id:guid}/duplicate", Duplicate).WithName("DuplicateOpening").Produces<OpeningDetailDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).Invalidates(Tag, RecruitersTag, ClientEndpoints.Tag)
             .RequireAccess(RecruitingScope.Manage);
@@ -128,11 +130,11 @@ public static class OpeningEndpoints
 
     private static async Task<IResult> Create(OpeningRequest r, DbContext db, RequestContext ctx, IClock clock, CancellationToken ct)
     {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (await OpeningRules.ReferenceProblems(db, r, ct) is { } problem)
             return problem;
         var o = new JobOpening { PositionName = "", RequestedAt = r.RequestedAt ?? clock.Today() };
         OpeningRules.Apply(o, r);
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
         db.Add(o);
         OpeningRules.AddEvent(db, ctx, clock, o, OpeningEventKind.Created, to: OpeningStatus.Open);
         // SPEC §3.3: a client becomes a recruiting client with its first vacante.
@@ -153,6 +155,7 @@ public static class OpeningEndpoints
     {
         if (await Load(db, id, ct) is not { } o)
             return ApiResults.NotFound(RecruitingScope.OpeningNotFound);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (await OpeningRules.ReferenceProblems(db, r, ct) is { } problem)
             return problem;
         if (r.ClientId != o.ClientId && await db.Set<Candidates.Candidate>().AnyAsync(c => c.JobOpeningId == o.Uid, ct))
@@ -164,7 +167,6 @@ public static class OpeningEndpoints
             {
                 ["headcountRequested"] = [OpeningMessages.HeadcountBelowHired(hired)],
             });
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
         OpeningRules.Apply(o, r);
         if (r.RequestedAt is { } requested)
             o.RequestedAt = requested;
@@ -284,9 +286,9 @@ public static class OpeningEndpoints
     {
         if (await Load(db, id, ct) is not { } o)
             return ApiResults.NotFound(RecruitingScope.OpeningNotFound);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (await AssignProblem(db, o, r.UserIds, ct) is { } problem)
             return problem;
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
         foreach (var user in r.UserIds.Distinct())
         {
             if (r.Role == AssignmentRole.Lead)
@@ -299,12 +301,16 @@ public static class OpeningEndpoints
         return TypedResults.Ok(await OpeningQueries.Detail(db, db.Set<JobOpening>(), o.Uid, clock, ct));
     }
 
-    /// <summary>Only active Reclutadores, and only on vacantes that are not cancelled.</summary>
+    /// <summary>
+    /// Only active Reclutadores, and only on vacantes that are not cancelled. Locks their rows (PLAN D122, <see cref="UserLocks"/>):
+    /// call it inside the assignment's transaction.
+    /// </summary>
     public static async Task<IResult?> AssignProblem(DbContext db, JobOpening o, IReadOnlyCollection<Guid> userIds, CancellationToken ct)
     {
         if (o.Status == OpeningStatus.Cancelled)
             return ApiResults.Conflict("La vacante está cancelada.");
         var ids = userIds.Distinct().ToList();
+        await UserLocks.ShareAsync(db, ids, ct);
         var recruiters = await db.Set<User>().CountAsync(u => ids.Contains(u.Uid) && u.Role == UserRole.Recruiter && u.IsActive, ct);
         return recruiters == ids.Count
             ? null

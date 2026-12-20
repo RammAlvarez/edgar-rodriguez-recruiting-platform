@@ -26,6 +26,12 @@ public static class ApiResults
     public static IResult Stale() =>
         TypedResults.Problem(title: "Conflicto", detail: StaleMessage, statusCode: StatusCodes.Status409Conflict, type: StaleType);
 
+    /// <summary>
+    /// The 409 of a transaction Postgres aborted against a concurrent one (a deadlock, 40P01, or a serialization failure,
+    /// 40001): nothing was saved, and trying again works. Mapped centrally, from any route.
+    /// </summary>
+    public const string ConcurrentMessage = "Alguien más hizo un cambio al mismo tiempo. Inténtalo de nuevo.";
+
     public static IResult Validation(IDictionary<string, string[]> errors) =>
         TypedResults.ValidationProblem(errors, title: "Revisa los campos marcados");
 }

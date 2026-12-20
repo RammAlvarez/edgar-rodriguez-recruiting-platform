@@ -173,6 +173,26 @@ public sealed class ClientPortalTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task A_candidate_at_apto_whose_only_interview_was_cancelled_shows_no_interview_date()
+    {
+        await Arrange();
+        var (candidate, _) = await Capture(_opening);
+        var at = DateTimeOffset.UtcNow.AddDays(2);
+        var interview = (await BodyOf(await _admin.PostAsJsonAsync($"/v1/candidates/{candidate}/interviews",
+            new { scheduledAt = at, interviewerId = _monica.Uid, location = "HEB Centro", outcome = "pending", notes = (string?)null })))
+            .GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PutAsJsonAsync($"/v1/candidates/{candidate}/interviews/{interview}",
+            new { scheduledAt = at, interviewerId = _monica.Uid, location = "HEB Centro", outcome = "cancelled", notes = (string?)null })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Move(candidate, "interview")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Move(candidate, "suitable")).StatusCode);
+
+        // PLAN D119: the client never sees a cancelled interview, not even as the latest one.
+        var apto = await PortalCandidate(candidate);
+        Assert.True(apto.GetProperty("isIdentified").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, apto.GetProperty("interviewAt").ValueKind);
+    }
+
+    [Fact]
     public async Task The_thread_shows_only_comments_meant_for_the_client_and_its_messages_reach_the_recruiters()
     {
         await Arrange();
