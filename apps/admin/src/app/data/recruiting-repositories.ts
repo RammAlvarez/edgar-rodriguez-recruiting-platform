@@ -104,10 +104,6 @@ export class OpeningsRepository {
     return this.api.post(`/v1/openings/${id}/status`, { status, reason });
   }
 
-  duplicate(id: string): Promise<OpeningDetailDto> {
-    return this.api.post(`/v1/openings/${id}/duplicate`);
-  }
-
   assign(id: string, userIds: string[], role: AssignmentRole): Promise<OpeningDetailDto> {
     return this.api.post(`/v1/openings/${id}/recruiters`, { userIds, role });
   }

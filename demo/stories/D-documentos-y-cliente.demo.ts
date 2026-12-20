@@ -112,7 +112,7 @@ test('HU-K2 · Ver mis vacantes (Cliente)', async ({ page, demo }) => {
   const k = await portalHeb(demo);
   await paso(k, 'Mis vacantes muestra solo las vacantes de HEB marcadas como visibles: «Cajero» no aparece');
   await actualizar(k);
-  const tarjeta = k.locator('a.card').filter({ hasText: VACANTE.nombre });
+  const tarjeta = k.locator('a.card').filter({ hasText: VACANTE.puesto });
   await expect(tarjeta).toBeVisible();
   await expect(k.locator('a.card').filter({ hasText: 'Cajero' })).toHaveCount(0);
 
@@ -123,7 +123,7 @@ test('HU-K2 · Ver mis vacantes (Cliente)', async ({ page, demo }) => {
 
   await paso(k, 'No ve el sexo ni la edad que pidió en la vacante');
   await click(tarjeta);
-  await expect(k.getByRole('heading', { name: new RegExp(VACANTE.nombre) })).toBeVisible();
+  await expect(k.getByRole('heading', { name: new RegExp(VACANTE.puesto) })).toBeVisible();
   await expect(k.getByText(/Sexo|Edad|18-45/)).toHaveCount(0);
 });
 

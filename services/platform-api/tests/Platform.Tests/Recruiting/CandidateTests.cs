@@ -178,6 +178,13 @@ public sealed class CandidateTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal("in_progress", opening.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, opening.GetProperty("filledAt").ValueKind);
 
+        // PLAN D133: the vacante's «Actividad» logs the hire and its undoing, with the candidate's name and the reason.
+        var activity = (await BodyOf(await _admin.GetAsync($"/v1/openings/{_opening}/events"))).EnumerateArray()
+            .Where(e => e.GetProperty("kind").GetString() is "candidate_hired" or "hire_undone").ToList();
+        Assert.Equal(["hire_undone", "candidate_hired"], activity.Select(e => e.GetProperty("kind").GetString()));
+        Assert.All(activity, e => Assert.Equal("Juan Carlos Pérez López", e.GetProperty("candidateName").GetString()));
+        Assert.Equal("No se presentó a su primer día", activity[0].GetProperty("reason").GetString());
+
         var history = (await BodyOf(await _admin.GetAsync($"/v1/candidates/{id}/history"))).EnumerateArray().First();
         Assert.Equal("hired", history.GetProperty("fromStage").GetString());
         Assert.Equal("suitable", history.GetProperty("toStage").GetString());

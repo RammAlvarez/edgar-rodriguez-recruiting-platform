@@ -407,6 +407,8 @@ export class OpeningDetail {
       recruiter_assigned: 'person_add',
       recruiter_removed: 'person_remove',
       lead_changed: 'star',
+      candidate_hired: 'how_to_reg',
+      hire_undone: 'undo',
     };
     return icons[e.kind];
   }
@@ -426,6 +428,10 @@ export class OpeningDetail {
         return `${e.recruiterName ?? '—'} ya no está asignada`;
       case 'lead_changed':
         return `Asignada a ${e.recruiterName ?? '—'} como líder`;
+      case 'candidate_hired':
+        return `${e.candidateName ?? 'Candidato'} contratado`;
+      case 'hire_undone':
+        return `Contratación deshecha: ${e.candidateName ?? 'candidato'}` + (e.reason ? ` · ${e.reason}` : '');
       default:
         return '';
     }
@@ -450,14 +456,13 @@ export class OpeningDetail {
     });
   }
 
-  async duplicate(o: OpeningDetailDto): Promise<void> {
-    try {
-      const copy = await this.repo.duplicate(o.id);
-      this.snack.open('Vacante duplicada', undefined, { duration: 4000 });
-      void this.router.navigate([this.base, copy.id]);
-    } catch (e) {
-      this.snack.open(apiMessage(e, 'No se pudo duplicar.'), undefined, { duration: 6000 });
-    }
+  /** PLAN D133: a prefilled «Nueva vacante», saved only with «Guardar». */
+  duplicate(o: OpeningDetailDto): void {
+    openSidePanel<OpeningPanel, OpeningPanelData, OpeningDetailDto>(this.dialog, OpeningPanel, { copyOf: o })
+      .afterClosed()
+      .subscribe((copy) => {
+        if (copy) void this.router.navigate([this.base, copy.id]);
+      });
   }
 
   /** Each confirmation says what happens to the candidates and the interviews; reopening asks too (PLAN D118). */

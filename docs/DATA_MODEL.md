@@ -90,7 +90,7 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | `opening_priority` | `high`, `medium`, `low` |
 | `candidate_stage` | `new`, `contacted`, `interview`, `suitable`, `not_suitable`, `hired`, `discarded` |
 | `interview_outcome` | `pending`, `attended`, `no_show`, `cancelled` (PLAN D118, D119) |
-| `opening_event_kind` | `created`, `edited`, `status_changed`, `recruiter_assigned`, `recruiter_removed`, `lead_changed` |
+| `opening_event_kind` | `created`, `edited`, `status_changed`, `recruiter_assigned`, `recruiter_removed`, `lead_changed`, `candidate_hired`, `hire_undone` (PLAN D133) |
 | `candidate_source` | `facebook`, `linkedin`, `whatsapp`, `referral`, `job_board`, `other` |
 | `employee_status` | `active`, `vacation`, `sick_leave`, `suspended`, `terminated` — current value, derived from `employee_status_periods` |
 | `period_type` | `weekly`, `biweekly` |
@@ -344,19 +344,22 @@ Append-only: «Mis autorizaciones» adds a row for the current version. The **la
 Derived in the API, in the same transaction as the candidate write (PLAN D70): when `count(candidates where stage='hired') >= headcount_requested` → status `filled`, `filled_at = today`; back to `in_progress` when a hire is undone.
 
 ```sql
+-- PLAN D133 (migration OpeningDisplayMarker): a stable, staff-only « · #2» by creation, any status.
 CREATE VIEW platform.job_opening_display AS
 SELECT o.uid AS id,
        cl.short_name || ' – ' || o.position_name
-       || CASE WHEN count(*) FILTER (WHERE o.status IN ('open','in_progress'))
-                    OVER (PARTITION BY o.client_id, lower(o.position_name)) > 1
-               THEN ' · ' || to_char(o.requested_at, 'DD/MM/YYYY') ELSE '' END AS display_name
+       || CASE WHEN row_number() OVER (PARTITION BY o.client_id, lower(o.position_name) ORDER BY o.id) > 1
+               THEN ' · #' || row_number() OVER (PARTITION BY o.client_id, lower(o.position_name) ORDER BY o.id)
+               ELSE '' END AS display_name,          -- staff
+       cl.short_name || ' – ' || o.position_name AS public_name,  -- candidates (emails, app)
+       o.position_name                                           -- the client portal
 FROM platform.job_openings o JOIN platform.clients cl ON cl.uid = o.client_id;
 ```
 Every DTO that references a vacante carries `display_name`; the UI never shows ids.
 
 ### 4.1b `job_opening_events` (Actividad, PLAN D70)
 
-`(id, uid, job_opening_id, kind opening_event_kind, from_status, to_status, reason, recruiter_user_id NULL, user_id, acting_for_user_id NULL, occurred_at)` — append-only; the reason of Pausada/Cancelada lives here.
+`(id, uid, job_opening_id, kind opening_event_kind, from_status, to_status, reason, recruiter_user_id NULL, candidate_id NULL, user_id, acting_for_user_id NULL, occurred_at)` — append-only; the reason of Pausada/Cancelada lives here, and of an undone hire (`candidate_id` names the application of `candidate_hired` / `hire_undone`, PLAN D133).
 
 ### 4.2 `job_opening_recruiters`
 

@@ -57,8 +57,8 @@ App texts are quoted verbatim in «».
 - (Medium) «Sexo / Edad (interno)» — good that it says internal; «Experiencia 0 años · —» should read «Sin requisito».
 - Tab «Documentos requeridos» lists optional documents first and mandatory last; reverse it. Each row has a generic «description» icon.
 - Tab «Comentarios del cliente»: comments are vacancy-level only, so the client cannot refer to a specific candidate except by name in free text. The reply box has «Visible para el cliente»: a first-time user doesn't know what the alternative is (an internal comment in the client thread?). Make it explicit: «Respuesta al cliente» vs «Nota interna».
-- Tab «Actividad» records status changes and assignment, but **not individual hires or stage moves** (those are only on each candidate). Acceptable, but the owner may expect «Juan Pérez contratado».
-- Edit form («Editar vacante»): a *Cubierta* vacancy can still be fully edited, including «Vacantes solicitadas». The hint «Para quitar al líder usa «Quitar» en Asignar reclutador» is a workaround explained in text (Low). «Documentos requeridos: Candidato — estándar» exposes a template name (fine for admins).
+- Tab «Actividad» records status changes and assignment, but **not individual hires or stage moves** (those are only on each candidate). Acceptable, but the owner may expect «Juan Pérez contratado». **Resuelto (2026-12-20, D133): «Juan Pérez García contratado» and «Contratación deshecha: …».**
+- Edit form («Editar vacante»): a *Cubierta* vacancy can still be fully edited, including «Vacantes solicitadas». The hint «Para quitar al líder usa «Quitar» en Asignar reclutador» is a workaround explained in text (Low). **Resuelto (2026-12-20, D133): «Sin líder» in the field.** «Documentos requeridos: Candidato — estándar» exposes a template name (fine for admins).
 - Not shown in the demo: «Duplicar vacante», «Prioridad», «Nivel de estudios», «Años de experiencia», «Observaciones», «Otras prestaciones», «Fecha de solicitud».
 
 ### `/candidatos` (list) and «Nuevo candidato»
@@ -148,7 +148,7 @@ App texts are quoted verbatim in «».
 
 ## 5. Clientes (`gabriela.villarreal@demo.test`)
 
-- `/vacantes`: card «HEB – Auxiliar de limpieza · Cubierta · 2 de 2 contratados · 0 días abierta · Reclutador líder: Mónica Soto» and stage counters. The client prefix «HEB –» is redundant inside HEB's own portal.
+- `/vacantes`: card «HEB – Auxiliar de limpieza · Cubierta · 2 de 2 contratados · 0 días abierta · Reclutador líder: Mónica Soto» and stage counters. The client prefix «HEB –» is redundant inside HEB's own portal. **Resuelto (2026-12-20, D133): the portal shows the puesto alone.**
 - (High) **No phone for the leader** — HU-K2 requires «reclutador líder (nombre y teléfono)»; the demo caption repeats it but only the name is on screen.
 - (High) `/vacantes/:id` for hired candidates shows «Documentos: 0 %» (Ana) and «33 %» (Juan) next to «Contratado», plus a past «Entrevista: 20/12/2026 10:00». The client sees people hired with almost no documents. And the **start date («Fecha de ingreso») is not shown** — it is the single thing the client needs after a hire.
 - Privacy footnote «Los nombres aparecen cuando el candidato es Apto; antes solo se muestran sus iniciales.» Good.

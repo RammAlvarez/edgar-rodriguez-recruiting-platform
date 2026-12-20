@@ -1600,7 +1600,7 @@ and findings with a single fix share a row.
 | 18 | R-9, A-11 | Portal visibility is on by default and shown nowhere | «Visible para el cliente / Oculta» chip in the header, tables and client tab; decide the default | Rec, Adm, Cli | S | Yes: default |
 | 19 | E-8, R-17 | Search misses accents, «Nombre Apellido» order, partial CURP and formatted phones; duplicates are warned by CURP/RFC only | One normaliser on server and client; search box on Vacantes; duplicate warning by phone and email with «Usar esa persona» | Rec | S | No · **Done (D131)** |
 | 20 | E-9 | Backwards moves and reversed decisions need no reason; the candidate's app regresses silently | «Motivo» for moves out of Apto, No apto and Descartado; «El cliente ya vio su nombre» when leaving Apto | Rec, Cli, Cand | S | No · **Done (D132)** |
-| 21 | E-5 | «Duplicar» publishes a copy with no team at once, and both vacantes get the same name, which leaks into emails and portals | «Duplicar» opens a prefilled «Nueva vacante», hidden by default, with the team preselected; staff-only disambiguator | Adm, Cli, Cand | S | No |
+| 21 | E-5 | «Duplicar» publishes a copy with no team at once, and both vacantes get the same name, which leaks into emails and portals | «Duplicar» opens a prefilled «Nueva vacante», hidden by default, with the team preselected; staff-only disambiguator | Adm, Cli, Cand | S | No · **Done (D133)** |
 | 22 | R-15, E-15 | The Kanban and tables do not fit 1280 px (accidental Apto drops); the Kanban is mouse-only | Narrower columns, a «Cerrados» drop zone, sticky first column; a «Mover a…» menu on each card; aria labels | Rec | M | No |
 | 23 | R-12, R-16, A-16 | Attribution and metrics are wrong: unowned candidates (Valeria's hire counts for nobody), «Presentados» means captured, «días de proceso» runs to the start date | Unowned candidates go to the líder; «Capturados» vs «Presentados (Apto)»; time-to-hire ends at Contratado; «en esta etapa N d» on cards | Adm, Rec | M | Yes: §6 Q7, Q12 |
 | 24 | R-13, R-14, R-25 (email hint) | Side effects are invisible (emails, document decisions); «Reenviar invitación» when none was sent, shown on closed applications | Toasts end with «Le enviamos un correo a …»; «Historial» logs emails and document decisions; «Enviar / Reenviar» by state; hint under «Correo» | Rec | S | No |
@@ -1610,7 +1610,7 @@ and findings with a single fix share a row.
 | 28 | A-17 | Deactivating a client leaves its portal users and open vacantes untouched, with no warning | Confirmation with the consequences; offer to pause the vacantes and suspend portal access | Adm, Cli | S | Yes |
 | 29 | E-10 | Browser Back discards a half-filled side panel | History entry per panel; the dirty-check guard on navigation | Rec, Adm | S | No |
 | 30 | C-4 | The client cannot see the terms of her own job order | «Datos de la vacante» card with client-safe fields (never sexo / edad) | Cli | S | Yes: which fields |
-| 31 | A-4 | «Marcada de entrada en una vacante nueva» does nothing | Preselect default benefits on create; test | Adm | S | No |
+| 31 | A-4 | «Marcada de entrada en una vacante nueva» does nothing | Preselect default benefits on create; test | Adm | S | No · **Done (D133)** |
 
 ### P2 — polish (8)
 

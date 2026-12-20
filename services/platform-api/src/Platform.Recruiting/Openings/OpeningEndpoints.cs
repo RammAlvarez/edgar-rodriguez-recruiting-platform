@@ -7,6 +7,7 @@ using Platform.Core.Abstractions;
 using Platform.Core.Access;
 using Platform.Core.Clients;
 using Platform.Core.Http;
+using Platform.Core.People;
 using Platform.Core.Users;
 using Platform.Recruiting.Candidates;
 
@@ -75,9 +76,6 @@ public static class OpeningEndpoints
         g.MapPost("/{id:guid}/status", ChangeStatus).WithName("ChangeOpeningStatus").Validate<OpeningStatusRequest>()
             .Produces<OpeningDetailDto>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
             .Invalidates(Tag, RecruitersTag, ClientEndpoints.Tag, Candidates.CandidateEndpoints.Tag).RequireAccess(RecruitingScope.Manage);
-        g.MapPost("/{id:guid}/duplicate", Duplicate).WithName("DuplicateOpening").Produces<OpeningDetailDto>()
-            .ProducesProblem(StatusCodes.Status404NotFound).Invalidates(Tag, RecruitersTag, ClientEndpoints.Tag)
-            .RequireAccess(RecruitingScope.Manage);
 
         g.MapPost("/{id:guid}/recruiters", AssignRecruiters).WithName("AssignRecruiters").Mutation<AssignRecruitersRequest>()
             .RequireAccess(RecruitingScope.Manage);
@@ -173,9 +171,16 @@ public static class OpeningEndpoints
         if (db.Entry(o).Properties.Any(p => p.IsModified))
             OpeningRules.AddEvent(db, ctx, clock, o, OpeningEventKind.Edited);
         await db.SaveChangesAsync(ct);
-        // The líder is changed here or with «Hacer líder»; clearing it is «Quitar» (PLAN D71).
+        // The líder is changed here or with «Hacer líder». «Sin líder» takes her off the vacante like «Quitar», which D71 allows
+        // only when no apoyo remains (PLAN D133).
         if (r.LeadRecruiterId is { } lead && lead != o.LeadRecruiterId)
             await OpeningRules.MakeLeadAsync(db, ctx, clock, o, lead, ct);
+        else if (r.LeadRecruiterId is null && o.LeadRecruiterId is { } current)
+        {
+            if (o.Recruiters.Any(x => x.UserId != current))
+                return ApiResults.Validation(new Dictionary<string, string[]> { ["leadRecruiterId"] = [OpeningMessages.LeadNeededWithSupport] });
+            await OpeningRules.RemoveAsync(db, ctx, clock, o, current, null, ct);
+        }
         await OpeningRules.RecomputeAsync(db, o, ctx, clock, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -250,37 +255,6 @@ public static class OpeningEndpoints
             i.Outcome = InterviewOutcome.Cancelled;
     }
 
-    private static async Task<IResult> Duplicate(Guid id, DbContext db, RequestContext ctx, IClock clock, CancellationToken ct)
-    {
-        if (await db.Set<JobOpening>().AsNoTracking().SingleOrDefaultAsync(o => o.Uid == id, ct) is not { } source)
-            return ApiResults.NotFound(RecruitingScope.OpeningNotFound);
-        var copy = new JobOpening
-        {
-            RequestedAt = clock.Today(),
-            ClientId = source.ClientId,
-            ZoneId = source.ZoneId,
-            PositionName = source.PositionName,
-            HeadcountRequested = source.HeadcountRequested,
-            MonthlySalary = source.MonthlySalary,
-            Benefits = [.. source.Benefits],
-            Schedule = source.Schedule,
-            PaymentBankIds = [.. source.PaymentBankIds],
-            EducationLevelId = source.EducationLevelId,
-            YearsExperience = source.YearsExperience,
-            RequiredExperience = source.RequiredExperience,
-            GenderRequirement = source.GenderRequirement,
-            AgeRange = source.AgeRange,
-            Priority = source.Priority,
-            DocumentTemplateId = source.DocumentTemplateId,
-            VisibleToClient = source.VisibleToClient,
-            Notes = source.Notes,
-        };
-        db.Add(copy);
-        OpeningRules.AddEvent(db, ctx, clock, copy, OpeningEventKind.Created, to: OpeningStatus.Open);
-        await db.SaveChangesAsync(ct);
-        return TypedResults.Ok(await OpeningQueries.Detail(db, db.Set<JobOpening>(), copy.Uid, clock, ct));
-    }
-
     private static async Task<IResult> AssignRecruiters(Guid id, AssignRecruitersRequest r, DbContext db, RequestContext ctx,
         IClock clock, CancellationToken ct)
     {
@@ -324,9 +298,15 @@ public static class OpeningEndpoints
         var events = await db.Set<JobOpeningEvent>().Where(e => e.JobOpeningId == id)
             .OrderByDescending(e => e.OccurredAt).ThenByDescending(e => e.Id).AsNoTracking().ToListAsync(ct);
         var names = await UserNames.Of(db, events.SelectMany(e => new[] { e.UserId, e.ActingForUserId, e.RecruiterUserId }), ct);
+        var candidateIds = events.Select(e => e.CandidateId).OfType<Guid>().Distinct().ToList();
+        var candidates = (await db.Set<Candidates.Candidate>().Where(c => candidateIds.Contains(c.Uid))
+                .Join(db.Set<Person>(), c => c.PersonId, p => p.Uid, (c, p) => new { c.Uid, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal })
+                .AsNoTracking().ToListAsync(ct))
+            .ToDictionary(x => x.Uid, x => PersonText.Prose(x.FirstNames, x.LastNamePaternal, x.LastNameMaternal));
         return TypedResults.Ok(events.Select(e => new OpeningEventDto(e.Uid, e.Kind, e.FromStatus, e.ToStatus, e.Reason,
             e.RecruiterUserId, e.RecruiterUserId is { } r ? names.GetValueOrDefault(r) : null,
-            UserNames.Author(names, e.UserId, e.ActingForUserId), e.OccurredAt)).ToList());
+            UserNames.Author(names, e.UserId, e.ActingForUserId), e.OccurredAt, e.CandidateId,
+            e.CandidateId is { } c ? candidates.GetValueOrDefault(c) : null)).ToList());
     }
 
     private static async Task<IResult> Comments(Guid id, DbContext db, RequestContext ctx, CancellationToken ct)

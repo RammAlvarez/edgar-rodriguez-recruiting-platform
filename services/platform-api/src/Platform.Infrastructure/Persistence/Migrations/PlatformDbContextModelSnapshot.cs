@@ -55,7 +55,7 @@ namespace Platform.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "item_source", new[] { "attendance", "incident", "position", "manual" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "manual_payment_method", new[] { "cash", "check", "other" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "notification_kind", new[] { "document_expiring", "document_uploaded", "opening_idle", "attendance_missing", "period_in_review", "user_invited", "opening_assigned", "client_comment", "opening_status_changed", "work_reassigned" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "opening_event_kind", new[] { "created", "edited", "status_changed", "recruiter_assigned", "recruiter_removed", "lead_changed" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "opening_event_kind", new[] { "created", "edited", "status_changed", "recruiter_assigned", "recruiter_removed", "lead_changed", "candidate_hired", "hire_undone" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "opening_priority", new[] { "high", "medium", "low" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "opening_status", new[] { "open", "in_progress", "filled", "cancelled", "paused" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "payment_batch_kind", new[] { "period_payment", "pending_payment", "frequent_accounts" });
@@ -4460,6 +4460,10 @@ namespace Platform.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ActingForUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("acting_for_user_id");
+
+                    b.Property<Guid?>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
 
                     b.Property<OpeningStatus?>("FromStatus")
                         .HasColumnType("platform.opening_status")

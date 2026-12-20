@@ -197,7 +197,7 @@ public static class ClientPortalEndpoints
             })
             .ToListAsync(ct);
         var ids = rows.Select(r => r.o.Uid).ToList();
-        var names = await OpeningQueries.DisplayNames(db, ids, ct);
+        var names = await OpeningQueries.ClientNames(db, ids, ct);
         var stages = (await db.Set<Candidate>().Where(c => ids.Contains(c.JobOpeningId))
                 .GroupBy(c => new { c.JobOpeningId, c.Stage }).Select(g => new { g.Key.JobOpeningId, g.Key.Stage, Count = g.Count() })
                 .ToListAsync(ct))
@@ -288,7 +288,7 @@ public static class ClientPortalEndpoints
         var users = await db.Set<User>().AsNoTracking().Where(u => userIds.Contains(u.Uid))
             .ToDictionaryAsync(u => u.Uid, u => new { u.DisplayName, u.Role }, ct);
         var names = users.ToDictionary(u => u.Key, u => u.Value.DisplayName);
-        var openings = await OpeningQueries.DisplayNames(db, rows.Select(c => c.JobOpeningId).Distinct().ToList(), ct);
+        var openings = await OpeningQueries.ClientNames(db, rows.Select(c => c.JobOpeningId).Distinct().ToList(), ct);
         return rows.Select(c => new ClientCommentDto(c.Uid, c.JobOpeningId, openings[c.JobOpeningId], c.Body,
             UserNames.ClientAuthor(names, c.AuthorUserId, c.ActingForUserId) ?? "", users.GetValueOrDefault(c.AuthorUserId)?.Role == UserRole.Client,
             c.CreatedAt)).ToList();

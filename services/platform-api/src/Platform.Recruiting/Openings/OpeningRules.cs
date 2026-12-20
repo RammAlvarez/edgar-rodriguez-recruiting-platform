@@ -43,7 +43,7 @@ public static class OpeningRules
     }
 
     public static void AddEvent(DbContext db, RequestContext ctx, IClock clock, JobOpening o, OpeningEventKind kind,
-        OpeningStatus? from = null, OpeningStatus? to = null, string? reason = null, Guid? recruiter = null) =>
+        OpeningStatus? from = null, OpeningStatus? to = null, string? reason = null, Guid? recruiter = null, Guid? candidate = null) =>
         db.Add(new JobOpeningEvent
         {
             JobOpeningId = o.Uid,
@@ -52,6 +52,7 @@ public static class OpeningRules
             ToStatus = to,
             Reason = reason,
             RecruiterUserId = recruiter,
+            CandidateId = candidate,
             UserId = ctx.Principal?.UserId,
             ActingForUserId = ctx.ActingFor?.UserId,
             OccurredAt = clock.UtcNow,

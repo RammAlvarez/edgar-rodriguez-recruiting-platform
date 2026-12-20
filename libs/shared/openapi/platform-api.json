@@ -3601,47 +3601,6 @@
         }
       }
     },
-    "/v1/openings/{id}/duplicate": {
-      "post": {
-        "tags": [
-          "Openings"
-        ],
-        "operationId": "DuplicateOpening",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OpeningDetailDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/openings/{id}/recruiters": {
       "post": {
         "tags": [
@@ -14422,7 +14381,9 @@
           "recruiterId",
           "recruiterName",
           "author",
-          "occurredAt"
+          "occurredAt",
+          "candidateId",
+          "candidateName"
         ],
         "type": "object",
         "properties": {
@@ -14481,6 +14442,19 @@
           "occurredAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -14491,7 +14465,9 @@
           "status_changed",
           "recruiter_assigned",
           "recruiter_removed",
-          "lead_changed"
+          "lead_changed",
+          "candidate_hired",
+          "hire_undone"
         ]
       },
       "OpeningListItemDto": {

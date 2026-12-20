@@ -67,19 +67,45 @@ public sealed class OpeningTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
-    public async Task Two_open_vacantes_for_the_same_puesto_append_the_solicitud_date_until_one_closes()
+    public async Task A_second_vacante_for_the_same_puesto_gets_a_stable_staff_only_marker()
     {
+        // PLAN D133 (audit E-5): « · #2» by creation, whatever the status; candidates never see it.
         var heb = await WithDb(db => db.AddClient("HEB"));
         var admin = await AsOwner();
         var first = await IdOf(await admin.PostAsJsonAsync("/v1/openings", NewOpening(heb.Uid, requestedAt: "2026-10-02")));
-        await admin.PostAsJsonAsync("/v1/openings", NewOpening(heb.Uid, position: "auxiliar  de limpieza", requestedAt: "2026-10-09"));
+        var second = await IdOf(await admin.PostAsJsonAsync("/v1/openings",
+            NewOpening(heb.Uid, position: "auxiliar  de limpieza", requestedAt: "2026-10-02")));
 
-        var names = (await BodyOf(await admin.GetAsync("/v1/openings"))).EnumerateArray().Select(o => o.GetProperty("displayName").GetString());
-        Assert.Equal(["HEB – auxiliar de limpieza · 09/10/2026", "HEB – Auxiliar de limpieza · 02/10/2026"], names);
+        async Task<string?> NameOf(Guid id) => (await BodyOf(await admin.GetAsync($"/v1/openings/{id}"))).GetProperty("displayName").GetString();
+        Assert.Equal("HEB – Auxiliar de limpieza", await NameOf(first));
+        Assert.Equal("HEB – auxiliar de limpieza · #2", await NameOf(second));
 
         await admin.PostAsJsonAsync($"/v1/openings/{first}/status", new { status = "cancelled", reason = "El cliente ya no la necesita" });
-        var after = (await BodyOf(await admin.GetAsync("/v1/openings?status=open"))).EnumerateArray().Single();
-        Assert.Equal("HEB – auxiliar de limpieza", after.GetProperty("displayName").GetString());
+        Assert.Equal("HEB – auxiliar de limpieza · #2", await NameOf(second));
+
+        var publicNames = await WithDb(db => OpeningQueries.PublicNames(db, [second], CancellationToken.None));
+        Assert.Equal("HEB – auxiliar de limpieza", publicNames[second]);
+    }
+
+    [Fact]
+    public async Task Sin_lider_in_the_edit_form_takes_the_lider_off_only_when_no_apoyo_remains()
+    {
+        // PLAN D133 (UX inspection §2 «Editar vacante»), keeping D71.
+        var heb = await WithDb(db => db.AddClient("HEB"));
+        var monica = await Recruiter("Mónica Soto");
+        var laura = await Recruiter("Laura Treviño");
+        var admin = await AsOwner();
+        var id = await IdOf(await admin.PostAsJsonAsync("/v1/openings", NewOpening(heb.Uid, monica.Uid)));
+        await admin.PostAsJsonAsync($"/v1/openings/{id}/recruiters", new { userIds = new[] { laura.Uid }, role = "support" });
+
+        Assert.Equal([OpeningMessages.LeadNeededWithSupport],
+            (await ErrorsOf(await admin.PutAsJsonAsync($"/v1/openings/{id}", NewOpening(heb.Uid))))["leadRecruiterId"]);
+        Assert.Equal(monica.Uid, (await BodyOf(await admin.GetAsync($"/v1/openings/{id}"))).GetProperty("leadRecruiterId").GetGuid());
+
+        await admin.PostAsJsonAsync($"/v1/openings/{id}/recruiters/{laura.Uid}/remove", new { newLeadId = (Guid?)null });
+        var cleared = await BodyOf(await admin.PutAsJsonAsync($"/v1/openings/{id}", NewOpening(heb.Uid)));
+        Assert.Equal(JsonValueKind.Null, cleared.GetProperty("leadRecruiterId").ValueKind);
+        Assert.Empty(cleared.GetProperty("recruiters").EnumerateArray());
     }
 
     [Fact]
@@ -235,21 +261,6 @@ public sealed class OpeningTests(ApiFactory factory) : ApiTest(factory)
         var notRecruiter = await WithDb(db => db.AddUser(UserRole.Administrator));
         Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsJsonAsync($"/v1/recruiters/{notRecruiter.Uid}/openings",
             new { openingIds = new[] { a }, role = "support" })).StatusCode);
-    }
-
-    [Fact]
-    public async Task Duplicar_starts_an_open_copy_requested_today_without_recruiters()
-    {
-        var heb = await WithDb(db => db.AddClient("HEB"));
-        var monica = await Recruiter("Mónica Soto");
-        var admin = await AsOwner();
-        var id = await IdOf(await admin.PostAsJsonAsync("/v1/openings", NewOpening(heb.Uid, monica.Uid, requestedAt: "2026-09-01")));
-
-        var copy = await BodyOf(await admin.PostAsJsonAsync($"/v1/openings/{id}/duplicate", new { }));
-        Assert.NotEqual(id, copy.GetProperty("id").GetGuid());
-        Assert.Equal(new SystemClock().Today().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), copy.GetProperty("requestedAt").GetString());
-        Assert.Empty(copy.GetProperty("recruiters").EnumerateArray());
-        Assert.Equal("9500.00", copy.GetProperty("monthlySalary").GetString());
     }
 
     // E2E run: the puesto is shown exactly as typed (only the spaces are tidied).

@@ -53,7 +53,7 @@ public static partial class CandidateInvitation
             return false;
         try
         {
-            var opening = (await OpeningQueries.DisplayNames(db, [row.JobOpeningId], ct))[row.JobOpeningId];
+            var opening = (await OpeningQueries.PublicNames(db, [row.JobOpeningId], ct))[row.JobOpeningId];
             var recruiter = row.RecruiterId is { } r
                 ? await db.Set<User>().Where(u => u.Uid == r).Select(u => u.DisplayName).SingleOrDefaultAsync(ct)
                 : null;

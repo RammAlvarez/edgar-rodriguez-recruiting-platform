@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, type ValidatorFn, Validators } from '@angular/forms';
 import { MatAutocomplete, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatButton } from '@angular/material/button';
@@ -7,6 +7,7 @@ import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/for
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatCheckbox } from '@angular/material/checkbox';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { decimalString } from '@platform/shared';
@@ -22,6 +23,21 @@ export interface OpeningPanelData {
   readonly opening?: OpeningDetailDto;
   /** «Nueva vacante» from a client's detail: Cliente preset and read-only (SPEC §4.5). */
   readonly clientId?: string;
+  /** «Duplicar vacante» (PLAN D133): a «Nueva vacante» prefilled from this one; nothing is saved until «Guardar». */
+  readonly copyOf?: OpeningDetailDto;
+}
+
+/**
+ * What «Duplicar» prefills (PLAN D133, audit E-5): every field of the original, requested today, hidden from the client's
+ * portal until someone shows it, and the same líder; the apoyo is offered separately.
+ */
+export function copyDraft(o: OpeningDetailDto, todayKey: string): OpeningDetailDto {
+  return { ...o, requestedAt: todayKey, visibleToClient: false };
+}
+
+/** The benefits a new vacante starts with: the catalog's «Predeterminada» ones (audit A-4). */
+export function defaultBenefits(catalog: readonly { nameEs: string; isDefault: boolean; isActive: boolean }[]): string[] {
+  return catalog.filter((b) => b.isActive && b.isDefault).map((b) => b.nameEs);
 }
 
 const today = () => {
@@ -49,13 +65,14 @@ const headcount: ValidatorFn = (c) =>
     MatSelect,
     MatOption,
     MatSlideToggle,
+    MatCheckbox,
     MatAutocomplete,
     MatAutocompleteTrigger,
     MatButton,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 mat-dialog-title>{{ data.opening ? 'Editar vacante' : 'Nueva vacante' }}</h2>
+    <h2 mat-dialog-title>{{ data.opening ? 'Editar vacante' : data.copyOf ? 'Nueva vacante (copia)' : 'Nueva vacante' }}</h2>
     <mat-dialog-content>
       <form class="panel-form" [formGroup]="form" (ngSubmit)="save()" id="opening-form" novalidate>
         <mat-form-field>
@@ -176,18 +193,21 @@ const headcount: ValidatorFn = (c) =>
         <mat-form-field>
           <mat-label>Reclutador líder</mat-label>
           <mat-select formControlName="leadRecruiterId">
-            @if (!data.opening?.leadRecruiterId) {
-              <mat-option [value]="null">Sin líder</mat-option>
-            }
+            <mat-option [value]="null">Sin líder</mat-option>
             @for (r of recruiters(); track r.id) {
               <mat-option [value]="r.id">{{ r.displayName }}</mat-option>
             }
           </mat-select>
           @if (data.opening?.leadRecruiterId) {
-            <mat-hint>Para quitar al líder usa «Quitar» en Asignar reclutador</mat-hint>
+            <mat-hint>Otro líder deja al anterior como apoyo; «Sin líder» lo quita de la vacante</mat-hint>
           }
           <mat-error>{{ s.msg('leadRecruiterId') }}</mat-error>
         </mat-form-field>
+        @if (copySupport().length) {
+          <mat-checkbox [checked]="keepSupport()" (change)="keepSupport.set($event.checked)">
+            Asignar también el apoyo: {{ copySupportNames() }}
+          </mat-checkbox>
+        }
         <mat-form-field>
           <mat-label>Documentos requeridos</mat-label>
           <mat-select formControlName="documentTemplateId">
@@ -209,6 +229,9 @@ const headcount: ValidatorFn = (c) =>
           <mat-error>{{ s.msg('notes') }}</mat-error>
         </mat-form-field>
         <mat-slide-toggle formControlName="visibleToClient">Visible en el portal del cliente</mat-slide-toggle>
+        @if (data.copyOf) {
+          <p class="hint">La copia empieza oculta en el portal del cliente. Ahí se verá con el mismo nombre; el personal la distingue como «· #2».</p>
+        }
         @if (s.alert()) {
           <p class="form-alert" role="alert">{{ s.alert() }}</p>
         }
@@ -220,8 +243,14 @@ const headcount: ValidatorFn = (c) =>
     </mat-dialog-actions>
   `,
   styles: `
-    mat-slide-toggle {
+    mat-slide-toggle,
+    mat-checkbox {
       margin: 4px 0 12px;
+    }
+    .hint {
+      margin: 0 0 12px;
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-small);
     }
   `,
 })
@@ -238,40 +267,61 @@ export class OpeningPanel {
   readonly priorities = (Object.keys(PRIORITY) as OpeningPriority[]).map((value) => ({ value, label: PRIORITY[value] }));
 
   private readonly o = this.data.opening;
+  /** The values the form starts from: the vacante being edited, or the one being copied. */
+  private readonly src = this.data.opening ?? (this.data.copyOf ? copyDraft(this.data.copyOf, today()) : undefined);
   private readonly catalogBenefits = computed(() => (this.catalogs.value()?.benefits ?? []).filter((b) => b.isActive).map((b) => b.nameEs));
 
   readonly form = inject(FormBuilder).group({
-    clientId: [{ value: this.o?.clientId ?? this.data.clientId ?? null, disabled: !!this.data.clientId }, Validators.required],
-    zoneId: [this.o?.zoneId ?? null],
-    positionName: [this.o?.positionName ?? '', [Validators.required, Validators.maxLength(120)]],
-    headcountRequested: [this.o ? Number(this.o.headcountRequested) : 1, [Validators.required, headcount]],
-    monthlySalary: [this.o?.monthlySalary ?? '', zodValidator(decimalString())],
-    benefits: [this.o?.benefits ?? ([] as string[])],
+    clientId: [{ value: this.src?.clientId ?? this.data.clientId ?? null, disabled: !!this.data.clientId }, Validators.required],
+    zoneId: [this.src?.zoneId ?? null],
+    positionName: [this.src?.positionName ?? '', [Validators.required, Validators.maxLength(120)]],
+    headcountRequested: [this.src ? Number(this.src.headcountRequested) : 1, [Validators.required, headcount]],
+    monthlySalary: [this.src?.monthlySalary ?? '', zodValidator(decimalString())],
+    benefits: [this.src?.benefits ?? ([] as string[])],
     otherBenefits: [''],
-    schedule: [this.o?.schedule ?? '', Validators.maxLength(200)],
-    paymentBankIds: [this.o?.paymentBankIds ?? ([] as string[])],
-    educationLevelId: [this.o?.educationLevelId ?? null],
-    yearsExperience: [this.o?.yearsExperience == null ? null : Number(this.o.yearsExperience), Validators.min(0)],
-    requiredExperience: [this.o?.requiredExperience ?? ''],
-    genderRequirement: [(this.o?.genderRequirement ?? 'unspecified') as Gender],
-    ageRange: [this.o?.ageRange ?? ''],
-    priority: [(this.o?.priority ?? 'medium') as OpeningPriority],
-    leadRecruiterId: [this.o?.leadRecruiterId ?? null],
-    documentTemplateId: [this.o?.documentTemplateId ?? null],
-    requestedAt: [this.o?.requestedAt ?? today()],
-    notes: [this.o?.notes ?? ''],
-    visibleToClient: [this.o?.visibleToClient ?? true],
+    schedule: [this.src?.schedule ?? '', Validators.maxLength(200)],
+    paymentBankIds: [this.src?.paymentBankIds ?? ([] as string[])],
+    educationLevelId: [this.src?.educationLevelId ?? null],
+    yearsExperience: [this.src?.yearsExperience == null ? null : Number(this.src.yearsExperience), Validators.min(0)],
+    requiredExperience: [this.src?.requiredExperience ?? ''],
+    genderRequirement: [(this.src?.genderRequirement ?? 'unspecified') as Gender],
+    ageRange: [this.src?.ageRange ?? ''],
+    priority: [(this.src?.priority ?? 'medium') as OpeningPriority],
+    leadRecruiterId: [this.src?.leadRecruiterId ?? null],
+    documentTemplateId: [this.src?.documentTemplateId ?? null],
+    requestedAt: [this.src?.requestedAt ?? today()],
+    notes: [this.src?.notes ?? ''],
+    visibleToClient: [this.src?.visibleToClient ?? true],
   });
   readonly s = new PanelState(this.form);
 
-  readonly clients = computed(() => (this.clientList.value() ?? []).filter((c) => c.isActive || c.id === this.o?.clientId));
-  readonly zones = computed(() => (this.catalogs.value()?.zones ?? []).filter((z) => z.isActive || z.id === this.o?.zoneId));
+  /** «Duplicar»: the original's apoyo (active only), offered to assign after the save. */
+  readonly copySupport = computed(() => {
+    const active = new Set((this.recruiterList.value() ?? []).filter((r) => r.isActive).map((r) => r.id));
+    return (this.data.copyOf?.recruiters ?? []).filter((r) => !r.isLead && active.has(r.userId));
+  });
+  readonly copySupportNames = computed(() => this.copySupport().map((r) => r.displayName).join(', '));
+  readonly keepSupport = signal(true);
+
+  constructor() {
+    // A brand-new vacante starts with the catalog's «Predeterminada» benefits (audit A-4); editing or copying keeps its own.
+    if (!this.src) {
+      effect(() => {
+        const catalog = this.catalogs.value()?.benefits;
+        const control = this.form.controls.benefits;
+        if (catalog && control.pristine && (control.value ?? []).length === 0) control.setValue(defaultBenefits(catalog));
+      });
+    }
+  }
+
+  readonly clients = computed(() => (this.clientList.value() ?? []).filter((c) => c.isActive || c.id === this.src?.clientId));
+  readonly zones = computed(() => (this.catalogs.value()?.zones ?? []).filter((z) => z.isActive || z.id === this.src?.zoneId));
   readonly banks = computed(() => (this.catalogs.value()?.banks ?? []).filter((b) => b.isActive));
   readonly educationLevels = computed(() => (this.catalogs.value()?.educationLevels ?? []).filter((e) => e.isActive));
   readonly templates = computed(() => (this.catalogs.value()?.documentTemplates ?? []).filter((t) => t.scope === 'candidate'));
   readonly recruiters = computed(() => (this.recruiterList.value() ?? []).filter((r) => r.isActive));
   /** Catalog benefits plus any free-text ones the vacante already has, so editing keeps them checked. */
-  readonly benefits = computed(() => [...new Set([...this.catalogBenefits(), ...(this.o?.benefits ?? [])])]);
+  readonly benefits = computed(() => [...new Set([...this.catalogBenefits(), ...(this.src?.benefits ?? [])])]);
 
   private readonly typedPosition = toSignal(this.form.controls.positionName.valueChanges, {
     initialValue: this.form.controls.positionName.value,
@@ -310,8 +360,11 @@ export class OpeningPanel {
         notes: text(v.notes),
         requestedAt: v.requestedAt || null,
       });
+      let result = saved;
+      const support = this.copySupport().map((r) => r.userId);
+      if (!this.o && support.length && this.keepSupport()) result = await this.openings.assign(saved.id, support, 'support');
       this.snack.open(this.o ? 'Vacante actualizada' : 'Vacante creada', undefined, { duration: 4000 });
-      this.ref.close(saved);
+      this.ref.close(result);
     });
   }
 }

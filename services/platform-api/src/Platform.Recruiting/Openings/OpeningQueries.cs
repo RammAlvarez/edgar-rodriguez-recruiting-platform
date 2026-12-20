@@ -17,6 +17,22 @@ public static class OpeningQueries
                     $"SELECT id, display_name FROM platform.job_opening_display WHERE id = ANY({ids.ToArray()})")
                 .ToDictionaryAsync(d => d.Id, d => d.DisplayName, ct);
 
+    /// <summary>
+    /// «Cliente – Puesto» without the staff-only « · #2» marker (PLAN D133): what candidates read in emails and their app.
+    /// </summary>
+    public static async Task<Dictionary<Guid, string>> PublicNames(DbContext db, IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
+        ids.Count == 0
+            ? []
+            : await db.Database.SqlQuery<JobOpeningDisplay>(
+                    $"SELECT id, public_name AS display_name FROM platform.job_opening_display WHERE id = ANY({ids.ToArray()})")
+                .ToDictionaryAsync(d => d.Id, d => d.DisplayName, ct);
+
+    /// <summary>The puesto alone: inside the client's own portal the client prefix is redundant (PLAN D133).</summary>
+    public static async Task<Dictionary<Guid, string>> ClientNames(DbContext db, IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
+        ids.Count == 0
+            ? []
+            : await db.Set<JobOpening>().Where(o => ids.Contains(o.Uid)).ToDictionaryAsync(o => o.Uid, o => o.PositionName, ct);
+
     public static async Task<List<OpeningListItemDto>> List(DbContext db, IQueryable<JobOpening> q, IClock clock, CancellationToken ct)
     {
         var rows = await q.OrderByDescending(o => o.RequestedAt).ThenByDescending(o => o.Id)

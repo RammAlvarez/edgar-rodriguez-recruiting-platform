@@ -30,6 +30,12 @@ public enum OpeningEventKind
     RecruiterAssigned,
     RecruiterRemoved,
     LeadChanged,
+
+    /// <summary>PLAN D133: a candidate of the vacante was hired («Juan Pérez García contratado»).</summary>
+    CandidateHired,
+
+    /// <summary>PLAN D133: a hire was undone (D109); the reason is kept.</summary>
+    HireUndone,
 }
 
 /// <summary>
@@ -102,6 +108,9 @@ public sealed class JobOpeningEvent
     public OpeningStatus? ToStatus { get; set; }
     public string? Reason { get; set; }
     public Guid? RecruiterUserId { get; set; }
+
+    /// <summary>The candidate (application) of a <see cref="OpeningEventKind.CandidateHired"/> / <see cref="OpeningEventKind.HireUndone"/>.</summary>
+    public Guid? CandidateId { get; set; }
     public Guid? UserId { get; set; }
     public Guid? ActingForUserId { get; set; }
     public DateTimeOffset OccurredAt { get; set; }

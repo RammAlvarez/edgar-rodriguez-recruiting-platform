@@ -138,7 +138,7 @@ public static partial class CandidateEmails
                 .SingleOrDefaultAsync(ct);
             if (row?.Email is null)
                 return false;
-            var opening = (await OpeningQueries.DisplayNames(db, [row.JobOpeningId], ct))[row.JobOpeningId];
+            var opening = (await OpeningQueries.PublicNames(db, [row.JobOpeningId], ct))[row.JobOpeningId];
             await email.SendAsync(build(row.Email, PersonText.Display(row.FirstNames), opening), ct);
             return true;
         }

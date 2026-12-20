@@ -112,7 +112,7 @@ public static class CandidatePortalEndpoints
     public static async Task<List<CandidateApplicationDto>> Applications(DbContext db, Guid personId, IClock clock, CancellationToken ct)
     {
         var rows = await Rows(db, personId, ct);
-        var names = await OpeningQueries.DisplayNames(db, rows.Select(r => r.OpeningId).Distinct().ToList(), ct);
+        var names = await OpeningQueries.PublicNames(db, rows.Select(r => r.OpeningId).Distinct().ToList(), ct);
         var recruiterIds = rows.Select(r => r.RecruiterId).OfType<Guid>().Distinct().ToList();
         // An inactive recruiter is never the candidate's contact (PLAN D122): her open applications were handed over; closed
         // ones keep her as history but show no one.

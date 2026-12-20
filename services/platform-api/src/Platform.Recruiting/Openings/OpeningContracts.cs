@@ -105,7 +105,8 @@ public sealed record AssignOpeningsRequest(IReadOnlyList<Guid> OpeningIds, Assig
 public sealed record RemoveRecruiterRequest(Guid? NewLeadId);
 
 public sealed record OpeningEventDto(Guid Id, OpeningEventKind Kind, OpeningStatus? FromStatus, OpeningStatus? ToStatus,
-    string? Reason, Guid? RecruiterId, string? RecruiterName, string? Author, DateTimeOffset OccurredAt);
+    string? Reason, Guid? RecruiterId, string? RecruiterName, string? Author, DateTimeOffset OccurredAt, Guid? CandidateId,
+    string? CandidateName);
 
 public sealed record OpeningCommentDto(Guid Id, string Body, string Author, bool VisibleToClient, DateTimeOffset CreatedAt);
 
@@ -115,6 +116,7 @@ public static class OpeningMessages
 {
     public const string ReasonRequired = "Indica el motivo.";
     public const string NotARecruiter = "Solo un Reclutador activo puede asignarse a una vacante.";
+    public const string LeadNeededWithSupport = "La vacante tiene apoyo asignado: elige quién queda como líder, o quita primero al apoyo.";
 
     public static string HeadcountBelowHired(int hired) =>
         (hired == 1 ? "La vacante ya tiene 1 contratado" : $"La vacante ya tiene {hired} contratados")

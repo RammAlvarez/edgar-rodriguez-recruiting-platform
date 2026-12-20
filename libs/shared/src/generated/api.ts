@@ -898,22 +898,6 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/v1/openings/{id}/duplicate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["DuplicateOpening"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/openings/{id}/recruiters": {
         parameters: {
             query?: never;
@@ -3551,9 +3535,12 @@ export type components = {
             author: null | string;
             /** Format: date-time */
             occurredAt: Date;
+            /** Format: uuid */
+            candidateId: null | string;
+            candidateName: null | string;
         };
         /** @enum {unknown} */
-        OpeningEventKind: "created" | "edited" | "status_changed" | "recruiter_assigned" | "recruiter_removed" | "lead_changed";
+        OpeningEventKind: "created" | "edited" | "status_changed" | "recruiter_assigned" | "recruiter_removed" | "lead_changed" | "candidate_hired" | "hire_undone";
         OpeningListItemDto: {
             /** Format: uuid */
             id: string;
@@ -7798,37 +7785,6 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    DuplicateOpening: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OpeningDetailDto"];
-                };
-            };
-            /** @description Not Found */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };

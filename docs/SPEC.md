@@ -164,14 +164,14 @@ Mirrors `BD_VACANTES` 1:1 so the owner recognizes his own system.
 
 | Field | Notes |
 |---|---|
-| Nombre visible | **Not an ID.** Everywhere in the app a vacante is shown as **"Cliente – Puesto"** (e.g. *HEB – Auxiliar de limpieza*); when the same client has more than one open vacante for the same puesto, the solicitud date is appended (*HEB – Auxiliar de limpieza · 02/10/2026*). The Excel's `VAC-0001` code is imported as `legacy_code` and never displayed |
+| Nombre visible | **Not an ID.** Everywhere in the app a vacante is shown as **"Cliente – Puesto"** (e.g. *HEB – Auxiliar de limpieza*); staff see a stable marker on the second and later vacantes of a client for the same puesto (*HEB – Auxiliar de limpieza · #2*), never shown to candidates (who read «Cliente – Puesto») or in the client portal (which shows the puesto alone) — PLAN D133, replacing the solicitud-date suffix. The Excel's `VAC-0001` code is imported as `legacy_code` and never displayed |
 | Fecha de solicitud | default today |
 | Cliente | FK |
 | Zona | catalog (municipio) |
 | Puesto | catalog / free text |
 | Vacantes solicitadas | int ≥ 1; the vacante is *Cubierta* when contratados = solicitadas |
 | Sueldo mensual | decimal |
-| Prestaciones | multi-select from catalog ("de ley", aguinaldo extra, bonos, vales…) + free text |
+| Prestaciones | multi-select from catalog ("de ley", aguinaldo extra, bonos, vales…) + free text; a new vacante starts with the catalog's «Predeterminada» ones (audit A-4) |
 | Horario | text |
 | Banco de pago | multi-select: banks the hiring client pays through (**critical**: workers decline offers if they owe that bank) |
 | Nivel de estudios | catalog |
@@ -186,7 +186,7 @@ Mirrors `BD_VACANTES` 1:1 so the owner recognizes his own system.
 | Reclutador líder | FK user (role Reclutador); extra recruiters can be assigned. The portals call them «Responsable» / «Te acompaña» and show their celular (PLAN D104, D112) |
 | Observaciones | text, history kept as timeline notes |
 
-Views: list with filters (cliente, estatus, reclutador, prioridad, zona), detail with pipeline summary (count per etapa), candidates tab, documents template tab, activity timeline. Actions: assign recruiter, change status (reason required for Pausada/Cancelada; the client sees it; each confirmation says what happens to the candidates in process and the pending interviews, and «Reabrir» asks too — PLAN D118), duplicate vacante, share with client (toggle visibility in the Clients app). **Pausada:** candidates in process read «La vacante está en pausa por ahora. Tu postulación sigue registrada.» with no interview, no email. **Cancelada:** upcoming interviews are cancelled, stages kept, and each candidate in process gets one short email without the reason. Each change rings the líder and apoyo (D118).
+Views: list with a search box and filters (cliente, estatus, reclutador, fecha de solicitud desde / hasta — PLAN D131), detail with pipeline summary (count per etapa), candidates tab, documents template tab, activity timeline (status changes, assignments, edits, and each hire and undone hire by name — PLAN D133). Actions: assign recruiter, change status (reason required for Pausada/Cancelada; the client sees it; each confirmation says what happens to the candidates in process and the pending interviews, and «Reabrir» asks too — PLAN D118), duplicate vacante (opens «Nueva vacante» prefilled, requested today, hidden from the client portal, same líder and an offer to assign the same apoyo; nothing is saved until «Guardar» — PLAN D133), share with client (toggle visibility in the Clients app). **Pausada:** candidates in process read «La vacante está en pausa por ahora. Tu postulación sigue registrada.» with no interview, no email. **Cancelada:** upcoming interviews are cancelled, stages kept, and each candidate in process gets one short email without the reason. Each change rings the líder and apoyo (D118).
 
 ### 4.2 Candidatos
 
@@ -490,7 +490,7 @@ Passwordless. First visit: the aviso de privacidad (PLAN D77, D128): the current
 | D27 | Reportes de nómina = one selector screen with six reports (costo, pago, incidencias, asistencia, rotación, tarjetas), filters Cliente + Semana/Rango adapting per report; documentos vencidos removed from reports | 2026-10-07 |
 | D28 | Reportes de reclutamiento = selector with six reports (rendimiento, resumen, vacantes abiertas, embudo, fuentes, por cliente); filters Cliente + Reclutador + Rango with presets, default año en curso | 2026-10-07 |
 | D29 | Administrador can open a recruiter's workspace ("Ver como reclutador") and act in it to cover for them; writes audited with `acting_for`, candidates attributed to the recruiter | 2026-10-08 |
-| D30 | No system codes in the UI: vacantes are displayed as "Cliente – Puesto" (date suffix only to disambiguate), candidates by name; `VAC-`/`CAN-` codes exist only as `legacy_code` for import | 2026-10-08 |
+| D30 | No system codes in the UI: vacantes are displayed as "Cliente – Puesto" (date suffix only to disambiguate; amended by PLAN D133: a staff-only « · #2» marker), candidates by name; `VAC-`/`CAN-` codes exist only as `legacy_code` for import | 2026-10-08 |
 | D31 | Vacantes can be assigned to a recruiter from the recruiter detail (líder / apoyo) as well as from the vacante; removing a líder requires a replacement | 2026-10-08 |
 | D32 | Employee status is a dated model: Vacaciones / Incapacidad / Suspensión are periods that pre-fill attendance and auto-expire; Baja is set only from the detail with date + motivo, never from the table | 2026-10-08 |
 | D33 | Banco Azteca *cuentas frecuentes* registers **debit cards, CLABEs and Azteca own accounts**. Columns C and J both carry the account type in two digits, the same codes as column H of *pagos masivos*: `01` own account (14 digits), `03` debit card (16; the sample file), `40` CLABE (18). The codes for `01` and `40` are inferred from the master and checked on the first real upload | answers 2026-10-16 (Q13) |

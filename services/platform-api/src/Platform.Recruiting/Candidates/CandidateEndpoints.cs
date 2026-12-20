@@ -239,6 +239,11 @@ public static class CandidateEndpoints
         c.IsHired = r.Stage == CandidateStage.Hired;
         c.HiredAt = c.IsHired ? r.HiredAt : null;
         c.DiscardReason = discards ? reason : null;
+        // PLAN D133: the vacante's «Actividad» logs its hires and undone hires.
+        if (c.IsHired)
+            OpeningRules.AddEvent(db, ctx, clock, opening, OpeningEventKind.CandidateHired, candidate: c.Uid);
+        else if (undoesHire)
+            OpeningRules.AddEvent(db, ctx, clock, opening, OpeningEventKind.HireUndone, reason: reason, candidate: c.Uid);
         await db.SaveChangesAsync(ct);
         await OpeningRules.RecomputeAsync(db, opening, ctx, clock, ct);
         await db.SaveChangesAsync(ct);
