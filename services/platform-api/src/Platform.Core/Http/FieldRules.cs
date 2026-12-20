@@ -11,7 +11,7 @@ public static class FieldRules
 
     /// <summary>Celular: 10 dígitos, without spaces or country code (DATA_MODEL §3.6).</summary>
     public static IRuleBuilderOptions<T, string?> OptionalMobile<T>(this IRuleBuilder<T, string?> rule) =>
-        rule.Matches(@"^\d{10}$").WithMessage("El celular debe tener 10 dígitos.");
+        rule.Matches(@"^\d{10}$").WithMessage("Escribe el celular con 10 dígitos, sin espacios ni guiones.");
 
     public static IRuleBuilderOptions<T, string?> OptionalPostalCode<T>(this IRuleBuilder<T, string?> rule) =>
         rule.Matches(@"^\d{5}$").WithMessage("El código postal tiene 5 dígitos.");

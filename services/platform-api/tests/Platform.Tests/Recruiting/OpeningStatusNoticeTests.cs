@@ -24,12 +24,14 @@ public sealed class OpeningStatusNoticeTests(ApiFactory factory) : ApiTest(facto
     private User _monica = null!;
     private User _laura = null!;
     private Guid _opening;
+    private Guid _client;
 
     private async Task Arrange()
     {
         // Monday 4 January 2027, 9:00 in Monterrey: the interviews below stay in the future.
         Factory.Clock.SetMonterrey(new DateTime(2027, 1, 4, 9, 0, 0));
         var heb = await WithDb(db => db.AddClient("HEB"));
+        _client = heb.Uid;
         _monica = await WithDb(db => db.AddUser(UserRole.Recruiter, "Mónica Soto"));
         _laura = await WithDb(db => db.AddUser(UserRole.Recruiter, "Laura Pérez"));
         _admin = await AsOwner();
@@ -191,5 +193,29 @@ public sealed class OpeningStatusNoticeTests(ApiFactory factory) : ApiTest(facto
         var card = await ClientCard();
         Assert.Equal("in_progress", card.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, card.GetProperty("statusReason").ValueKind);
+    }
+
+    [Fact]
+    public async Task More_plazas_on_a_cubierta_vacante_ring_the_team()
+    {
+        // Audit E-17 (PLAN D137).
+        await Arrange();
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PutAsJsonAsync($"/v1/openings/{_opening}",
+            OpeningTests.NewOpening(_client, _monica.Uid, headcount: 1))).StatusCode);
+        await Move(await Capture(NewEmail()), "hired", hiredAt: "2027-01-04");
+        Assert.Empty(await Bells(_monica.Uid));
+
+        var raised = await _admin.PutAsJsonAsync($"/v1/openings/{_opening}", OpeningTests.NewOpening(_client, _monica.Uid, headcount: 2));
+        Assert.Equal(HttpStatusCode.OK, raised.StatusCode);
+        Assert.NotEqual("filled", (await BodyOf(raised)).GetProperty("status").GetString());
+        foreach (var user in new[] { _monica.Uid, _laura.Uid })
+        {
+            var bell = Assert.Single(await Bells(user));
+            Assert.Equal($"Se abrió una plaza más en {OpeningName}", bell.Title);
+        }
+
+        // Another edit that changes nothing rings nobody.
+        await _admin.PutAsJsonAsync($"/v1/openings/{_opening}", OpeningTests.NewOpening(_client, _monica.Uid, headcount: 2));
+        Assert.Single(await Bells(_monica.Uid));
     }
 }

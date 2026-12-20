@@ -18,7 +18,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiError, apiMessage } from '@platform/api-client';
-import { email as emailSchema, type PermissionModule, type UserRole } from '@platform/shared';
+import { email as emailSchema, mobilePhone, type PermissionModule, type UserRole } from '@platform/shared';
 import { applyServerErrors, confirm, errorMessage, runExclusive, zodValidator } from '@platform/ui';
 import { Session } from '@platform/ui/session';
 import type { ClientOptionDto, UserDto } from '../data/api-types';
@@ -263,7 +263,7 @@ export class UserPanel {
       },
       Validators.required,
     ],
-    phone: [this.data.user?.phone ?? '', [Validators.pattern(/^\d{10}$/)]],
+    phone: [this.data.user?.phone ?? '', zodValidator(mobilePhone)],
     clientId: [this.data.user?.clientId ?? (null as string | null)],
     isActive: [this.data.user?.isActive ?? true],
     mfaRequired: [this.data.user?.mfaRequired ?? false],

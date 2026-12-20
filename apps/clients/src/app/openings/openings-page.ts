@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
+import { daysText } from '@platform/shared';
 import { ClientPortal, countOf, FUNNEL, OPENING_STATUS, type ClientOpeningDto } from '../data/portal';
 
 /**
@@ -28,7 +29,7 @@ import { ClientPortal, countOf, FUNNEL, OPENING_STATUS, type ClientOpeningDto } 
               <h2>{{ o.displayName }}</h2>
               <span class="pill" [class]="status(o).tone">{{ status(o).label }}</span>
             </div>
-            <div class="line"><strong>{{ o.hired }} de {{ o.headcountRequested }} contratados</strong> · {{ o.daysOpen }} días abierta</div>
+            <div class="line"><strong>{{ o.hired }} de {{ o.headcountRequested }} contratados</strong> · {{ days(o.daysOpen) }} abierta</div>
             @if (o.statusReason) {
               <div class="muted">Motivo: {{ o.statusReason }}</div>
             }
@@ -107,6 +108,9 @@ import { ClientPortal, countOf, FUNNEL, OPENING_STATUS, type ClientOpeningDto } 
   `,
 })
 export class OpeningsPage {
+  /** The staff app's wording (UX inspection §5): «Menos de 1 día», «1 día», «12 días». */
+  readonly days = daysText;
+
   readonly openings = inject(ClientPortal).openings();
   readonly funnel = FUNNEL;
   readonly count = countOf;

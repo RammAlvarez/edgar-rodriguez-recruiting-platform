@@ -35,7 +35,7 @@ const IN_PROCESS = ['new', 'contacted', 'interview', 'suitable'];
         <a class="kpi" routerLink="/vacantes">
           <div class="label">Vacantes abiertas</div>
           <div class="value">{{ openOpenings().length }}</div>
-          <div class="sub">{{ positionsLeft() }} posiciones por cubrir</div>
+          <div class="sub">Abiertas y en proceso · {{ positionsLeft() }} posiciones por cubrir</div>
         </a>
         <a class="kpi" routerLink="/candidatos">
           <div class="label">Candidatos en proceso</div>

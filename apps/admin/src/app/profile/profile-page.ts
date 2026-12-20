@@ -77,7 +77,7 @@ const ROLE_LABELS = { administrator: 'Administrador', recruiter: 'Reclutador', c
               <mat-label>Celular</mat-label>
               <input matInput [formControl]="phone" inputmode="tel" autocomplete="tel" maxlength="10" />
               <mat-hint>10 dígitos</mat-hint>
-              <mat-error>El celular debe tener 10 dígitos.</mat-error>
+              <mat-error>Escribe 10 dígitos, sin espacios ni guiones.</mat-error>
             </mat-form-field>
             <button matButton="filled" type="submit" [disabled]="busy()">Guardar</button>
           </form>

@@ -10,7 +10,7 @@ import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router } from '@angular/router';
 import { matchesSearch } from '@platform/shared';
-import { MoneyPipe, openSidePanel, Pager, type SortValue, UiPager, UiPhone } from '@platform/ui';
+import { MoneyPipe, openSidePanel, type SortValue, UiPager, UiPhone, urlPager } from '@platform/ui';
 import type { CandidateDetailDto, CandidateListItemDto } from '../data/api-types';
 import { SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
 import { CandidatesRepository } from '../data/recruiting-repositories';
@@ -200,7 +200,8 @@ export class CandidatesPage {
     days: (c) => c.daysInProcess,
     salary: (c) => (c.offeredSalary == null ? null : Number(c.offeredSalary)),
   };
-  readonly pager = new Pager();
+  /** Sort and page in the URL: Back from a profile keeps them (audit E-17). */
+  readonly pager = urlPager();
   readonly paged = computed(() => this.pager.slice(this.rows(), this.sortBy));
 
   private stageParam(): CandidateStage | null {

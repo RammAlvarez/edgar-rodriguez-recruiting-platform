@@ -166,6 +166,8 @@ public static class OpeningEndpoints
             {
                 ["headcountRequested"] = [OpeningMessages.HeadcountBelowHired(hired)],
             });
+        var wasFilled = o.Status == OpeningStatus.Filled;
+        var headcountBefore = o.HeadcountRequested;
         OpeningRules.Apply(o, r);
         if (r.RequestedAt is { } requested)
             o.RequestedAt = requested;
@@ -183,6 +185,9 @@ public static class OpeningEndpoints
             await OpeningRules.RemoveAsync(db, ctx, clock, o, current, null, ct);
         }
         await OpeningRules.RecomputeAsync(db, o, ctx, clock, ct);
+        // Audit E-17 (PLAN D137): more plazas reopen a Cubierta vacante; its team hears it, as for a reopening.
+        if (wasFilled && o.Status != OpeningStatus.Filled && o.HeadcountRequested > headcountBefore)
+            await OpeningRules.NotifyHeadcountRaisedAsync(db, ctx, clock, o, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return TypedResults.Ok(await OpeningQueries.Detail(db, db.Set<JobOpening>(), o.Uid, clock, ct));

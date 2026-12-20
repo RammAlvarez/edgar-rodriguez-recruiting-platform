@@ -454,6 +454,7 @@ Passwordless. First visit: the aviso de privacidad (PLAN D77, D128): the current
 | Backups | the managed Postgres's automated backups + PITR (or `pg_dump` cron on the same-VM variant); bucket versioning |
 | Performance | ≤ 2 s for the pre-payroll grid at 500 employees; exports streamed |
 | Browser support | Last 2 versions Chrome/Edge/Safari; iOS Safari and Android Chrome for mobile |
+| Navigation (D137) | Browser Back with a side panel open closes the panel (asking «¿Descartar los cambios?» when its form is dirty) and stays on the page; a section the user cannot open sends them home with «No tienes acceso a esa sección.»; the sort and page of «Vacantes» and «Candidatos» live in the URL, so Back from a detail keeps them |
 
 ---
 

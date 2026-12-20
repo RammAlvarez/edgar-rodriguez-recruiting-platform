@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDivider } from '@angular/material/divider';
@@ -7,9 +7,10 @@ import { MatIcon } from '@angular/material/icon';
 import { MatListItem, MatListItemIcon, MatListItemTitle, MatNavList } from '@angular/material/list';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatSidenav, MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltip } from '@angular/material/tooltip';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { BrandLogo, RefreshButton, Session } from '@platform/ui';
+import { BrandLogo, Flash, RefreshButton, Session } from '@platform/ui';
 import { map } from 'rxjs';
 import { API_CLIENT } from '@platform/ui';
 import { CoverMode } from './cover-mode';
@@ -69,6 +70,19 @@ export class Shell {
   readonly covering = inject(CoverMode).active;
   private readonly coverMode = inject(CoverMode);
   private readonly api = inject(API_CLIENT);
+  private readonly flash = inject(Flash);
+  private readonly snack = inject(MatSnackBar);
+
+  constructor() {
+    // A guard that sent the user home left the reason (audit R-24, PLAN D137).
+    effect(() => {
+      if (this.flash.message()) {
+        const text = untracked(() => this.flash.take());
+        if (text) this.snack.open(text, undefined, { duration: 5000 });
+      }
+    });
+  }
+
   readonly sections = computed(() => {
     const me = this.me();
     return me ? visibleNavigation(me, !!this.covering()) : [];

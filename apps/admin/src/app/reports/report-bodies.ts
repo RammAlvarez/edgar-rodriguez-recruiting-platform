@@ -161,7 +161,7 @@ function shown(value: number | string | null, kind: Indicator['kind']): string {
         </div>
       }
     </div>
-    <p class="muted note">Rango anterior: {{ data().previousFrom | dateKey }} – {{ data().previousTo | dateKey }}</p>
+    <p class="muted note">Comparado con el periodo anterior de igual duración: {{ data().previousFrom | dateKey }} – {{ data().previousTo | dateKey }}</p>
     <div class="table-card">
       <table>
         <thead>
@@ -418,8 +418,8 @@ export class SourcesBody {
       <table>
         <thead>
           <tr>
-            <th>Cliente</th><th class="num">Vacantes</th><th class="num">Headcount solicitado</th><th class="num">Contratados</th>
-            <th class="num">Fill rate</th><th class="num">Canceladas</th><th class="num">Días promedio de cobertura</th>
+            <th>Cliente</th><th class="num">Vacantes</th><th class="num">Plazas solicitadas</th><th class="num">Contratados</th>
+            <th class="num">Cobertura</th><th class="num">Canceladas</th><th class="num">Días promedio de cobertura</th>
             <th class="num">Candidatos presentados</th>
           </tr>
         </thead>

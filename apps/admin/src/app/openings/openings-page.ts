@@ -10,7 +10,7 @@ import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router } from '@angular/router';
 import { matchesSearch } from '@platform/shared';
-import { openSidePanel, Pager, Session, type SortValue, UiPager } from '@platform/ui';
+import { openSidePanel, Session, type SortValue, UiPager, urlPager } from '@platform/ui';
 import type { OpeningDetailDto, OpeningListItemDto } from '../data/api-types';
 import { OPENING_STATUS, PRIORITY, type OpeningStatus } from '../data/recruiting-labels';
 import { OpeningsRepository } from '../data/recruiting-repositories';
@@ -192,7 +192,8 @@ export class OpeningsPage {
     lead: (o) => o.leadRecruiterName,
     role: (o) => this.roleOf(o),
   };
-  readonly pager = new Pager();
+  /** Sort and page in the URL: Back from a vacante keeps them (audit E-17). */
+  readonly pager = urlPager();
   readonly paged = computed(() => this.pager.slice(this.rows(), this.sortBy));
 
   /** The puesto as the display name shows it: everything after "Cliente – " (keeps the date suffix of duplicates). */

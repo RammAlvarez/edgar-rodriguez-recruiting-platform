@@ -1608,7 +1608,7 @@ and findings with a single fix share a row.
 | 26 | R-22, C-5, A-12 | Nothing after the hire: no start confirmation or guarantee, leftover candidates, the client unaware of missing documents, start date defaulting to today | «Ingreso confirmado / No se presentó» after the date; optional guarantee per client; «Cerrar a los demás» on *Cubierta*; pending document names on the portal card; empty, required start date | Cli, Rec | L | Yes: §6 Q8, D105 |
 | 27 | E-12 | A closed process ends in silence and still asks for documents | Short closing email without the internal reason; hide uploads with no open application; talent-pool consent | Cand | S | Yes: §6 Q13, D107 |
 | 28 | A-17 | Deactivating a client leaves its portal users and open vacantes untouched, with no warning | Confirmation with the consequences; offer to pause the vacantes and suspend portal access | Adm, Cli | S | Yes |
-| 29 | E-10 | Browser Back discards a half-filled side panel | History entry per panel; the dirty-check guard on navigation | Rec, Adm | S | No |
+| 29 | E-10 | Browser Back discards a half-filled side panel | History entry per panel; the dirty-check guard on navigation | Rec, Adm | S | No · **Done (D137)** |
 | 30 | C-4 | The client cannot see the terms of her own job order | «Datos de la vacante» card with client-safe fields (never sexo / edad) | Cli | S | Yes: which fields |
 | 31 | A-4 | «Marcada de entrada en una vacante nueva» does nothing | Preselect default benefits on create; test | Adm | S | No · **Done (D133)** |
 
@@ -1617,7 +1617,7 @@ and findings with a single fix share a row.
 | # | IDs | Problem | Proposal | Benefits | Effort | Decision |
 |---|---|---|---|---|---|---|
 | 32 | A-5, A-13 | Duplicate document-type names accepted; payroll-only types offered in candidate templates | Refuse duplicates (case- and accent-insensitive); scope types to candidatos / empleados | Adm | S | No · **Done (D135)** |
-| 33 | A-14, A-15, C-8, R-24, E-17 | Copy and small UI: «agregado» for women, «Faltan 1», «Fill rate», «1 vacantes», opaque phone validation, clipped portal menu, silent forbidden redirect, sort lost on back, long names in headers, «Inténtalo de nuevo» for a bad id | The fixes listed in each finding | All | S | No |
+| 33 | A-14, A-15, C-8, R-24, E-17 | Copy and small UI: «agregado» for women, «Faltan 1», «Fill rate», «1 vacantes», opaque phone validation, clipped portal menu, silent forbidden redirect, sort lost on back, long names in headers, «Inténtalo de nuevo» for a bad id | The fixes listed in each finding | All | S | No · **Done (D137)** |
 | 34 | E-13 | Dead-end empty states for a recruiter with nothing | Next-step copy; disable «Nuevo candidato» with a hint | Rec, Adm | S | No |
 | 35 | E-14 | Candidate app at 390 px (stepper labels, overlapping hint); stale until reload | Compact stepper; refetch on focus | Cand | S | No |
 | 36 | E-16 | Links in notes are hard to make | Autolink, add `https://`, error message | Rec | S | No |

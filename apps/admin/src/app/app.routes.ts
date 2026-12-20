@@ -1,7 +1,10 @@
 import { inject, type Type } from '@angular/core';
-import { type CanActivateFn, Router, type Routes } from '@angular/router';
+import { type CanActivateFn, Router, type Routes, UrlTree } from '@angular/router';
+import { isObservable, map } from 'rxjs';
 import type { MeRole, PermissionModule } from '@platform/shared';
 import { accessGuard, signedInGuard, signedOutGuard } from '@platform/ui/guards';
+import { sidePanelGuard } from '@platform/ui/panel-guard';
+import { Flash, NO_ACCESS } from '@platform/ui/flash';
 import { Session } from '@platform/ui/session';
 import { mfaGuard } from './security/mfa-guard';
 import { CoverMode } from './shell/cover-mode';
@@ -28,6 +31,9 @@ const SCREENS: Record<string, () => Promise<Type<unknown>>> = {
   'reportes-nomina': () => import('./payroll-reports/payroll-reports-page').then((m) => m.PayrollReportsPage),
 };
 
+/** Every screen of the shell gets the side-panel guard (PLAN D137). */
+const withPanelGuard = (children: Routes): Routes => children.map((r) => ({ ...r, canDeactivate: [sidePanelGuard] }));
+
 const navItem = (path: string) => ALL_NAV_ITEMS.find((i) => i.path === path)!;
 
 const homeRedirect: CanActivateFn = () => {
@@ -44,14 +50,29 @@ const staffGuard =
   (roles: readonly MeRole[], grant?: PermissionModule): CanActivateFn =>
   (route, state) => {
     const me = inject(Session).me();
-    if (me && (me.role === 'administrator' || me.role === 'recruiter') && !roles.includes(me.role)) return inject(Router).createUrlTree(['/']);
-    return accessGuard(roles, grant)(route, state);
+    const router = inject(Router);
+    const flash = inject(Flash);
+    // Audit R-24 (PLAN D137): going home says why instead of redirecting in silence.
+    if (me && (me.role === 'administrator' || me.role === 'recruiter') && !roles.includes(me.role)) {
+      flash.show(NO_ACCESS);
+      return router.createUrlTree(['/']);
+    }
+    const answer = accessGuard(roles, grant)(route, state);
+    return isObservable(answer)
+      ? answer.pipe(
+          map((r) => {
+            if (r instanceof UrlTree && router.serializeUrl(r) === '/') flash.show(NO_ACCESS);
+            return r;
+          }),
+        )
+      : answer;
   };
 
 /** «Mis vacantes» / «Mis candidatos»: a Reclutador, or an Administrador covering one (SPEC §4.4). */
 const workspaceGuard: CanActivateFn = () => {
   const me = inject(Session).me();
   if (me?.role === 'recruiter' || (me?.role === 'administrator' && inject(CoverMode).active())) return true;
+  if (me) inject(Flash).show(NO_ACCESS);
   return inject(Router).createUrlTree([me ? '/' : '/entrar']);
 };
 
@@ -74,7 +95,8 @@ export const routes: Routes = [
     path: '',
     loadComponent: () => import('./shell/shell').then((m) => m.Shell),
     canActivate: [signedInGuard, mfaGuard],
-    children: [
+    // PLAN D137 (audit E-10): Back with a side panel open closes the panel; other navigation asks when it is dirty.
+    children: withPanelGuard([
       { path: '', pathMatch: 'full', canActivate: [homeRedirect], children: [] },
       // Every section of the sidebar; each slice of docs/PLAN.md replaces its placeholder with the real screen.
       ...ALL_NAV_ITEMS.map((item) => ({
@@ -136,7 +158,7 @@ export const routes: Routes = [
         canActivate: [staffGuard(navItem('personal').roles, navItem('personal').grant)],
         title: 'Empleado',
       },
-    ],
+    ]),
   },
   { path: '**', redirectTo: '' },
 ];

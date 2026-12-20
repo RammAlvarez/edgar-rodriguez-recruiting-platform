@@ -7,6 +7,7 @@ import { MatSlideToggle, type MatSlideToggleChange } from '@angular/material/sli
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
 import {
@@ -49,6 +50,7 @@ import { DaysPipe } from '../data/days';
     MatSlideToggle,
     MatTableModule,
     DateKeyPipe,
+    MatTooltip,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -65,7 +67,8 @@ import { DaysPipe } from '../data/days';
       @if (detail.value(); as d) {
         <header class="page-header">
           <h1>
-            {{ d.recruiter.displayName }}
+            <!-- Audit E-17: a long name stays on one line (full name in the tooltip) instead of pushing the buttons. -->
+            <span class="name" [matTooltip]="d.recruiter.displayName">{{ d.recruiter.displayName }}</span>
             <span class="subtitle"
               >{{ d.recruiter.email }}
               @if (d.recruiter.phone) {
@@ -185,6 +188,15 @@ import { DaysPipe } from '../data/days';
     </div>
   `,
   styles: `
+    h1 {
+      min-width: 0;
+    }
+    .name {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .section {
       margin: 8px 0 12px;
       font: var(--mat-sys-title-medium);

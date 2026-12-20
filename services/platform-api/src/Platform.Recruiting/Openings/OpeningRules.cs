@@ -180,6 +180,23 @@ public static class OpeningRules
     }
 
     /// <summary>
+    /// Audit E-17 (PLAN D137): a Cubierta vacante given more plazas is open again; its líder and apoyo (not whoever did it)
+    /// hear «Se abrió una plaza más en …», one item per change.
+    /// </summary>
+    public static async Task NotifyHeadcountRaisedAsync(DbContext db, RequestContext ctx, IClock clock, JobOpening o, CancellationToken ct)
+    {
+        var actor = ctx.Principal?.UserId;
+        var recipients = o.Recruiters.Select(r => r.UserId).Where(u => u != actor).ToList();
+        if (recipients.Count == 0)
+            return;
+        var name = (await OpeningQueries.DisplayNames(db, [o.Uid], ct)).GetValueOrDefault(o.Uid) ?? o.PositionName;
+        var now = clock.UtcNow;
+        await Notifier.NotifyAsync(db, recipients, new NotificationDraft(NotificationKind.OpeningStatusChanged,
+            $"opening-headcount:{o.Uid}:{o.HeadcountRequested}:{now:O}", $"Se abrió una plaza más en {name}",
+            $"Ahora son {o.HeadcountRequested} plazas solicitadas; la vacante sigue abierta.", $"/mis-vacantes/{o.Uid}"), now, ct);
+    }
+
+    /// <summary>
     /// Makes an assigned recruiter líder; the previous líder stays as apoyo. Saves the demotion first: the one-líder index is
     /// partial, so it cannot be deferred to the end of the statement batch. Run inside a transaction.
     /// </summary>

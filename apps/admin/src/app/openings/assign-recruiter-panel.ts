@@ -35,7 +35,7 @@ export interface AssignRecruiterData {
             <mat-checkbox [checked]="selected().has(r.id)" [disabled]="isAssigned(r.id)" (change)="toggle(r.id, $event.checked)">
               {{ r.displayName }}
             </mat-checkbox>
-            <span class="muted">{{ assignedLabel(r.id) ?? r.openingsAssigned + ' vacantes' }}</span>
+            <span class="muted">{{ assignedLabel(r.id) ?? (+r.openingsAssigned === 1 ? '1 vacante' : r.openingsAssigned + ' vacantes') }}</span>
           </div>
         } @empty {
           <p class="muted">No hay reclutadores activos.</p>

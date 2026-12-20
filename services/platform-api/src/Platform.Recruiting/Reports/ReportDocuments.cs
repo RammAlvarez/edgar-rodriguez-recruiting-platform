@@ -111,7 +111,7 @@ public static class ReportDocuments
         var clients = r.Clients.Select(c => new ReportRow([T(c.ClientName), .. SummaryIndicators.Select(i => i.Cell(c.Metrics))])).ToList();
         return new ReportDocument(Title(RecruitingReport.Summary), FiltersLine(r.Filters),
         [
-            new ReportTable("Indicadores", ["Indicador", "Rango", $"Rango anterior ({Date(r.PreviousFrom)} – {Date(r.PreviousTo)})"], indicators),
+            new ReportTable("Indicadores", ["Indicador", "Rango", $"Periodo anterior de igual duración ({Date(r.PreviousFrom)} – {Date(r.PreviousTo)})"], indicators),
             new ReportTable("Por cliente", ["Cliente", "Vacantes", "Abiertas", "En proceso", "Cubiertas", "Canceladas", "Pausadas",
                 "Candidatos", "Aptos", "Contratados", "Conversión", "Días cobertura"], clients),
         ]);
@@ -153,7 +153,7 @@ public static class ReportDocuments
             N(c.Hired), P(c.FillRate), N(c.Cancelled), A(c.AvgDaysToFill), N(c.CandidatesPresented)], total);
         return new ReportDocument(Title(RecruitingReport.ClientOpenings), FiltersLine(r.Filters),
         [
-            new ReportTable(null, ["Cliente", "Vacantes", "Headcount solicitado", "Contratados", "Fill rate", "Canceladas",
+            new ReportTable(null, ["Cliente", "Vacantes", "Plazas solicitadas", "Contratados", "Cobertura", "Canceladas",
                 "Días promedio de cobertura", "Candidatos presentados"], [.. r.Clients.Select(c => Row(c)), Row(r.Total, true)]),
         ]);
     }

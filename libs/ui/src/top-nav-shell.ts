@@ -29,7 +29,8 @@ export interface TopNavItem {
     .brand { width: 56px; height: 29px; margin-right: 8px; }
     .title { flex: 1; font: var(--mat-sys-title-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     nav { background: var(--mat-sys-surface); border-bottom: 1px solid var(--mat-sys-outline-variant); }
-    .user { padding: 12px 16px; font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
+    .user { padding: 12px 16px; font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); max-width: 248px; }
+    .user .email { font: var(--mat-sys-body-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .theme { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px 12px; font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
     main { flex: 1; }
     /* Phones: three tabs share the width instead of scrolling the last one out of view («Mi p…», demo run 2026-11-25). */
@@ -46,10 +47,14 @@ export interface TopNavItem {
         <mat-icon fontSet="material-symbols-outlined">account_circle</mat-icon>
       </button>
       <mat-menu #menu="matMenu" xPosition="before">
-        <div class="user">{{ session.me()?.displayName }}</div>
+        <!-- Audit C-8: who is signed in (name and email), and a theme picker that fits at 375 px. -->
+        <div class="user">
+          {{ session.me()?.displayName }}
+          <div class="email">{{ session.me()?.email }}</div>
+        </div>
         <div class="theme" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" tabindex="-1">
           Tema
-          <ui-theme-picker />
+          <ui-theme-picker [compact]="true" />
         </div>
         @for (link of menuLinks(); track link.path) {
           <a mat-menu-item [routerLink]="link.path">

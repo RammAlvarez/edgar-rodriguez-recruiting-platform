@@ -3,7 +3,10 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { daysText } from '@platform/shared';
 import { DateKeyPipe, MoneyPipe, TimestampPipe } from '@platform/ui/pipes';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 import { ClientPortal, OPENING_STATUS, SOURCE, STAGE, type ClientCandidateDto } from '../data/portal';
 import { CommentThread } from './comment-thread';
 
@@ -24,14 +27,16 @@ import { CommentThread } from './comment-thread';
       @if (detail.loading() && !detail.value()) {
         <mat-progress-bar mode="indeterminate" />
       }
-      @if (detail.error(); as e) {
+      @if (invalid) {
+        <p class="form-alert" role="alert">La vacante no existe.</p>
+      } @else if (detail.error(); as e) {
         <p class="form-alert" role="alert">{{ e.message }}</p>
       }
       @if (detail.value(); as d) {
         <header class="page-header">
           <h1>
             {{ d.opening.displayName }}
-            <span class="subtitle">Solicitada el {{ d.opening.requestedAt | dateKey }} · {{ d.opening.daysOpen }} días abierta</span>
+            <span class="subtitle">Solicitada el {{ d.opening.requestedAt | dateKey }} · {{ days(d.opening.daysOpen) }} abierta</span>
           </h1>
           <span class="pill" [class]="statusOf(d.opening.status).tone">{{ statusOf(d.opening.status).label }}</span>
         </header>
@@ -42,7 +47,7 @@ import { CommentThread } from './comment-thread';
           <div class="kpi"><div class="label">Contratados</div><div class="value">{{ d.opening.hired }} de {{ d.opening.headcountRequested }}</div></div>
           <div class="kpi"><div class="label">Candidatos</div><div class="value">{{ d.candidates.length }}</div></div>
           @if (d.opening.leadRecruiterName) {
-            <div class="kpi">
+            <div class="kpi lead-kpi">
               <div class="label">Responsable</div>
               <div class="lead">{{ d.opening.leadRecruiterName }}</div>
               @if (d.opening.leadRecruiterPhone) {
@@ -130,6 +135,12 @@ import { CommentThread } from './comment-thread';
     .lead {
       font: var(--mat-sys-title-small);
     }
+    /* UX inspection §5: at 375 px the third tile sat alone in a half-empty row; it takes the whole row there. */
+    @media (max-width: 599.98px) {
+      .lead-kpi {
+        grid-column: 1 / -1;
+      }
+    }
     .pending {
       color: var(--mat-sys-on-surface-variant);
       font-style: italic;
@@ -166,7 +177,11 @@ import { CommentThread } from './comment-thread';
 export class OpeningDetail {
   /** Route param, read from the snapshot: the live query starts in the field initializer, before inputs are bound. */
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
+  /** A malformed link (audit E-17): «La vacante no existe.», never «Inténtalo de nuevo». */
+  readonly invalid = !UUID.test(this.id);
   readonly detail = inject(ClientPortal).opening(() => this.id);
+  /** The staff app's wording (UX inspection §5): «Menos de 1 día», «1 día», «12 días». */
+  readonly days = daysText;
 
   statusOf(s: keyof typeof OPENING_STATUS) {
     return OPENING_STATUS[s];
