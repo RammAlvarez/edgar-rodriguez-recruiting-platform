@@ -10691,7 +10691,8 @@
           "municipality",
           "state",
           "privacyNoticeAcceptedAt",
-          "version"
+          "version",
+          "isForeign"
         ],
         "type": "object",
         "properties": {
@@ -10807,6 +10808,9 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "isForeign": {
+            "type": "boolean"
           }
         }
       },
@@ -10934,6 +10938,12 @@
               "string"
             ],
             "format": "uint32"
+          },
+          "isForeign": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -14209,7 +14219,8 @@
           "opening_assigned",
           "client_comment",
           "opening_status_changed",
-          "work_reassigned"
+          "work_reassigned",
+          "profile_completed"
         ]
       },
       "NotificationsDto": {

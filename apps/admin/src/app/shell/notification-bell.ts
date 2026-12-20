@@ -6,6 +6,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatTooltip } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
+import { formatTimestamp } from '@platform/shared';
 import type { NotificationDto } from '../data/api-types';
 import { NotificationsRepository } from '../data/notifications-repository';
 
@@ -20,6 +21,7 @@ const ICON = {
   client_comment: 'forum',
   opening_status_changed: 'sync_alt',
   work_reassigned: 'swap_horiz',
+  profile_completed: 'how_to_reg',
 } as const;
 
 /** How long the list waits before asking again (the API also invalidates it after each change of the user's own). */
@@ -141,12 +143,9 @@ export class NotificationBell {
     return Number(this.list.value()?.unread ?? 0);
   }
 
+  /** The tables' 24-hour «19/12/2026 14:27» (UX inspection X7): one date-time format everywhere. */
   when(at: string | Date): string {
-    return new Date(at).toLocaleString('es-MX', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone: 'America/Monterrey',
-    });
+    return formatTimestamp(new Date(at));
   }
 
   async open(n: NotificationDto): Promise<void> {

@@ -380,4 +380,55 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(HttpStatusCode.NotFound, (await me.GetAsync("/v1/candidate-portal/banks")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await me.PostAsJsonAsync("/v1/candidate-portal/bank-accounts", new { })).StatusCode);
     }
+
+    private static object FullProfile(uint version, string? rfc, bool? isForeign = null) => new
+    {
+        firstNames = "Rosa",
+        lastNamePaternal = "Leal",
+        lastNameMaternal = "Garza",
+        curp = "LEGR900101MNLLRS09",
+        rfc,
+        nss = "12345678901",
+        mobilePhone = "8112223344",
+        street = "Av. Juárez",
+        extNumber = "100",
+        neighborhood = "Centro",
+        postalCode = "64000",
+        municipality = "Monterrey",
+        state = "Nuevo León",
+        version,
+        isForeign,
+    };
+
+    [Fact]
+    public async Task Completing_the_profile_rings_the_team_once_and_the_birth_state_comes_from_the_curp()
+    {
+        // PLAN D136 (UX inspection §3, §4).
+        await Arrange();
+        var email = NewEmail();
+        var (candidate, personId) = await Capture(email);
+        var me = AsEmail(email);
+        async Task<uint> Version() => (await BodyOf(await me.GetAsync("/v1/candidate-portal/profile"))).GetProperty("version").GetUInt32();
+        Task<int> Bells() => WithDb(db => db.Set<Platform.Core.Notifications.Notification>()
+            .CountAsync(n => n.UserId == _monica.Uid && n.Kind == Platform.Core.Notifications.NotificationKind.ProfileCompleted));
+
+        // Without the RFC the profile is not complete yet: no bell. The state is taken from the CURP («NL»).
+        var partial = await BodyOf(await me.PutAsJsonAsync("/v1/candidate-portal/profile", FullProfile(await Version(), null)));
+        Assert.Equal("NUEVO LEÓN", partial.GetProperty("birthState").GetString());
+        Assert.False(partial.GetProperty("isForeign").GetBoolean());
+        Assert.Equal(0, await Bells());
+
+        Assert.Equal(HttpStatusCode.OK, (await me.PutAsJsonAsync("/v1/candidate-portal/profile",
+            FullProfile(await Version(), "LEGR900101AB1", isForeign: true))).StatusCode);
+        Assert.Equal(1, await Bells());
+        var bell = await WithDb(db => db.Set<Platform.Core.Notifications.Notification>()
+            .SingleAsync(n => n.UserId == _monica.Uid && n.Kind == Platform.Core.Notifications.NotificationKind.ProfileCompleted));
+        Assert.Equal("Rosa Leal Garza completó su perfil", bell.Title);
+        Assert.Equal($"/mis-candidatos/{candidate}", bell.Link);
+        Assert.True(await WithDb(db => db.Set<Person>().Where(p => p.Uid == personId).Select(p => p.IsForeign).SingleAsync()));
+
+        // Saving again rings nothing.
+        await me.PutAsJsonAsync("/v1/candidate-portal/profile", FullProfile(await Version(), "LEGR900101AB1"));
+        Assert.Equal(1, await Bells());
+    }
 }

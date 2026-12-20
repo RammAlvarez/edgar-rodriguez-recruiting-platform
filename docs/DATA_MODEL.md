@@ -108,7 +108,7 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | `payment_type` | `spei` (1), `tef` (2), `baz_transfer` (3) |
 | `manual_payment_method` | `cash`, `check`, `other` — how a line was paid outside the bank files (PLAN D94) |
 | `privacy_audience` | `candidate`, `client` — who an aviso de privacidad is for (§3.12, PLAN D128) |
-| `notification_kind` | `document_expiring`, `document_uploaded`, `opening_idle`, `attendance_missing`, `period_in_review`, `user_invited`, `opening_assigned` (D102), `client_comment` (D107: a client's comment in the Clients app, to the vacante's líder and apoyo), `opening_status_changed` (D118: a vacante paused, cancelled or reopened, to its líder and apoyo), `work_reassigned` (D122: a deactivated recruiter's work handed to the user, one item) — as built; `comment_posted` was never added |
+| `notification_kind` | `document_expiring`, `document_uploaded`, `opening_idle`, `attendance_missing`, `period_in_review`, `user_invited`, `opening_assigned` (D102), `client_comment` (D107: a client's comment in the Clients app, to the vacante's líder and apoyo), `opening_status_changed` (D118: a vacante paused, cancelled or reopened, to its líder and apoyo), `work_reassigned` (D122: a deactivated recruiter's work handed to the user, one item), `profile_completed` (D136: the candidate completed «Mi perfil» the first time, to the líder and apoyo of each open application, once per person) — as built; `comment_posted` was never added |
 
 ---
 

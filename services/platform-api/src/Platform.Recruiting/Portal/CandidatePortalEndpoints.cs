@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Platform.Core.Abstractions;
 using Platform.Core.Access;
 using Platform.Core.Http;
+using Platform.Core.Notifications;
 using Platform.Core.People;
 using Platform.Core.Persistence;
 using Platform.Core.Privacy;
@@ -35,16 +36,19 @@ public static class CandidatePortalEndpoints
                 TypedResults.Ok(CandidateProfileDto.From(await Self(db, ctx, ct))))
             .WithName("GetCandidateProfile").RequireAccess(AccessRule.Candidate);
 
-        g.MapPut("/profile", async (CandidateProfileRequest r, RequestContext ctx, DbContext db, CancellationToken ct) =>
+        g.MapPut("/profile", async (CandidateProfileRequest r, RequestContext ctx, DbContext db, IClock clock, CancellationToken ct) =>
             {
                 var person = await db.Set<Person>().SingleAsync(p => p.Uid == ctx.Candidate!.PersonId, ct);
                 // PLAN D121: a recruiter may have saved the same person since «Mi perfil» loaded.
                 if (PeopleEndpoints.StaleEdit(person, r.Version) is { } stale)
                     return stale;
+                var wasComplete = ProfileComplete(person);
                 PeopleEndpoints.Apply(person, r.ToPersonRequest(person));
                 // Never name the other person to a candidate (the staff message does).
                 if (await PeopleEndpoints.DuplicateConflict(db, person, ct) is not null)
                     return ApiResults.Conflict(DuplicateId);
+                if (!wasComplete && ProfileComplete(person))
+                    await NotifyProfileCompletedAsync(db, person, clock.UtcNow, ct);
                 return await db.SaveOrConflictAsync(async () => TypedResults.Ok(CandidateProfileDto.From(await Self(db, ctx, ct))),
                     DuplicateId, ct);
             })
@@ -95,6 +99,29 @@ public static class CandidatePortalEndpoints
             .RequireAccess(AccessRule.Candidate);
 
         return v1;
+    }
+
+    /// <summary>PLAN D136: what «completed the profile» means for the recruiter's bell: CURP, RFC, NSS and the address.</summary>
+    public static bool ProfileComplete(Person p) =>
+        p.Curp is not null && p.Rfc is not null && p.Nss is not null && p.Street is not null && p.Neighborhood is not null
+        && p.PostalCode is not null && p.Municipality is not null && p.State is not null;
+
+    /// <summary>
+    /// PLAN D136 (UX inspection §3): the líder and apoyo of each open application hear once that the candidate completed the
+    /// profile (the key is per person, so later saves ring nothing). Saved with the profile.
+    /// </summary>
+    private static async Task NotifyProfileCompletedAsync(DbContext db, Person person, DateTimeOffset now, CancellationToken ct)
+    {
+        var applications = await CandidateEmails.Open(db).Where(c => c.PersonId == person.Uid)
+            .Select(c => new { c.Uid, c.JobOpeningId }).ToListAsync(ct);
+        var name = PersonText.Prose(person.FirstNames, person.LastNamePaternal, person.LastNameMaternal);
+        foreach (var a in applications)
+        {
+            var team = await db.Set<JobOpeningRecruiter>().Where(x => x.JobOpeningId == a.JobOpeningId).Select(x => x.UserId).ToListAsync(ct);
+            await Notifier.NotifyAsync(db, team, new NotificationDraft(NotificationKind.ProfileCompleted, $"profile-completed:{person.Uid}",
+                $"{name} completó su perfil", "CURP, RFC, NSS y domicilio capturados. Revisa sus documentos.", $"/mis-candidatos/{a.Uid}"),
+                now, ct);
+        }
     }
 
     private static Task<Person> Self(DbContext db, RequestContext ctx, CancellationToken ct) =>

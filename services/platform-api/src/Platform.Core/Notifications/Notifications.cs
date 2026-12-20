@@ -28,6 +28,8 @@ public enum NotificationKind
     OpeningStatusChanged,
     /// <summary>A deactivated recruiter's vacantes and candidates were handed to the user, in one item (PLAN D122).</summary>
     WorkReassigned,
+    /// <summary>The candidate completed «Mi perfil» (CURP, RFC, NSS, address) for the first time; told to líder and apoyo (PLAN D136).</summary>
+    ProfileCompleted,
 }
 
 /// <summary>

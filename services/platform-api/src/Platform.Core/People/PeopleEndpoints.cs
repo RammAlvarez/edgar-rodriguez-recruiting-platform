@@ -171,7 +171,8 @@ public static class PeopleEndpoints
             'M' => Gender.Female,
             _ => Gender.Unspecified,
         };
-        p.BirthState = PersonText.OptionalName(r.BirthState);
+        // PLAN D136: like the birth date, the birth state comes from the CURP when not typed.
+        p.BirthState = PersonText.OptionalName(r.BirthState) ?? (fromCurp is null ? null : MexicanIds.CurpBirthState(fromCurp));
         p.IsForeign = r.IsForeign;
         p.Nss = r.Nss.Clean();
         p.MobilePhone = r.MobilePhone.Clean();

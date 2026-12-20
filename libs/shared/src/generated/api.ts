@@ -2674,6 +2674,7 @@ export type components = {
             privacyNoticeAcceptedAt: Date | null;
             /** Format: uint32 */
             version: number | string;
+            isForeign: boolean;
         };
         CandidateProfileRequest: {
             firstNames: string;
@@ -2695,6 +2696,7 @@ export type components = {
             state: null | string;
             /** Format: uint32 */
             version?: null | number | string;
+            isForeign?: null | boolean;
         };
         /** @enum {unknown} */
         CandidateSource: "facebook" | "linkedin" | "whatsapp" | "referral" | "job_board" | "other" | null;
@@ -3487,7 +3489,7 @@ export type components = {
             read: boolean;
         };
         /** @enum {unknown} */
-        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment" | "opening_status_changed" | "work_reassigned";
+        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment" | "opening_status_changed" | "work_reassigned" | "profile_completed";
         NotificationsDto: {
             /** Format: int32 */
             unread: number | string;

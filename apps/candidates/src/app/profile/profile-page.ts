@@ -4,9 +4,10 @@ import { MatButton } from '@angular/material/button';
 import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatProgressBar } from '@angular/material/progress-bar';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiError } from '@platform/api-client';
-import { curp, mobilePhone, rfcPerson } from '@platform/shared';
+import { curp, curpBirthState, mobilePhone, rfcPerson } from '@platform/shared';
 import { PanelState, zodValidator } from '@platform/ui/forms';
 import { z } from 'zod';
 import { CandidatePortal, type CandidateProfileDto } from '../data/portal';
@@ -45,6 +46,7 @@ interface Field {
     MatInput,
     MatButton,
     MatProgressBar,
+    MatSlideToggle,
     ConsentsCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,8 +79,11 @@ interface Field {
               <mat-error>{{ s.msg(f.name) }}</mat-error>
             </mat-form-field>
           }
+          <!-- PLAN D136: the same field as the staff form. -->
+          <mat-slide-toggle formControlName="isForeign" class="full">Soy extranjero(a)</mat-slide-toggle>
           <h3 class="section-title">Contacto</h3>
-          <mat-form-field class="full">
+          <!-- Audit E-14: a long hint grows the field instead of running into «Celular» at 390 px. -->
+          <mat-form-field class="full" subscriptSizing="dynamic">
             <mat-label>Correo</mat-label>
             <input matInput [value]="p.email ?? ''" readonly />
             <mat-hint
@@ -146,7 +151,7 @@ export class ProfilePage {
     { name: 'firstNames', label: 'Nombre(s)', full: true, autocomplete: 'given-name' },
     { name: 'lastNamePaternal', label: 'Apellido paterno', autocomplete: 'family-name' },
     { name: 'lastNameMaternal', label: 'Apellido materno' },
-    { name: 'curp', label: 'CURP', mono: true, hint: 'Tu fecha de nacimiento se toma de la CURP' },
+    { name: 'curp', label: 'CURP', mono: true, hint: 'Tu fecha y estado de nacimiento se toman de la CURP' },
     { name: 'birthDate', label: 'Fecha de nacimiento', type: 'date', autocomplete: 'bday' },
     { name: 'birthState', label: 'Estado de nacimiento' },
     { name: 'rfc', label: 'RFC', mono: true, hint: '13 caracteres, con homoclave' },
@@ -196,12 +201,19 @@ export class ProfilePage {
     postalCode: ['', zodValidator(digits(5, 'El código postal tiene 5 dígitos.'))],
     municipality: [''],
     state: [''],
+    isForeign: [false],
   });
   readonly s = new PanelState(this.form);
   /** The row version the form was filled from (PLAN D121), not whatever the page has re-fetched since. */
   private version: CandidateProfileDto['version'] | null = null;
 
   constructor() {
+    // PLAN D136: the birth state comes from the CURP, like the birth date, when the candidate has not typed one.
+    this.form.controls.curp.valueChanges.subscribe((c) => {
+      const state = curpBirthState(c);
+      const field = this.form.controls.birthState;
+      if (state && !field.value.trim()) field.setValue(state);
+    });
     // Fill the form from the server (again after «Actualizar») unless the candidate is typing.
     effect(() => {
       const p = this.profile.value();
@@ -227,6 +239,7 @@ export class ProfilePage {
       postalCode: p.postalCode ?? '',
       municipality: p.municipality ?? '',
       state: p.state ?? '',
+      isForeign: p.isForeign,
     });
   }
 
@@ -254,6 +267,7 @@ export class ProfilePage {
           postalCode: text(v.postalCode),
           municipality: text(v.municipality),
           state: text(v.state),
+          isForeign: v.isForeign,
           version: this.version ?? current.version,
         });
       } catch (e) {

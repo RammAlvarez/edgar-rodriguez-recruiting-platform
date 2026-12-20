@@ -14,7 +14,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiError } from '@platform/api-client';
-import { curp, email, mobilePhone, rfcPerson } from '@platform/shared';
+import { curp, curpBirthState, email, mobilePhone, rfcPerson } from '@platform/shared';
 import { API_CLIENT, zodValidator } from '@platform/ui';
 import { z } from 'zod';
 import type { PersonDto, PersonRequest } from '../data/api-types';
@@ -155,7 +155,7 @@ export class PersonPanel {
       name: 'curp',
       label: 'CURP',
       mono: true,
-      hint: 'La fecha de nacimiento y el sexo se toman de la CURP',
+      hint: 'La fecha y el estado de nacimiento y el sexo se toman de la CURP',
     },
     { name: 'rfc', label: 'RFC', mono: true },
     { name: 'nss', label: 'NSS', mono: true, hint: '11 dígitos' },
@@ -199,7 +199,16 @@ export class PersonPanel {
     source: [(this.p.source ?? null) as CandidateSource | null],
     notes: [this.p.notes ?? ''],
   });
+
   readonly s = new PanelState(this.form);
+
+  constructor() {
+    // PLAN D136: the birth state follows the CURP while the field is empty, as the API does on save.
+    this.form.controls.curp.valueChanges.subscribe((c) => {
+      const state = curpBirthState(c);
+      if (state && !this.form.controls.birthState.value.trim()) this.form.controls.birthState.setValue(state);
+    });
+  }
 
   save(): Promise<void> {
     return this.s.run(async () => {
