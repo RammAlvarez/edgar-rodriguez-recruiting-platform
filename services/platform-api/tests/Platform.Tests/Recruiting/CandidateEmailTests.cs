@@ -98,6 +98,8 @@ public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
         var rejected = await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Imagen ilegible" });
 
         Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
+        // The staff toast says the candidate was told (PLAN D117).
+        Assert.True((await BodyOf(rejected)).GetProperty("candidateEmailed").GetBoolean());
         var mail = Factory.Email.To(email).Single(m => m.Subject.StartsWith("Revisa", StringComparison.Ordinal));
         Assert.Equal($"Revisa tu documento: {typeName}", mail.Subject);
         Assert.Contains($"Revisamos tu documento {typeName}", mail.Text, StringComparison.Ordinal);
@@ -231,10 +233,31 @@ public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
         var before = Factory.Email.To(email).Count;
 
         var (doc, _) = await UploadIne(person);
-        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Ilegible" })).StatusCode);
+        var rejected = await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Ilegible" });
+        Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
+        // «Documento rechazado. No se envió correo al candidato.» (PLAN D117).
+        Assert.False((await BodyOf(rejected)).GetProperty("candidateEmailed").GetBoolean());
         Assert.Equal(HttpStatusCode.OK, (await ScheduleInterview(candidate, "2027-01-06T16:00:00Z")).StatusCode);
 
         // Out of the process (D107): staff may still keep the record, but the person is not written to about it.
+        Assert.Equal(before, Factory.Email.To(email).Count);
+    }
+
+    [Fact]
+    public async Task A_document_rejected_after_the_hire_sends_no_email_and_the_answer_says_so()
+    {
+        // Audit A-7: the owner rejected antecedentes after the hire; nobody was told and the toast did not say so.
+        await Arrange();
+        var email = NewEmail();
+        var (candidate, person) = await Capture(email);
+        Assert.Equal(HttpStatusCode.OK, (await Hire(candidate)).StatusCode);
+        var before = Factory.Email.To(email).Count;
+
+        var (doc, _) = await UploadIne(person);
+        var rejected = await BodyOf(await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "El PDF está en blanco.", seenStatus = "delivered" }));
+
+        Assert.Equal("rejected", rejected.GetProperty("status").GetString());
+        Assert.False(rejected.GetProperty("candidateEmailed").GetBoolean());
         Assert.Equal(before, Factory.Email.To(email).Count);
     }
 
@@ -248,7 +271,9 @@ public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
 
         // The bank-account statement is an employee document (Personal), not in the candidate template (D101, D102).
         var (doc, _) = await UploadIne(person, "CUENTA_BANCO");
-        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "CLABE ilegible" })).StatusCode);
+        var rejected = await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "CLABE ilegible" });
+        Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
+        Assert.False((await BodyOf(rejected)).GetProperty("candidateEmailed").GetBoolean());
 
         Assert.Equal(before, Factory.Email.To(email).Count);
     }

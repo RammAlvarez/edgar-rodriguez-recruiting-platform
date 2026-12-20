@@ -97,6 +97,34 @@ public sealed class ClientPortalTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task The_documents_percentage_the_client_sees_counts_only_validated_documents()
+    {
+        // Audit C-3: «Documentos: 75 %» with nothing reviewed, a blank PDF among them. The client reads it as quality (PLAN D114).
+        await Arrange();
+        var (candidate, person) = await Capture(_opening);
+        await Move(candidate, "suitable");
+        var types = (await BodyOf(await _admin.GetAsync("/v1/catalogs"))).GetProperty("documentTypes").EnumerateArray()
+            .ToDictionary(t => t.GetProperty("code").GetString()!, t => t.GetProperty("id").GetGuid());
+        var docs = new Dictionary<string, Guid>();
+        foreach (var code in new[] { "CURP", "RFC", "NSS" })
+        {
+            var presign = await BodyOf(await _admin.PostAsJsonAsync("/v1/files/presign-upload",
+                new { personId = person, documentTypeId = types[code], fileName = $"{code}.pdf", contentType = "application/pdf", sizeBytes = 1000 }));
+            var key = presign.GetProperty("storageKey").GetString()!;
+            Factory.Storage.Put(key, 1000, "application/pdf");
+            docs[code] = (await BodyOf(await _admin.PostAsJsonAsync($"/v1/people/{person}/documents",
+                new { documentTypeId = types[code], storageKey = key, originalFilename = $"{code}.pdf", issuedAt = (string?)null, expiresAt = (string?)null })))
+                .GetProperty("id").GetGuid();
+        }
+
+        Assert.Equal("0.00", (await PortalCandidate(candidate)).GetProperty("documentsCompleteness").GetString());
+
+        await _admin.PostAsJsonAsync($"/v1/documents/{docs["CURP"]}/validate", new { seenStatus = "delivered" });
+        // One of the six required documents of the default template.
+        Assert.Equal("16.66", (await PortalCandidate(candidate)).GetProperty("documentsCompleteness").GetString());
+    }
+
+    [Fact]
     public async Task Candidates_are_initials_until_apto_and_identified_at_apto_and_contratado()
     {
         await Arrange();

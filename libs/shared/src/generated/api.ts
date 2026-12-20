@@ -2676,6 +2676,8 @@ export type components = {
             inTemplate: boolean;
             isRequired: boolean;
             current: null | components["schemas"]["PersonDocumentDto"];
+            /** Format: int32 */
+            validityDays?: null | number | string;
         };
         ClientCandidateDto: {
             /** Format: uuid */
@@ -3893,6 +3895,8 @@ export type components = {
             version: number | string;
             /** Format: date-time */
             uploadedAt: Date;
+            reviewedByName?: null | string;
+            candidateEmailed?: null | boolean;
         };
         PersonDto: {
             /** Format: uuid */
@@ -4268,6 +4272,7 @@ export type components = {
         };
         RejectDocumentRequest: {
             reason: string;
+            seenStatus?: null | components["schemas"]["DocumentStatus"];
         };
         RejectPaymentRowRequest: {
             reason: string;
@@ -4568,6 +4573,13 @@ export type components = {
         };
         /** @enum {unknown} */
         UserRole: "administrator" | "recruiter" | "client";
+        ValidateDocumentRequest: {
+            seenStatus: null | components["schemas"]["DocumentStatus"];
+            /** Format: date */
+            issuedAt: DateKey | null;
+            /** Format: date */
+            expiresAt: DateKey | null;
+        };
         WorkScheduleDto: {
             /** Format: uuid */
             id: string;
@@ -4862,6 +4874,7 @@ export type UpdateStatusPeriodRequest = components['schemas']['UpdateStatusPerio
 export type UpdateUserRequest = components['schemas']['UpdateUserRequest'];
 export type UserDto = components['schemas']['UserDto'];
 export type UserRole = components['schemas']['UserRole'];
+export type ValidateDocumentRequest = components['schemas']['ValidateDocumentRequest'];
 export type WorkScheduleDto = components['schemas']['WorkScheduleDto'];
 export type WorkScheduleRequest = components['schemas']['WorkScheduleRequest'];
 export type ZoneDto = components['schemas']['ZoneDto'];
@@ -7011,7 +7024,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["ValidateDocumentRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -7020,6 +7037,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonDocumentDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Not Found */

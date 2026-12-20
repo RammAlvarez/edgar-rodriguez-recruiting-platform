@@ -2765,6 +2765,22 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ValidateDocumentRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -2772,6 +2788,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PersonDocumentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -10697,6 +10723,15 @@
                 "$ref": "#/components/schemas/PersonDocumentDto"
               }
             ]
+          },
+          "validityDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -15708,6 +15743,18 @@
           "uploadedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "reviewedByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "candidateEmailed": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -17252,6 +17299,16 @@
         "properties": {
           "reason": {
             "type": "string"
+          },
+          "seenStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DocumentStatus"
+              }
+            ]
           }
         }
       },
@@ -18530,6 +18587,40 @@
           "recruiter",
           "client"
         ]
+      },
+      "ValidateDocumentRequest": {
+        "required": [
+          "seenStatus",
+          "issuedAt",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "seenStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DocumentStatus"
+              }
+            ]
+          },
+          "issuedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
       },
       "WorkScheduleDto": {
         "required": [

@@ -133,6 +133,26 @@ public sealed class NotificationTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task A_candidate_replacing_a_validated_document_is_told_apart_from_an_upload()
+    {
+        // Audit A-6: the validated INE was replaced by a 391-byte PNG and the bell read like any upload (PLAN D116).
+        await ArrangeRecruiting();
+        var (_, person, email) = await Capture();
+        var types = await DocumentTypes();
+        await Upload(_owner, person, types["CURP"]);
+        var curp = await WithDb(db => db.Set<PersonDocument>().Where(d => d.PersonId == person).Select(d => d.Uid).SingleAsync());
+        Assert.Equal(HttpStatusCode.OK, (await _owner.PostAsJsonAsync($"/v1/documents/{curp}/validate", new { seenStatus = "delivered" })).StatusCode);
+
+        var me = AsEmail(email);
+        Assert.Equal(HttpStatusCode.OK, (await me.PostAsync("/v1/me/sessions", null)).StatusCode);
+        await me.PostAsync("/v1/candidate-portal/privacy-notice", null);
+        await Upload(me, person, types["CURP"]);
+
+        var told = Assert.Single(await Of(_monica.Uid));
+        Assert.Equal("Rosa Leal Garza reemplazó CURP, que ya estaba validado", told.Title);
+    }
+
+    [Fact]
     public async Task Document_expiry_tells_at_30_and_at_7_days_and_an_idle_vacante_tells_its_lider_once()
     {
         await ArrangeRecruiting();

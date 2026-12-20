@@ -69,10 +69,15 @@ internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notif
 /// </summary>
 public interface ICandidateDocumentListener
 {
-    Task UploadedAsync(DbContext db, Guid personId, Guid documentId, string documentName, DateTimeOffset now, CancellationToken ct);
+    /// <summary><paramref name="replacedValidated"/>: the upload replaced a document already validated (PLAN D116).</summary>
+    Task UploadedAsync(DbContext db, Guid personId, Guid documentId, string documentName, bool replacedValidated, DateTimeOffset now,
+        CancellationToken ct);
 
-    /// <summary>After the rejection is saved: the candidate hears of it by email (PLAN D107); never fails the request.</summary>
-    Task RejectedAsync(DbContext db, Guid personId, Guid documentTypeId, string reason, CancellationToken ct);
+    /// <summary>
+    /// After the rejection is saved: the candidate hears of it by email (PLAN D107); never fails the request. Returns whether
+    /// an email went out, which the staff toast says (D117).
+    /// </summary>
+    Task<bool> RejectedAsync(DbContext db, Guid personId, Guid documentTypeId, string reason, CancellationToken ct);
 }
 
 /// <summary>What a module asks to tell: the same text to every recipient, once per <see cref="Key"/> and user.</summary>

@@ -37,7 +37,7 @@ public sealed record ClientOpeningDto(
 /// <summary>
 /// A candidate as the client sees them (SPEC §4.6, DATA_MODEL §8): before Apto only initials, fuente, etapa and fecha de
 /// captura (<see cref="IsIdentified"/> false, the other fields null); at Apto or Contratado the full name, sueldo ofrecido
-/// (D20), fecha de entrevista and documents completeness — never the documents.
+/// (D20), fecha de entrevista and the % of required documents validated (PLAN D114) — never the documents.
 /// </summary>
 public sealed record ClientCandidateDto(
     Guid Id,

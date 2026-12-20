@@ -68,7 +68,7 @@ public static class CandidatePortalEndpoints
                 var personId = ctx.Candidate!.PersonId;
                 var current = (await Rows(db, personId, ct)).OrderBy(r => Outcome(r.Stage, r.Status) == ApplicationOutcome.Closed)
                     .ThenByDescending(r => r.CapturedAt).ThenByDescending(r => r.Id).FirstOrDefault();
-                return await DocumentEndpoints.Checklist(db, personId, current?.TemplateId, ct) is { } list
+                return await DocumentEndpoints.Checklist(db, personId, current?.TemplateId, clock.Today(), withReviewers: false, ct) is { } list
                     ? TypedResults.Ok(list)
                     : ApiResults.NotFound(PeopleEndpoints.NotFound);
             })

@@ -182,18 +182,22 @@ public sealed class DocumentTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
-    public async Task Completeness_counts_required_documents_delivered_or_validated()
+    public async Task Completeness_counts_only_validated_documents()
     {
         await Arrange();
         // The default candidate template requires INE, CURP, RFC, NSS, ACTA_NAC and DOMICILIO.
         Assert.Equal("0.00", (await Checklist()).GetProperty("completeness").GetString());
 
         var ine = (await BodyOf(await Upload("INE", expiresAt: "2030-01-01"))).GetProperty("id").GetGuid();
-        await Upload("CURP");
+        var curp = (await BodyOf(await Upload("CURP"))).GetProperty("id").GetGuid();
         var rfc = (await BodyOf(await Upload("RFC"))).GetProperty("id").GetGuid();
         await Upload("CV");
-        await _admin.PostAsync($"/v1/documents/{ine}/validate", null);
-        Assert.Equal("50.00", (await Checklist()).GetProperty("completeness").GetString());
+        // Delivered but nobody reviewed them: nothing counts yet (PLAN D114).
+        Assert.Equal("0.00", (await Checklist()).GetProperty("completeness").GetString());
+
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsync($"/v1/documents/{ine}/validate", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{curp}/validate", new { seenStatus = "delivered" })).StatusCode);
+        Assert.Equal("33.33", (await Checklist()).GetProperty("completeness").GetString());
 
         Assert.Equal(["Indica el motivo del rechazo; la persona lo verá."],
             (await ErrorsOf(await _admin.PostAsJsonAsync($"/v1/documents/{rfc}/reject", new { reason = " " })))["reason"]);
@@ -206,16 +210,117 @@ public sealed class DocumentTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
-    public async Task Expiry_defaults_from_the_document_type_and_expired_files_are_refused()
+    public async Task A_fixed_validity_runs_from_the_issue_date_given_at_upload_and_never_from_the_upload()
     {
         await Arrange();
-        var issued = DateOnly.FromDateTime(DateTime.UtcNow);
+        var issued = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-10);
         var domicilio = await BodyOf(await Upload("DOMICILIO", issuedAt: issued.ToString("O", CultureInfo.InvariantCulture)));
         Assert.Equal(issued.AddDays(90).ToString("O", CultureInfo.InvariantCulture), domicilio.GetProperty("expiresAt").GetString());
+
+        // Without an issue date the expiry stays empty until «Validar» asks for it (PLAN D115; audit A-2).
+        var undated = await BodyOf(await Upload("DOMICILIO"));
+        Assert.Equal(JsonValueKind.Null, undated.GetProperty("expiresAt").ValueKind);
 
         var expired = await Upload("INE", expiresAt: "2020-01-01");
         Assert.Equal(["El documento ya está vencido; sube uno vigente."], (await ErrorsOf(expired))["expiresAt"]);
     }
+
+    [Fact]
+    public async Task Validating_a_type_with_a_fixed_validity_asks_the_issue_date_and_the_expiry_is_issue_plus_its_days()
+    {
+        await Arrange();
+        var doc = (await BodyOf(await Upload("DOMICILIO"))).GetProperty("id").GetGuid();
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow,
+            TimeZoneInfo.FindSystemTimeZoneById(ClockExtensions.DefaultTimeZone)).DateTime);
+
+        Assert.Equal(["Indica la fecha de emisión del documento."],
+            (await ErrorsOf(await _admin.PostAsJsonAsync($"/v1/documents/{doc}/validate", new { seenStatus = "delivered" })))["issuedAt"]);
+        Assert.Equal(["La fecha de emisión no puede ser posterior a hoy."], (await ErrorsOf(await _admin.PostAsJsonAsync(
+            $"/v1/documents/{doc}/validate", new { seenStatus = "delivered", issuedAt = Iso(today.AddDays(1)) })))["issuedAt"]);
+        // A comprobante issued four months ago has already run out its 90 days.
+        var stale = await _admin.PostAsJsonAsync($"/v1/documents/{doc}/validate", new { seenStatus = "delivered", issuedAt = Iso(today.AddDays(-120)) });
+        Assert.StartsWith("Con esa fecha de emisión el documento venció el ", (await ErrorsOf(stale))["issuedAt"].Single(), StringComparison.Ordinal);
+
+        var issued = today.AddDays(-30);
+        var validated = await BodyOf(await _admin.PostAsJsonAsync($"/v1/documents/{doc}/validate",
+            new { seenStatus = "delivered", issuedAt = Iso(issued) }));
+
+        Assert.Equal("validated", validated.GetProperty("status").GetString());
+        Assert.Equal(Iso(issued), validated.GetProperty("issuedAt").GetString());
+        Assert.Equal(Iso(issued.AddDays(90)), validated.GetProperty("expiresAt").GetString());
+    }
+
+    [Fact]
+    public async Task Validating_a_type_without_a_fixed_validity_asks_until_when_it_is_valid()
+    {
+        await Arrange();
+        var doc = (await BodyOf(await Upload("INE"))).GetProperty("id").GetGuid();
+
+        Assert.Equal(["Indica hasta cuándo está vigente el documento."], (await ErrorsOf(await _admin.PostAsync($"/v1/documents/{doc}/validate", null)))["expiresAt"]);
+        Assert.Equal(["El documento ya está vencido; pide uno vigente."], (await ErrorsOf(await _admin.PostAsJsonAsync(
+            $"/v1/documents/{doc}/validate", new { seenStatus = "delivered", expiresAt = "2020-01-01" })))["expiresAt"]);
+
+        var validated = await BodyOf(await _admin.PostAsJsonAsync($"/v1/documents/{doc}/validate", new { seenStatus = "delivered", expiresAt = "2031-12-31" }));
+        Assert.Equal("2031-12-31", validated.GetProperty("expiresAt").GetString());
+
+        // A type that never expires takes no date.
+        var curp = (await BodyOf(await Upload("CURP"))).GetProperty("id").GetGuid();
+        var plain = await BodyOf(await _admin.PostAsJsonAsync($"/v1/documents/{curp}/validate", new { seenStatus = "delivered", expiresAt = "2031-12-31" }));
+        Assert.Equal(JsonValueKind.Null, plain.GetProperty("expiresAt").ValueKind);
+    }
+
+    [Fact]
+    public async Task An_expired_document_reads_vencido_counts_as_missing_and_may_be_validated_again_with_a_new_date()
+    {
+        await Arrange();
+        var doc = (await BodyOf(await Upload("INE"))).GetProperty("id").GetGuid();
+        // Validated in the past, valid until a date that has gone by since.
+        Factory.Clock.SetMonterrey(new DateTime(2025, 1, 10, 12, 0, 0));
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{doc}/validate", new { expiresAt = "2025-06-30" })).StatusCode);
+        Factory.Clock.Now = null;
+
+        var checklist = await Checklist();
+        var ine = checklist.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("code").GetString() == "INE").GetProperty("current");
+        Assert.Equal("expired", ine.GetProperty("status").GetString());
+        Assert.Equal("0.00", checklist.GetProperty("completeness").GetString());
+
+        // The reviewer saw «Vencido»: a new «Vigente hasta» validates it again.
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{doc}/validate",
+            new { seenStatus = "expired", expiresAt = "2031-12-31" })).StatusCode);
+        Assert.Equal("16.66", (await Checklist()).GetProperty("completeness").GetString());
+    }
+
+    [Fact]
+    public async Task A_decision_on_a_document_someone_else_already_decided_answers_409_and_changes_nothing()
+    {
+        await Arrange();
+        var doc = (await BodyOf(await Upload("CURP"))).GetProperty("id").GetGuid();
+        var (_, lauraHttp) = await SignedIn(UserRole.Administrator, [.. PermissionModules.All.Select(m => new UserPermission { Module = m })]);
+
+        // Mónica validates; Laura, from a page that still shows «Entregado», rejects (audit E-7).
+        var validated = await BodyOf(await _admin.PostAsJsonAsync($"/v1/documents/{doc}/validate", new { seenStatus = "delivered" }));
+        var stale = await lauraHttp.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "La foto está borrosa", seenStatus = "delivered" });
+
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        Assert.Equal(DocumentEndpoints.AlreadyReviewed, await DetailOf(stale));
+        var stored = await WithDb(db => db.Set<PersonDocument>().SingleAsync(d => d.Uid == doc));
+        Assert.Equal(DocumentStatus.Validated, stored.Status);
+        Assert.Null(stored.RejectionReason);
+        // A second «Validar» from the same stale page is refused too.
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await lauraHttp.PostAsJsonAsync($"/v1/documents/{doc}/validate", new { seenStatus = "delivered" })).StatusCode);
+
+        // Staff see who decided and when; the decision of a page that saw «Validado» goes through.
+        Assert.False(string.IsNullOrEmpty(validated.GetProperty("reviewedByName").GetString()));
+        var row = (await Checklist()).GetProperty("items").EnumerateArray().Single(i => i.GetProperty("code").GetString() == "CURP").GetProperty("current");
+        Assert.Equal(validated.GetProperty("reviewedByName").GetString(), row.GetProperty("reviewedByName").GetString());
+        Assert.Equal(JsonValueKind.String, row.GetProperty("validatedAt").ValueKind);
+        var overturned = await BodyOf(await lauraHttp.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "La foto está borrosa", seenStatus = "validated" }));
+        Assert.Equal("rejected", overturned.GetProperty("status").GetString());
+        Assert.NotEqual(validated.GetProperty("reviewedByName").GetString(), overturned.GetProperty("reviewedByName").GetString());
+    }
+
+    private static string Iso(DateOnly d) => d.ToString("O", CultureInfo.InvariantCulture);
 
     [Fact]
     public async Task Viewing_and_downloading_are_presigned_for_15_minutes_and_logged()
