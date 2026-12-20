@@ -90,7 +90,8 @@ import { isActiveOpening } from '../data/work-queue';
       @if (openings.error(); as e) {
         <p class="form-alert" role="alert">{{ e.message }}</p>
       }
-      <div class="table-card">
+      <!-- PLAN D143: the first column stays in view at 1280 px. -->
+      <div class="table-card sticky-first">
         <table mat-table matSort [matSortActive]="pager.sort().active" [matSortDirection]="pager.sort().direction" (matSortChange)="pager.sortChange($event)" [dataSource]="paged()">
           <ng-container matColumnDef="client">
             <th mat-header-cell mat-sort-header="client" *matHeaderCellDef>Cliente</th>

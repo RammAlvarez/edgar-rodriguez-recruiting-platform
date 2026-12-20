@@ -24,7 +24,7 @@ App texts are quoted verbatim in «».
 | X3 | Medium | **Names in ALL CAPS, surname first** everywhere («PÉREZ GARCÍA JUAN»), including the bell («PÉREZ GARCÍA JUAN subió Comprobante de domicilio») and the client portal. Reads as shouting and as a government form; the candidate's own form shows «JUAN» / «PÉREZ». | Store as captured; display «Juan Pérez García» in prose (bell, portal, headings) and keep the sortable "Apellido, Nombre" only in tables. |
 | X4 | Medium | **Gendered role nouns are always masculine**: «Tu reclutador» (candidate app, for Mónica), «Reclutador líder» (portal), «como Reclutador» (email to Mónica), «Tu reclutador te dará los detalles». | Neutral wording: «Quien te acompaña», «Responsable», or pick the form from the user's profile. |
 | X5 | Medium | **Icon-only controls without visible labels**: the admin rail footer (refresh, bell, account) and the candidate/client header (refresh, account). The refresh button is unexplained (users will wonder why the app needs it). | Add tooltips at least; consider removing manual refresh if data is live, or label it «Actualizar». |
-| X6 | Medium | **Wide tables are cut off at ~1200 px** (Vacantes, Mis vacantes, Candidatos, Reportes): «Contratados», «Prioridad», «Estatus», «Días abierta», «Reclutador líder» are off-screen with no visible scroll cue. On a projector at 1280 px the demo hides key columns. | Fewer default columns, sticky first column, or a card list below ~1400 px. |
+| X6 | Medium | **Wide tables are cut off at ~1200 px** (Vacantes, Mis vacantes, Candidatos, Reportes): «Contratados», «Prioridad», «Estatus», «Días abierta», «Reclutador líder» are off-screen with no visible scroll cue. On a projector at 1280 px the demo hides key columns. | Fewer default columns, sticky first column, or a card list below ~1400 px. **Resuelto (2026-12-20, D143): sticky first column in Vacantes, Candidatos, Mis vacantes / Mis candidatos and Reportes.** |
 | X7 | Low | Date/time formats differ: tables «19/12/2026 14:27», bell «19 dic 2026, 2:27 p.m.». | Pick one (24-h is fine for back office). **Resuelto (2026-12-20, D136): the bell uses the tables' 24-h format.** |
 | X8 | Low | No SPEC / PLAN / D-number text leaks to the UI were found (grep of templates and screens). Good. | — |
 
@@ -52,7 +52,7 @@ App texts are quoted verbatim in «».
 ### `/vacantes/:id` (detail)
 - Header actions «Asignar reclutador», «Editar», «Más» → only «Duplicar vacante». **Not shown anywhere: there is no way to cancel/close/pause a vacancy** (e.g. the client withdrew it). A first-time owner will ask. (High as a product gap; see §5.)
 - (Medium) Stat cards wrap so that «Sueldo mensual $ 9,800.00 MXN» sits alone on a second row with the amount broken over two lines.
-- (Medium) The Kanban has 7 columns; at 1200 px «Apto», «No apto», «Contratado», «Descartado» are off-screen, and «Datos de la vacante» is below the board. The demo's key moments (Apto, Contratado) happen in the hidden part.
+- (Medium) The Kanban has 7 columns; at 1200 px «Apto», «No apto», «Contratado», «Descartado» are off-screen, and «Datos de la vacante» is below the board. The demo's key moments (Apto, Contratado) happen in the hidden part. **Resuelto (2026-12-20, D143): five open columns and a collapsed «Cerrados» (No apto + Descartado) fit 1280 px; «Datos de la vacante» is its own tab, so the board comes first.**
 - (High, D101) «Banco de pago» («BBVA») in «Datos de la vacante» and in the form with hint «Bancos con los que paga el cliente». A recruiting vacancy for a client's own employee should not carry a payroll bank. If the owner wants it (card-delivery logistics), rename to something recruiting-specific and explain why.
 - (Medium) «Sexo / Edad (interno)» — good that it says internal; «Experiencia 0 años · —» should read «Sin requisito».
 - Tab «Documentos requeridos» lists optional documents first and mandatory last; reverse it. Each row has a generic «description» icon.
@@ -202,7 +202,7 @@ App texts are quoted verbatim in «».
 8. **High** — Show the NSS the candidate typed in the admin profile; reconcile it with the «Número de Seguro Social (IMSS)» document request.
 9. **High** — Candidate emails for rejected document, interview scheduled and hire; recruiter notification for a new client comment.
 10. **Medium** — Show the interview (date, place) to the candidate in «Mi postulación»; allow marking interviews done.
-11. **Medium** — Reflow wide tables and the 7-column Kanban for 1280 px projectors (key columns are off-screen today).
+11. **Medium** — Reflow wide tables and the 7-column Kanban for 1280 px projectors (key columns are off-screen today). **Resuelto (2026-12-20, D143).**
 12. **Medium** — Add a way to cancel/pause a vacancy; restrict editing a covered one.
 13. **Medium** — «Banco de pago» on a recruiting vacancy: remove or rename/explain (D101).
 14. **Medium** — Display names in normal case («Juan Pérez García»), and gender-neutral role nouns («Tu reclutador», «Reclutador líder»).

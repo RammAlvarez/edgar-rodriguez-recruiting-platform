@@ -92,6 +92,7 @@ test('HU-A10 · Cerrar la vacante y medir resultados', async ({ page, demo }) =>
   await menu(page, 'Vacantes');
   await click(page.locator('tr').filter({ hasText: VACANTE.puesto }).first());
   await expect(page.getByText('Cubierta').first()).toBeVisible();
+  await pestana(page, 'Datos de la vacante');
   await expect(page.getByText('Fecha cubierta')).toBeVisible();
 
   await paso(page, 'Reclutamiento → Reportes → Rendimiento por reclutador: Mónica con presentados, aptos y contratados');

@@ -34,6 +34,9 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Motivo (de la pausa o cancelación, portal del cliente) | `statusReason` | The reason staff typed, shown to the client while the vacante is paused or cancelled (D118). |
 | Resultado de la entrevista: Pendiente · Asistió · No se presentó · Cancelada | `InterviewOutcome`: `Pending` · `Attended` · `NoShow` · `Cancelled` | «Cancelada» emails the candidate a notice (D119). |
 | Recordatorio de entrevista | job `interview-reminders`, `reminder_sent_at` | The day-before email (D119). |
+| Cerrados (Kanban) · Ver / Ocultar | `CLOSED_STAGES`, `kanbanPlace` | No apto and Descartado in one narrow column, each still a drop zone (D143). |
+| Mover a… (tarjeta) | `Kanban.moveTo`, `moveTargets` | The keyboard way to move a card (D143). |
+| Datos de la vacante (pestaña) | `?tab=datos` | The vacante's details, moved from below the board (D143). |
 | Mi día | `/mi-dia`, `GET /v1/my-day` (`MyDayDto`), `MyDayPage` | The recruiter's start screen and work queue (D142). |
 | Entrevistas de hoy y mañana · Entrevistas sin resultado | `MyDayDto.interviews` / `awaitingResult` | Pending interviews today/tomorrow (Monterrey); pending ones before today (D142). |
 | Documentos por revisar | `MyDayDto.documentsToReview` | Current versions «Entregado» of people with an open application in scope (D142). |

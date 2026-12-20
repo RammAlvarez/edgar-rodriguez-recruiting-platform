@@ -59,7 +59,7 @@ const FORMAT = { percent, average: daysValue, count, days: daysValue, daysText }
   imports: [DateKeyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="table-card">
+    <div class="table-card sticky-first">
       <table>
         <thead>
           <tr>
@@ -162,7 +162,7 @@ function shown(value: number | string | null, kind: Indicator['kind']): string {
       }
     </div>
     <p class="muted note">Comparado con el periodo anterior de igual duración: {{ data().previousFrom | dateKey }} – {{ data().previousTo | dateKey }}</p>
-    <div class="table-card">
+    <div class="table-card sticky-first">
       <table>
         <thead>
           <tr>
@@ -216,7 +216,7 @@ export class SummaryBody {
   imports: [TimestampPipe, UiPager, MatSortModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="table-card">
+    <div class="table-card sticky-first">
       <table matSort [matSortActive]="pager.sort().active" [matSortDirection]="pager.sort().direction" (matSortChange)="pager.sortChange($event)">
         <thead>
           <tr>
@@ -319,7 +319,7 @@ export class OpenOpeningsBody {
       </div>
       <section class="losses">
         <h3>Motivos de pérdida</h3>
-        <div class="table-card">
+        <div class="table-card sticky-first">
           <table>
             <thead>
               <tr><th>Etapa / motivo</th><th class="num">Candidatos</th></tr>
@@ -363,7 +363,7 @@ export class StageFunnelBody {
   selector: 'app-report-sources',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="table-card">
+    <div class="table-card sticky-first">
       <table>
         <thead>
           <tr>
@@ -414,7 +414,7 @@ export class SourcesBody {
   selector: 'app-report-client-openings',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="table-card">
+    <div class="table-card sticky-first">
       <table>
         <thead>
           <tr>

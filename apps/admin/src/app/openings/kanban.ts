@@ -2,24 +2,49 @@ import { CdkDrag, type CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angul
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, type ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
+import { MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatTooltip } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import type { CandidateListItemDto } from '../data/api-types';
 import { SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
 import { pendingAuthorization, StageMove } from '../candidates/stage-move';
-import { DaysPipe } from '../data/days';
+import { daysSince } from '../data/work-queue';
+import { stageAge } from '../my-day/my-day';
+
+/** PLAN D143: the open stages get a column each; No apto and Descartado share «Cerrados». */
+export const OPEN_STAGES: readonly CandidateStage[] = ['new', 'contacted', 'interview', 'suitable', 'hired'];
+export const CLOSED_STAGES: readonly CandidateStage[] = ['not_suitable', 'discarded'];
+
+/** Where a stage sits on the board's grid: open columns span its height; the two closed ones stack under «Cerrados». */
+export function kanbanPlace(stage: CandidateStage): { column: string; row: string } {
+  const open = OPEN_STAGES.indexOf(stage);
+  if (open >= 0) return { column: String(open + 1), row: '1 / -1' };
+  return { column: '6', row: String(CLOSED_STAGES.indexOf(stage) + 2) };
+}
+
+/** «Contactado, 1 candidato» / «Nuevo, sin candidatos»: a column's accessible name (audit E-15). */
+export function columnAriaLabel(stage: CandidateStage, count: number): string {
+  const n = count === 0 ? 'sin candidatos' : count === 1 ? '1 candidato' : `${count} candidatos`;
+  return `${STAGE[stage].label}, ${n}`;
+}
+
+/** The stages «Mover a…» offers: every other one (leaving Contratado is the Administrador's, checked by the caller). */
+export function moveTargets(from: CandidateStage): CandidateStage[] {
+  return STAGES.filter((s) => s !== from);
+}
 
 /**
- * The vacante's Pipeline (SPEC §4.2): one column per etapa, cards dragged between them. A drop asks what the stage needs
- * (motivo, fecha de ingreso) and moves the card only when the API accepts; counters follow the live query.
+ * The vacante's Pipeline (SPEC §4.2): one column per open etapa and «Cerrados» for No apto and Descartado (PLAN D143), cards
+ * dragged between them or moved with «Mover a…» from the keyboard. A move asks what the stage needs (motivo, fecha de ingreso;
+ * Entrevista opens «Programar entrevista», D140) and moves the card only when the API accepts; counters follow the live query.
  */
 @Component({
   selector: 'app-kanban',
-  imports: [DaysPipe, CdkDropListGroup, CdkDropList, CdkDrag, MatButton, MatIconButton, MatIcon, MatTooltip],
+  imports: [CdkDropListGroup, CdkDropList, CdkDrag, MatButton, MatIconButton, MatIcon, MatTooltip, MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- Seven columns do not fit at 1280 px: the board scrolls inside its own frame, with arrows and a fade on the side that
-         has more (UX inspection 2026-12-19: «Apto» and «Contratado» were out of sight behind an overlay scrollbar). -->
+    <!-- PLAN D143 (audit R-15): five open columns and «Cerrados» fit 1280 px; on a narrower screen the board scrolls inside its
+         frame, with arrows and a fade on the side that has more. -->
     <div class="board" [class.more-left]="moreLeft()" [class.more-right]="moreRight()">
     @if (moreLeft()) {
       <button matIconButton type="button" class="scroll left" (click)="scrollBy(-1)" matTooltip="Etapas anteriores" aria-label="Etapas anteriores">
@@ -32,29 +57,62 @@ import { DaysPipe } from '../data/days';
       </button>
     }
     <div #scroller class="kanban" cdkDropListGroup (scroll)="measure()">
-      @for (stage of stages; track stage) {
-        <div class="kanban-column" cdkDropList [id]="stage" [cdkDropListData]="stage" [cdkDropListDisabled]="!canMove()"
-             (cdkDropListDropped)="drop($event)">
+      <!-- «Cerrados» (PLAN D143): No apto and Descartado share the last, narrower column; each stays its own drop zone and
+           «Ver» shows their cards in place. -->
+      <div class="closed-title" role="heading" aria-level="3">
+        <span>Cerrados</span>
+        <button matButton type="button" class="toggle" (click)="showClosed.set(!showClosed())" [attr.aria-expanded]="showClosed()"
+                [attr.aria-label]="(showClosed() ? 'Ocultar' : 'Ver') + ' los cerrados, ' + closedCount()">
+          {{ showClosed() ? 'Ocultar' : 'Ver' }} ({{ closedCount() }})
+        </button>
+      </div>
+      @for (stage of lanes; track stage) {
+        <div class="kanban-column" [class.slot]="isClosed(stage)" [class.open]="isClosed(stage) && showClosed()"
+             [style.grid-column]="place(stage).column" [style.grid-row]="place(stage).row"
+             cdkDropList [id]="stage" [cdkDropListData]="stage" [cdkDropListDisabled]="!canMove()"
+             (cdkDropListDropped)="drop($event)" role="list" [attr.aria-label]="columnLabel(stage)">
           <div class="column-title">
             <span>{{ label[stage].label }}</span><span class="muted">{{ byStage()[stage].length }}</span>
           </div>
-          @for (c of byStage()[stage]; track c.id) {
-            <div class="kanban-card" cdkDrag [cdkDragData]="c" [cdkDragDisabled]="!canMove() || busy() === c.id || !stageMove.canLeave(c.stage)"
-                 tabindex="0" (keydown.enter)="open(c)" (dblclick)="open(c)">
-              <div class="name">{{ c.displayName }}</div>
-              <div class="muted">{{ source[c.source!] ?? '—' }} · {{ c.daysInProcess | days: 'short' }}</div>
-              @if (pendingAuthorization(c)) {
-                <span class="pill negative consent" matTooltip="El cliente verá solo sus iniciales hasta que el candidato lo autorice.">Pendiente de autorización</span>
-              }
-              <div class="card-actions">
-                <button matButton type="button" (click)="open(c)">Ver perfil</button>
+          @if (!isClosed(stage) || showClosed()) {
+            @for (c of byStage()[stage]; track c.id) {
+              <div class="kanban-card" cdkDrag [cdkDragData]="c" [cdkDragDisabled]="!canMove() || busy() === c.id || !stageMove.canLeave(c.stage)"
+                   tabindex="0" role="listitem" [attr.aria-label]="cardLabel(c)" (keydown.enter)="open(c)" (dblclick)="open(c)">
+                <div class="card-head">
+                  <div class="name">{{ c.displayName }}</div>
+                  <!-- PLAN D143 (audit E-15): the keyboard way to move a card, and no accidental drop at the edge. -->
+                  @if (canMove() && stageMove.canLeave(c.stage)) {
+                    <button matIconButton type="button" class="move" [matMenuTriggerFor]="moveMenu" [matMenuTriggerData]="{ c: c }"
+                            [disabled]="busy() === c.id" [attr.aria-label]="'Mover a… ' + c.displayName" matTooltip="Mover a…"
+                            (keydown.enter)="$event.stopPropagation()" (click)="$event.stopPropagation()">
+                      <mat-icon fontSet="material-symbols-outlined">more_vert</mat-icon>
+                    </button>
+                  }
+                </div>
+                <div class="muted">{{ source[c.source!] ?? '—' }} · {{ age(c) }}</div>
+                @if (pendingAuthorization(c)) {
+                  <span class="pill negative consent" matTooltip="El cliente verá solo sus iniciales hasta que el candidato lo autorice.">Pendiente de autorización</span>
+                }
+                <div class="card-actions">
+                  <button matButton type="button" (click)="open(c)">Ver perfil</button>
+                </div>
               </div>
-            </div>
+            }
+          } @else {
+            <span class="drop-hint muted">Suelta aquí</span>
           }
         </div>
       }
     </div>
     </div>
+
+    <mat-menu #moveMenu="matMenu">
+      <ng-template matMenuContent let-c="c">
+        @for (to of targets(c); track to) {
+          <button mat-menu-item type="button" (click)="moveTo(c, to)">Mover a {{ label[to].label }}</button>
+        }
+      </ng-template>
+    </mat-menu>
   `,
   styles: `
     :host {
@@ -65,9 +123,64 @@ import { DaysPipe } from '../data/days';
       position: relative;
     }
     .kanban {
-      grid-auto-columns: minmax(200px, 1fr);
+      grid-auto-columns: unset;
+      grid-auto-flow: row;
+      grid-template-columns: repeat(5, minmax(148px, 1fr)) minmax(136px, 0.8fr);
+      grid-template-rows: auto auto 1fr;
+      gap: 10px;
       scrollbar-width: thin;
       scrollbar-color: var(--mat-sys-outline) transparent;
+    }
+    .kanban-column {
+      min-width: 0;
+    }
+    .closed-title {
+      grid-column: 6;
+      grid-row: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font: var(--mat-sys-title-small);
+      padding: 4px 4px 0;
+      .toggle {
+        min-width: 0;
+        padding: 0 8px;
+      }
+    }
+    .kanban-column.slot {
+      align-self: start;
+      min-height: 72px;
+      padding: 6px;
+      border: 1px dashed var(--mat-sys-outline-variant);
+      &.open {
+        min-height: 120px;
+      }
+      .column-title {
+        font: var(--mat-sys-label-large);
+      }
+    }
+    .drop-hint {
+      font: var(--mat-sys-body-small);
+      text-align: center;
+    }
+    .kanban-card {
+      padding: 8px 10px;
+      .name {
+        overflow-wrap: anywhere;
+      }
+    }
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+      .name {
+        flex: 1;
+        min-width: 0;
+      }
+      .move {
+        flex: none;
+        margin: -8px -8px 0 0;
+      }
     }
     .board::before,
     .board::after {
@@ -127,7 +240,8 @@ export class Kanban {
   readonly stageMove = inject(StageMove);
   readonly pendingAuthorization = pendingAuthorization;
   private readonly router = inject(Router);
-  readonly stages = STAGES;
+  readonly lanes = [...OPEN_STAGES, ...CLOSED_STAGES];
+  readonly showClosed = signal(false);
   readonly label = STAGE;
   readonly source = SOURCE;
   readonly busy = signal<string | null>(null);
@@ -165,10 +279,41 @@ export class Kanban {
     return groups;
   });
 
+  isClosed(stage: CandidateStage): boolean {
+    return CLOSED_STAGES.includes(stage);
+  }
+
+  place(stage: CandidateStage): { column: string; row: string } {
+    return kanbanPlace(stage);
+  }
+
+  readonly closedCount = computed(() => CLOSED_STAGES.reduce((n, s) => n + this.byStage()[s].length, 0));
+
+  columnLabel(stage: CandidateStage): string {
+    return columnAriaLabel(stage, this.byStage()[stage].length);
+  }
+
+  /** «Nombre, Etapa, en esta etapa 3 d» for screen readers. */
+  cardLabel(c: CandidateListItemDto): string {
+    return [c.displayName, STAGE[c.stage].label, this.age(c)].filter(Boolean).join(', ');
+  }
+
+  /** «en esta etapa N d» (stage age, PLAN D142); the days in process when the stage date is unknown. */
+  age(c: CandidateListItemDto): string {
+    return stageAge(daysSince(c.stageSince) ?? c.daysInProcess);
+  }
+
+  targets(c: CandidateListItemDto): CandidateStage[] {
+    return moveTargets(c.stage);
+  }
+
   async drop(e: CdkDragDrop<CandidateStage, CandidateStage, CandidateListItemDto>): Promise<void> {
-    const to = e.container.data;
-    const c = e.item.data;
-    if (e.previousContainer === e.container || c.stage === to) return;
+    if (e.previousContainer === e.container) return;
+    await this.moveTo(e.item.data, e.container.data);
+  }
+
+  async moveTo(c: CandidateListItemDto, to: CandidateStage): Promise<void> {
+    if (c.stage === to) return;
     this.busy.set(c.id);
     try {
       if (await this.stageMove.move(c, to)) this.moved.emit();

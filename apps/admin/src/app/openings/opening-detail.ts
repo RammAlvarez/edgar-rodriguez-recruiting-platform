@@ -30,7 +30,7 @@ import { urlTab } from '../shell/tab-param';
 
 /**
  * «Detalle de vacante» (SPEC §4.1, ARCHITECTURE §9 2a): "Cliente – Puesto", status, counters, líder; tabs Pipeline (Kanban),
- * Candidatos, Documentos requeridos, Comentarios del cliente, Actividad. In «Mis vacantes» (route data `workspace`) the
+ * Candidatos, Documentos requeridos, Comentarios del cliente, Actividad, Datos de la vacante (PLAN D143). In «Mis vacantes» (route data `workspace`) the
  * Administrador actions are hidden: a Reclutador only comments (SPEC §4.8).
  */
 @Component({
@@ -223,27 +223,29 @@ import { urlTab } from '../shell/tab-param';
               }
             </div>
           </mat-tab>
+          <!-- PLAN D143 (UX inspection item 14): the details live in a tab, so the board is the first thing seen. -->
+          <mat-tab label="Datos de la vacante">
+            <section class="details">
+              <dl>
+                <dt>Fecha de solicitud</dt><dd>{{ o.requestedAt | dateKey }}</dd>
+                <dt>Fecha cubierta</dt><dd>{{ (o.filledAt | dateKey) || '—' }}</dd>
+                <dt>Horario</dt><dd>{{ o.schedule ?? '—' }}</dd>
+                <dt>Prestaciones</dt><dd>{{ o.benefits.join(', ') || '—' }}</dd>
+                <dt>Banco de pago</dt>
+                <dd>
+                  {{ banksOf(o) || '—' }}
+                  <div class="muted hint">Banco en el que el cliente paga la nómina; hay candidatos que no aceptan si tienen adeudo en ese banco.</div>
+                </dd>
+                <dt>Nivel de estudios</dt><dd>{{ educationOf(o) ?? '—' }}</dd>
+                <dt>Experiencia</dt><dd>{{ experience(o) }}</dd>
+                @if (!workspace) {
+                  <dt>Sexo / Edad (interno)</dt><dd>{{ gender(o) }} · {{ o.ageRange ?? '—' }}</dd>
+                }
+                <dt>Observaciones</dt><dd>{{ o.notes ?? '—' }}</dd>
+              </dl>
+            </section>
+          </mat-tab>
         </mat-tab-group>
-        <section class="details">
-          <h2>Datos de la vacante</h2>
-          <dl>
-            <dt>Fecha de solicitud</dt><dd>{{ o.requestedAt | dateKey }}</dd>
-            <dt>Fecha cubierta</dt><dd>{{ (o.filledAt | dateKey) || '—' }}</dd>
-            <dt>Horario</dt><dd>{{ o.schedule ?? '—' }}</dd>
-            <dt>Prestaciones</dt><dd>{{ o.benefits.join(', ') || '—' }}</dd>
-            <dt>Banco de pago</dt>
-            <dd>
-              {{ banksOf(o) || '—' }}
-              <div class="muted hint">Banco en el que el cliente paga la nómina; hay candidatos que no aceptan si tienen adeudo en ese banco.</div>
-            </dd>
-            <dt>Nivel de estudios</dt><dd>{{ educationOf(o) ?? '—' }}</dd>
-            <dt>Experiencia</dt><dd>{{ experience(o) }}</dd>
-            @if (!workspace) {
-              <dt>Sexo / Edad (interno)</dt><dd>{{ gender(o) }} · {{ o.ageRange ?? '—' }}</dd>
-            }
-            <dt>Observaciones</dt><dd>{{ o.notes ?? '—' }}</dd>
-          </dl>
-        </section>
       }
     </div>
   `,
@@ -290,10 +292,7 @@ import { urlTab } from '../shell/tab-param';
       font: var(--mat-sys-body-small);
     }
     .details {
-      margin-top: 32px;
-      h2 {
-        font: var(--mat-sys-title-medium);
-      }
+      margin-top: 16px;
       dl {
         display: grid;
         grid-template-columns: minmax(140px, max-content) 1fr;
@@ -322,7 +321,7 @@ export class OpeningDetail {
   readonly candidateBase = this.workspace ? '/mis-candidatos' : '/candidatos';
 
   /** `?tab=comentarios` from a bell (PLAN D141). */
-  readonly tab = urlTab(['pipeline', 'candidatos', 'documentos', 'comentarios', 'actividad']);
+  readonly tab = urlTab(['pipeline', 'candidatos', 'documentos', 'comentarios', 'actividad', 'datos']);
   readonly opening = this.repo.detail(() => this.openingId);
   readonly sortBy: Record<string, (c: CandidateListItemDto) => SortValue> = {
     name: (c) => c.fullName,
