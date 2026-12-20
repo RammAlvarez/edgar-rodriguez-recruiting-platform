@@ -15,3 +15,6 @@ export * from './pager';
 export * from './brand-logo';
 export * from './run-exclusive';
 export * from './upload-document';
+export * from './markdown-parse';
+export * from './markdown';
+export * from './privacy-notice';

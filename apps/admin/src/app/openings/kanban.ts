@@ -6,7 +6,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import type { CandidateListItemDto } from '../data/api-types';
 import { SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
-import { StageMove } from '../candidates/stage-move';
+import { pendingAuthorization, StageMove } from '../candidates/stage-move';
 import { DaysPipe } from '../data/days';
 
 /**
@@ -43,6 +43,9 @@ import { DaysPipe } from '../data/days';
                  tabindex="0" (keydown.enter)="open(c)" (dblclick)="open(c)">
               <div class="name">{{ c.displayName }}</div>
               <div class="muted">{{ source[c.source!] ?? '—' }} · {{ c.daysInProcess | days: 'short' }}</div>
+              @if (pendingAuthorization(c)) {
+                <span class="pill negative consent" matTooltip="El cliente verá solo sus iniciales hasta que el candidato lo autorice.">Pendiente de autorización</span>
+              }
               <div class="card-actions">
                 <button matButton type="button" (click)="open(c)">Ver perfil</button>
               </div>
@@ -103,6 +106,10 @@ import { DaysPipe } from '../data/days';
         right: 4px;
       }
     }
+    .consent {
+      display: inline-block;
+      margin-top: 4px;
+    }
     .card-actions {
       display: flex;
       flex-wrap: wrap;
@@ -118,6 +125,7 @@ export class Kanban {
   readonly moved = output<void>();
 
   readonly stageMove = inject(StageMove);
+  readonly pendingAuthorization = pendingAuthorization;
   private readonly router = inject(Router);
   readonly stages = STAGES;
   readonly label = STAGE;

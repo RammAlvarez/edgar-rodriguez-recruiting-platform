@@ -8,6 +8,7 @@ export type ClientOpeningDto = S['ClientOpeningDto'];
 export type ClientOpeningDetailDto = S['ClientOpeningDetailDto'];
 export type ClientCandidateDto = S['ClientCandidateDto'];
 export type ClientCommentDto = S['ClientCommentDto'];
+export type PrivacyStatusDto = S['PrivacyStatusDto'];
 // NonNullable: the OpenAPI document adds null to an enum's schema when some property using it is nullable.
 export type OpeningStatus = NonNullable<S['OpeningStatus']>;
 export type CandidateStage = NonNullable<S['CandidateStage']>;
@@ -58,6 +59,16 @@ export function countOf(o: ClientOpeningDto, stage: CandidateStage): number {
 @Injectable({ providedIn: 'root' })
 export class ClientPortal {
   private readonly api = inject(API_CLIENT);
+
+  /** The client's aviso de privacidad and whether this user accepted the current version (PLAN D128). */
+  privacyStatus(): Promise<PrivacyStatusDto> {
+    return this.api.get('/v1/client-portal/privacy-notice');
+  }
+
+  /** 409 when a newer version was published after the screen loaded. */
+  acceptPrivacyNotice(version: number | string): Promise<PrivacyStatusDto> {
+    return this.api.post('/v1/client-portal/privacy-notice', { version, dataUse: true, clientTransfer: false, talentPool: false });
+  }
 
   openings() {
     return liveQuery(() => this.api.get<ClientOpeningDto[]>('/v1/client-portal/openings'), ['client-portal', 'openings', 'candidates']);

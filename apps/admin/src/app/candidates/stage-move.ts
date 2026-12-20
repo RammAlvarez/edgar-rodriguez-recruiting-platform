@@ -25,6 +25,19 @@ export function hireWarning(missing: readonly string[], unreviewed: readonly str
   return parts.join('');
 }
 
+/** PLAN D129: what staff are told when the client will see only initials of a selected candidate. */
+export const TRANSFER_WARNING = 'El candidato aún no autoriza compartir sus datos con el cliente; verá solo sus iniciales.';
+
+/** The chip «Pendiente de autorización»: at Apto or Contratado without the candidate's transfer consent (PLAN D129). */
+export function pendingAuthorization(c: { stage: CandidateStage; clientTransferAuthorized: boolean }): boolean {
+  return (c.stage === 'suitable' || c.stage === 'hired') && !c.clientTransferAuthorized;
+}
+
+/** The warning a move to Apto or Contratado carries, never a block; null when there is nothing to say. */
+export function transferWarning(to: CandidateStage, authorized: boolean | undefined): string | null {
+  return (to === 'suitable' || to === 'hired') && authorized === false ? TRANSFER_WARNING : null;
+}
+
 /**
  * A stage move from the Kanban or the candidate detail (SPEC §4.3, PLAN D72): asks the motivo for No apto / Descartado
  * and the fecha de ingreso for Contratado, then shows "HEB – Auxiliar de limpieza: 2 de 3 cubiertas" for a hire.
@@ -45,7 +58,11 @@ export class StageMove {
   }
 
   /** Null when cancelled or refused (the API's message is shown). */
-  async move(candidate: { id: string; displayName: string; stage: CandidateStage }, to: CandidateStage): Promise<MoveStageResultDto | null> {
+  async move(
+    candidate: { id: string; displayName: string; stage: CandidateStage; clientTransferAuthorized?: boolean },
+    to: CandidateStage,
+  ): Promise<MoveStageResultDto | null> {
+    const privacy = transferWarning(to, candidate.clientTransferAuthorized);
     let reason: string | null = null;
     let hiredAt: string | null = null;
     if (candidate.stage === 'hired' && to !== 'hired') {
@@ -74,7 +91,7 @@ export class StageMove {
       const warning = hireWarning(docs.missing, docs.unreviewed);
       hiredAt = await prompt(this.dialog, {
         title: `Contratar a ${candidate.displayName}`,
-        body: `La vacante suma un contratado; al llegar a las solicitadas queda Cubierta.${warning}`,
+        body: `La vacante suma un contratado; al llegar a las solicitadas queda Cubierta.${warning}${privacy ? ` ${privacy}` : ''}`,
         label: 'Fecha de ingreso',
         confirm: 'Marcar como contratado',
         kind: 'date',
@@ -84,13 +101,12 @@ export class StageMove {
     }
     try {
       const result = await this.candidates.move(candidate.id, to, reason, hiredAt);
-      this.snack.open(
+      const done =
         to === 'hired'
           ? `${result.openingName}: ${result.hired} de ${result.headcountRequested} cubiertas`
-          : `${candidate.displayName} → ${STAGE[to].label}`,
-        undefined,
-        { duration: 5000 },
-      );
+          : `${candidate.displayName} → ${STAGE[to].label}`;
+      // PLAN D129: a warning, never a block — the move is already saved.
+      this.snack.open(privacy ? `${done}. ${privacy}` : done, undefined, { duration: privacy ? 10000 : 5000 });
       return result;
     } catch (e) {
       this.snack.open(apiMessage(e, 'No se pudo mover al candidato.'), undefined, { duration: 6000 });

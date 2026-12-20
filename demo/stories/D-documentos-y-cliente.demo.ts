@@ -5,7 +5,7 @@
  */
 import { as, oobCount, waitForOobLink } from '../lib/api.mjs';
 import { HEB, JUAN, MONICA, VACANTE } from './datos';
-import { URLS, aviso, cerrarTodo, click, correo, expect, fill, menu, mostrarCorreo, navega, nota, paso, pestana, preparado, test, type Page } from './demo';
+import { URLS, aviso, cerrarTodo, click, correo, expect, fill, marcar, menu, mostrarCorreo, navega, nota, paso, pestana, preparado, test, type Page } from './demo';
 import { celularDeJuan, monica, portalHeb } from './roles';
 
 const COMPROBANTE_DE_NUEVO = new URL('../fixtures/comprobante-demo.jpg', import.meta.url).pathname;
@@ -88,6 +88,9 @@ test('HU-K1 · Entrar al portal (Cliente)', async ({ page, demo }) => {
   const link = await waitForOobLink(HEB.contacto.correo, { after: antes });
   await mostrarCorreo(demo, HEB.contacto.correo, 'Inicia sesión en el Portal de clientes', `Para entrar al Portal de clientes, abre este enlace:\n\n${link}`);
   await navega(k, link);
+  await paso(k, 'La primera vez acepta el aviso de privacidad y el compromiso de confidencialidad sobre los candidatos');
+  await marcar(k.getByRole('checkbox', { name: /He leído el aviso de privacidad/ }));
+  await click(k.getByRole('button', { name: 'Continuar' }));
   await expect(k.getByRole('heading', { name: 'Mis vacantes' })).toBeVisible();
 });
 

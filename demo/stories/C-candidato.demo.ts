@@ -32,10 +32,11 @@ test('HU-C1 · Entrar sin contraseña', async ({ page, demo }) => {
   await mostrarCorreo(demo, JUAN.correo, 'Inicia sesión en Mi postulación', `Para entrar a Mi postulación, abre este enlace:\n\n${link}\n\nSi no lo pediste, ignora este correo.`);
   await navega(phone, link);
 
-  await paso(phone, 'La primera vez acepta el aviso de privacidad: sus datos se usan solo para el reclutamiento');
-  await expect(phone.getByText('se usan solo para tu proceso de reclutamiento')).toBeVisible();
-  await expect(phone.getByText('trabajarás para la empresa de la vacante')).toBeVisible();
+  await paso(phone, 'La primera vez acepta el aviso de privacidad y autoriza que la empresa vea sus datos cuando lo seleccionen');
+  await expect(phone.getByText('Aviso de privacidad integral para candidatos')).toBeVisible();
+  await expect(phone.getByText(/trabajarás para la empresa de la vacante/)).toBeAttached();
   await marcar(phone.getByRole('checkbox', { name: /He leído el aviso de privacidad/ }));
+  await marcar(phone.getByRole('checkbox', { name: /Autorizo que, cuando me seleccionen/ }));
   await click(phone.getByRole('button', { name: 'Continuar' }));
   await expect(phone.getByRole('heading', { name: 'Mi postulación' })).toBeVisible();
   await nota(phone, 'La app abre en Mi postulación: lo primero que quiere ver un candidato');

@@ -14,6 +14,8 @@ import { ThemePicker } from './theme';
 export interface TopNavItem {
   readonly path: string;
   readonly label: string;
+  /** Material Symbols name, for the account menu's links. */
+  readonly icon?: string;
 }
 
 /** Mobile-first shell of the candidates and clients apps: a toolbar and 2–3 top tabs (prototype "simple top navigation"). */
@@ -49,6 +51,12 @@ export interface TopNavItem {
           Tema
           <ui-theme-picker />
         </div>
+        @for (link of menuLinks(); track link.path) {
+          <a mat-menu-item [routerLink]="link.path">
+            <mat-icon fontSet="material-symbols-outlined">{{ link.icon ?? 'link' }}</mat-icon>
+            <span>{{ link.label }}</span>
+          </a>
+        }
         <button mat-menu-item type="button" (click)="signOut()">
           <mat-icon fontSet="material-symbols-outlined">logout</mat-icon>
           <span>Cerrar sesión</span>
@@ -71,6 +79,8 @@ export class TopNavShell {
 
   readonly title = input.required<string>();
   readonly items = input.required<readonly TopNavItem[]>();
+  /** Extra entries of the account menu (route data `menuLinks`), e.g. «Aviso de privacidad» (PLAN D130). */
+  readonly menuLinks = input<readonly TopNavItem[]>([]);
 
   async signOut(): Promise<void> {
     await this.session.signOut();

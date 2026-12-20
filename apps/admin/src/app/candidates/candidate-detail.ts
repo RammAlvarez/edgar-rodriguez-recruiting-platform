@@ -6,6 +6,7 @@ import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
+import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
 import { DateKeyPipe, MoneyPipe, openSidePanel, TimestampPipe } from '@platform/ui';
@@ -17,7 +18,7 @@ import { CandidatesRepository, PeopleRepository } from '../data/recruiting-repos
 import { InterviewPanel, type InterviewPanelData } from './interview-panel';
 import { NoteEditor, type NoteDraft } from './note-editor';
 import { PersonPanel, type PersonPanelData } from './person-panel';
-import { StageMove } from './stage-move';
+import { pendingAuthorization, StageMove } from './stage-move';
 import { DaysPipe } from '../data/days';
 
 /**
@@ -29,6 +30,7 @@ import { DaysPipe } from '../data/days';
   selector: 'app-candidate-detail',
   imports: [DaysPipe, 
     RouterLink,
+    MatTooltip,
     MatButton,
     MatIcon,
     MatMenu,
@@ -86,6 +88,11 @@ import { DaysPipe } from '../data/days';
             <span class="pill stage-only" [class]="stageOf(c.stage).tone">{{ stageOf(c.stage).label }}</span>
           }
         </header>
+        @if (pendingAuthorization(c)) {
+          <p class="consent-chip">
+            <span class="pill negative" matTooltip="El cliente verá solo sus iniciales hasta que el candidato lo autorice en Mi postulación.">Pendiente de autorización</span>
+          </p>
+        }
         @if (c.discardReason) {
           <p class="muted reason">Motivo: {{ c.discardReason }}</p>
         }
@@ -195,6 +202,9 @@ import { DaysPipe } from '../data/days';
     </div>
   `,
   styles: `
+    .consent-chip {
+      margin: -16px 0 16px;
+    }
     .reason {
       margin: -16px 0 16px;
     }
@@ -283,6 +293,7 @@ export class CandidateDetail {
   private readonly people = inject(PeopleRepository);
   private readonly review = inject(DocumentReview);
   readonly stageMove = inject(StageMove);
+  readonly pendingAuthorization = pendingAuthorization;
   /** Route param, read from the snapshot: the live queries start in field initializers, before inputs are bound. */
   private readonly candidateId = this.route.snapshot.paramMap.get('id')!;
   readonly workspace = this.route.snapshot.data['workspace'] === true;
@@ -342,7 +353,7 @@ export class CandidateDetail {
   }
 
   async move(c: CandidateDetailDto, to: CandidateStage): Promise<void> {
-    await this.stageMove.move({ id: c.id, displayName: c.displayName, stage: c.stage }, to);
+    await this.stageMove.move({ id: c.id, displayName: c.displayName, stage: c.stage, clientTransferAuthorized: c.clientTransferAuthorized }, to);
   }
 
   /** Scheduled in the past and still «Pendiente». */

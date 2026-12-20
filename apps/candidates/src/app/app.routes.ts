@@ -11,12 +11,22 @@ const NAV: readonly TopNavItem[] = [
   { path: 'perfil', label: 'Mi perfil' },
 ];
 
+/** The account menu's link to the public aviso (PLAN D130). */
+const MENU: readonly TopNavItem[] = [{ path: '/aviso-de-privacidad', label: 'Aviso de privacidad', icon: 'policy' }];
+
 const signIn = () => import('@platform/ui/email-link-sign-in').then((m) => m.EmailLinkSignIn);
 
 export const routes: Routes = [
   { path: 'entrar', loadComponent: signIn, canActivate: [signedOutGuard], data: { appName: 'Mi postulación' }, title: 'Entrar' },
   { path: 'entrar/enlace', loadComponent: signIn, data: { appName: 'Mi postulación' }, title: 'Entrar' },
   { path: 'sin-acceso', loadComponent: () => import('@platform/ui/status-pages').then((m) => m.NoAccessPage), title: 'Sin acceso' },
+  // Public: the current aviso, readable before signing in (PLAN D130).
+  {
+    path: 'aviso-de-privacidad',
+    loadComponent: () => import('@platform/ui/privacy-notice').then((m) => m.PrivacyNoticePage),
+    data: { audience: 'candidate' },
+    title: 'Aviso de privacidad',
+  },
   {
     path: 'aviso',
     loadComponent: () => import('./privacy/privacy-page').then((m) => m.PrivacyPage),
@@ -28,7 +38,7 @@ export const routes: Routes = [
     loadComponent: () => import('@platform/ui/top-nav-shell').then((m) => m.TopNavShell),
     canActivate: [signedInGuard, accessGuard(['candidate'])],
     canActivateChild: [privacyAcceptedGuard],
-    data: { title: 'Mi postulación', items: NAV },
+    data: { title: 'Mi postulación', items: NAV, menuLinks: MENU },
     children: [
       { path: '', pathMatch: 'full', redirectTo: NAV[0].path },
       { path: 'perfil', loadComponent: () => import('./profile/profile-page').then((m) => m.ProfilePage), title: 'Mi perfil' },

@@ -6,7 +6,7 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
-import { MatTab, MatTabGroup } from '@angular/material/tabs';
+import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { MatTooltip } from '@angular/material/tooltip';
 import { apiMessage } from '@platform/api-client';
 import { confirm, openSidePanel, Pager, Session, type SortValue, UiPager } from '@platform/ui';
@@ -14,6 +14,7 @@ import type { DocumentTemplateDto } from '../data/api-types';
 import { CatalogsRepository } from '../data/repositories';
 import { CATALOGS, catalogsFor, type CatalogDef, hasPayrollGrant, isPayrollDocumentType, type Row } from './catalog-defs';
 import { CatalogPanel, type CatalogPanelData } from './catalog-panel';
+import { PrivacyNoticesTab } from './privacy-notices-tab';
 import { TemplatePanel, type TemplatePanelData } from './template-panel';
 
 /**
@@ -22,7 +23,7 @@ import { TemplatePanel, type TemplatePanelData } from './template-panel';
  */
 @Component({
   selector: 'app-catalogs-page',
-  imports: [MatSortModule, UiPager, MatTabGroup, MatTab, MatTableModule, MatButton, MatIconButton, MatIcon, MatProgressBar, MatTooltip],
+  imports: [MatSortModule, UiPager, MatTabGroup, MatTab, MatTabContent, PrivacyNoticesTab, MatTableModule, MatButton, MatIconButton, MatIcon, MatProgressBar, MatTooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -114,6 +115,12 @@ import { TemplatePanel, type TemplatePanelData } from './template-panel';
               </table>
               <ui-pager [pager]="templatePager" [total]="templatesOf(c).length" />
             </div>
+          </mat-tab>
+          <!-- PLAN D128: recruiting's, under the same Reclutamiento grant as the rest of Catálogos. -->
+          <mat-tab label="Avisos de privacidad">
+            <ng-template matTabContent>
+              <app-privacy-notices-tab />
+            </ng-template>
           </mat-tab>
         </mat-tab-group>
       }

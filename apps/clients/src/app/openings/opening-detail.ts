@@ -10,7 +10,9 @@ import { CommentThread } from './comment-thread';
 /**
  * Vacante detail of the portal (SPEC §4.6): the candidate list — before Apto only initials, fuente, etapa and fecha de
  * captura; from Apto the full name, sueldo ofrecido, fecha de entrevista and «Documentos validados: N %» (PLAN D114); once hired the fecha de
- * ingreso instead of the interview and documents (PLAN D105) — and the comment thread.
+ * ingreso instead of the interview and documents (PLAN D105) — and the comment thread. From Apto, the name and the rest
+ * only once the candidate authorized it in the aviso de privacidad (PLAN D129): until then «Pendiente de autorización del
+ * candidato», and a hire's fecha de ingreso.
  */
 @Component({
   selector: 'app-opening-detail',
@@ -69,6 +71,13 @@ import { CommentThread } from './comment-thread';
                           <span>Sueldo ofrecido: <strong>{{ c.offeredSalary | money: true }}</strong></span>
                         }
                       </div>
+                    } @else if (c.pendingAuthorization) {
+                      <div class="facts">
+                        <span class="pending">Pendiente de autorización del candidato</span>
+                        @if (c.hiredAt) {
+                          <span>Fecha de ingreso: <strong>{{ c.hiredAt | dateKey }}</strong></span>
+                        }
+                      </div>
                     } @else if (c.isIdentified) {
                       <div class="facts">
                         @if (c.offeredSalary) {
@@ -89,7 +98,9 @@ import { CommentThread } from './comment-thread';
                 <p class="list-empty">Aún no hay candidatos para esta vacante.</p>
               }
             </div>
-            <p class="muted note">Los nombres aparecen cuando el candidato es Apto; antes solo se muestran sus iniciales.</p>
+            <p class="muted note">
+              Los nombres aparecen cuando el candidato es Apto y autoriza compartir sus datos contigo; antes solo se muestran sus iniciales.
+            </p>
           </section>
           <section>
             <h2 class="section">Comentarios</h2>
@@ -118,6 +129,10 @@ import { CommentThread } from './comment-thread';
     }
     .lead {
       font: var(--mat-sys-title-small);
+    }
+    .pending {
+      color: var(--mat-sys-on-surface-variant);
+      font-style: italic;
     }
     .candidate {
       display: flex;

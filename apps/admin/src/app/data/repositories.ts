@@ -9,6 +9,8 @@ import type {
   CreateClientRequest,
   InviteResultDto,
   InviteUserRequest,
+  PrivacyAudience,
+  PrivacyNoticeVersionDto,
   SiteRequest,
   StatutoryHolidaysResult,
   UpdateClientRequest,
@@ -42,6 +44,20 @@ export class CatalogsRepository {
 
   addStatutoryHolidays(year: number): Promise<StatutoryHolidaysResult> {
     return this.api.post('/v1/catalogs/holidays/statutory', { year });
+  }
+}
+
+/** Catálogos → Avisos de privacidad (PLAN D128): the versions of an audience, newest first, and publishing a new one. */
+@Injectable({ providedIn: 'root' })
+export class PrivacyNoticesRepository {
+  private readonly api = inject(API_CLIENT);
+
+  versions(audience: () => PrivacyAudience) {
+    return liveQuery(() => this.api.get<PrivacyNoticeVersionDto[]>(`/v1/privacy-notices/${audience()}`), ['privacy-notices']);
+  }
+
+  publish(audience: PrivacyAudience, body: string): Promise<PrivacyNoticeVersionDto> {
+    return this.api.post(`/v1/privacy-notices/${audience}`, { body });
   }
 }
 

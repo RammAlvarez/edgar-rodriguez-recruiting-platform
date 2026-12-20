@@ -10,6 +10,7 @@ import { curp, mobilePhone, rfcPerson } from '@platform/shared';
 import { PanelState, zodValidator } from '@platform/ui/forms';
 import { z } from 'zod';
 import { CandidatePortal, type CandidateProfileDto } from '../data/portal';
+import { ConsentsCard } from '../privacy/consents-card';
 
 const digits = (n: number, message: string) =>
   z
@@ -44,6 +45,7 @@ interface Field {
     MatInput,
     MatButton,
     MatProgressBar,
+    ConsentsCard,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -107,6 +109,7 @@ interface Field {
             Guardar
           </button>
         </form>
+        <app-consents-card />
       }
     </div>
   `,
