@@ -53,16 +53,19 @@ public sealed record CandidateDetailDto(
     string? Comments,
     string? DiscardReason,
     string DisplayName,
-    bool ClientTransferAuthorized);
+    bool ClientTransferAuthorized,
+    string? ReferredBy,
+    DateTimeOffset? InvitationSentAt,
+    string? EmailedTo);
 
 /// <summary>
 /// «Nuevo candidato»: an existing person (<see cref="PersonId"/>) or a new one (<see cref="Person"/>, created in the same
 /// transaction with the registry's duplicate check), and an open / in-process vacante.
 /// </summary>
 public sealed record CreateCandidateRequest(Guid? PersonId, PersonRequest? Person, Guid JobOpeningId, CandidateSource? Source,
-    decimal? OfferedSalary, string? Comments, DateOnly? CapturedAt);
+    decimal? OfferedSalary, string? Comments, DateOnly? CapturedAt, string? ReferredBy = null);
 
-public sealed record UpdateCandidateRequest(CandidateSource? Source, decimal? OfferedSalary, string? Comments);
+public sealed record UpdateCandidateRequest(CandidateSource? Source, decimal? OfferedSalary, string? Comments, string? ReferredBy = null);
 
 /// <summary>
 /// A Kanban move. <see cref="Reason"/> for No apto / Descartado and for a move out of Contratado (PLAN D109), <see cref="HiredAt"/>
@@ -72,13 +75,19 @@ public sealed record MoveStageRequest(CandidateStage Stage, string? Reason, Date
 
 /// <summary>The moved candidate and the vacante's counters, for the toast "HEB – Auxiliar de limpieza: 2 de 3 cubiertas".</summary>
 public sealed record MoveStageResultDto(CandidateDetailDto Candidate, string OpeningName, int Hired, int HeadcountRequested,
-    OpeningStatus OpeningStatus);
+    OpeningStatus OpeningStatus, string? EmailedTo);
 
 public enum TimelineKind
 {
     Stage,
     Note,
     Interview,
+
+    /// <summary>An email the candidate was sent (PLAN D134).</summary>
+    Email,
+
+    /// <summary>A document of the person validated or rejected since the capture (PLAN D134).</summary>
+    Document,
 }
 
 /// <summary>An entry of the candidate's Historial: stage moves (the first one is the capture), notes added, interviews.</summary>
@@ -93,7 +102,7 @@ public sealed record NoteRequest(string ContentHtml, string? ContentJson);
 
 /// <summary><see cref="Clash"/> is set only in the answer to a save (PLAN D120): the warning, never a refusal.</summary>
 public sealed record InterviewDto(Guid Id, DateTimeOffset ScheduledAt, Guid? InterviewerId, string? InterviewerName, string? Location,
-    InterviewOutcome Outcome, string? Notes, InterviewClashDto? Clash = null);
+    InterviewOutcome Outcome, string? Notes, InterviewClashDto? Clash = null, string? EmailedTo = null);
 
 /// <summary>
 /// Another pending interview of the same person within an hour (PLAN D120, D124): when, and on which vacante when that vacante is in
@@ -113,6 +122,9 @@ public static class CandidateMessages
     public const string HiredBeforeCapture = "La fecha de ingreso no puede ser anterior a la fecha de captura.";
     public const string UndoHireForbidden = "Solo un Administrador puede sacar a un candidato de Contratado.";
     public const string UndoHireReasonRequired = "Indica el motivo para deshacer la contratación.";
+    public const string NothingToRemind = "No hay documentos obligatorios pendientes que recordar.";
+    public const string ReminderClosed = "Este proceso ya terminó; no se envían recordatorios.";
+    public const string ReminderTooSoon = "Ya se le recordó en las últimas 24 horas. Inténtalo mañana.";
     public const string ReverseReasonRequired = "Indica el motivo para cambiar esta decisión.";
 
     /// <summary>PLAN D132: leaving a decision (Apto, No apto, Descartado) for anything but Contratado asks for a reason, kept in the Historial.</summary>
@@ -148,6 +160,7 @@ internal sealed class CreateCandidateRequestValidator : AbstractValidator<Create
         RuleFor(r => r.Source).NotNull().WithMessage("Elige la fuente.").IsInEnum();
         RuleFor(r => r.OfferedSalary).Must(MoneyRule.IsAmount).WithMessage("El sueldo es un importe en pesos con hasta dos decimales.");
         RuleFor(r => r.Comments).OptionalText(2000);
+        RuleFor(r => r.ReferredBy).OptionalText(120);
     }
 }
 
@@ -158,6 +171,7 @@ internal sealed class UpdateCandidateRequestValidator : AbstractValidator<Update
         RuleFor(r => r.Source).NotNull().WithMessage("Elige la fuente.").IsInEnum();
         RuleFor(r => r.OfferedSalary).Must(MoneyRule.IsAmount).WithMessage("El sueldo es un importe en pesos con hasta dos decimales.");
         RuleFor(r => r.Comments).OptionalText(2000);
+        RuleFor(r => r.ReferredBy).OptionalText(120);
     }
 }
 

@@ -9,7 +9,7 @@ import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
-import { DateKeyPipe, MoneyPipe, openSidePanel, TimestampPipe } from '@platform/ui';
+import { DateKeyPipe, MoneyPipe, openSidePanel, TimestampPipe, UiPhone } from '@platform/ui';
 import { DocumentReview } from './document-review';
 import { DocumentChecklist, type ChecklistDocument, type ChecklistItem } from '@platform/ui/document-checklist';
 import type { CandidateDetailDto, InterviewDto, NoteDto, TimelineEntryDto } from '../data/api-types';
@@ -28,7 +28,7 @@ import { DaysPipe } from '../data/days';
  */
 @Component({
   selector: 'app-candidate-detail',
-  imports: [DaysPipe, 
+  imports: [DaysPipe, UiPhone,
     RouterLink,
     MatTooltip,
     MatButton,
@@ -65,11 +65,21 @@ import { DaysPipe } from '../data/days';
               <a [routerLink]="[openingBase, c.openingId]">{{ c.openingName }}</a> · Reclutador: {{ c.recruiterName ?? 'Sin reclutador' }}
             </span>
           </h1>
-          <!-- The capture invitation, out of «Datos personales» and gone once hired (UX inspection 2026-12-19). -->
+          <!-- PLAN D134 (audit R-13, R-20): the candidate's emails, in a menu, only while the application is open. -->
           @if (c.person.email && isOpen(c)) {
-            <button matButton="outlined" type="button" (click)="invite(c)" [disabled]="inviting()">
-              <mat-icon fontSet="material-symbols-outlined">forward_to_inbox</mat-icon>Reenviar invitación a Mi postulación
+            <button matButton="outlined" type="button" [matMenuTriggerFor]="emails" [disabled]="inviting()">
+              <mat-icon fontSet="material-symbols-outlined">forward_to_inbox</mat-icon>Correo al candidato
+              <mat-icon fontSet="material-symbols-outlined" iconPositionEnd>expand_more</mat-icon>
             </button>
+            <mat-menu #emails="matMenu" xPosition="before">
+              <button mat-menu-item type="button" (click)="invite(c)">
+                <mat-icon fontSet="material-symbols-outlined">forward_to_inbox</mat-icon>
+                <span>{{ c.invitationSentAt ? 'Reenviar invitación a Mi postulación' : 'Enviar invitación a Mi postulación' }}</span>
+              </button>
+              <button mat-menu-item type="button" (click)="remind(c)">
+                <mat-icon fontSet="material-symbols-outlined">notification_important</mat-icon><span>Recordar documentos pendientes</span>
+              </button>
+            </mat-menu>
           }
           @if (stageMove.canLeave(c.stage)) {
             <button matButton="outlined" type="button" [matMenuTriggerFor]="stages" [disabled]="!canMove(c)">
@@ -106,7 +116,7 @@ import { DaysPipe } from '../data/days';
                 </button>
               </div>
               <dl>
-                <dt>Teléfono</dt><dd>{{ c.person.mobilePhone ?? '—' }}</dd>
+                <dt>Teléfono</dt><dd><ui-phone [phone]="c.person.mobilePhone" /></dd>
                 <dt>Correo</dt><dd>{{ c.person.email ?? '—' }}</dd>
                 <dt>Domicilio</dt><dd>{{ address(c) || '—' }}</dd>
                 <dt>CURP</dt><dd class="mono">{{ c.person.curp ?? '—' }}</dd>
@@ -114,6 +124,9 @@ import { DaysPipe } from '../data/days';
                 <dt>NSS</dt><dd class="mono">{{ c.person.nss ?? '—' }}</dd>
                 <dt>Fecha de nacimiento</dt><dd>{{ (c.person.birthDate | dateKey) || '—' }}</dd>
                 <dt>Fuente</dt><dd>{{ c.source ? source[c.source] : '—' }}</dd>
+                @if (c.referredBy) {
+                  <dt>Referido por</dt><dd>{{ c.referredBy }}</dd>
+                }
                 <dt>Fecha de captura</dt><dd>{{ c.capturedAt | dateKey }}</dd>
                 <dt>Días de proceso</dt><dd>{{ c.daysInProcess | days: 'text' }}</dd>
                 <dt>Sueldo ofrecido</dt><dd>{{ (c.offeredSalary | money: true) || '—' }}</dd>
@@ -186,7 +199,7 @@ import { DaysPipe } from '../data/days';
                 <div class="list-card history">
                   @for (h of history.value() ?? []; track $index) {
                     <div class="list-row">
-                      <mat-icon fontSet="material-symbols-outlined" class="muted">{{ h.kind === 'note' ? 'sticky_note_2' : h.kind === 'interview' ? 'event' : 'sync_alt' }}</mat-icon>
+                      <mat-icon fontSet="material-symbols-outlined" class="muted">{{ historyIcon[h.kind] }}</mat-icon>
                       <div class="grow">
                         <div class="title">{{ describe(h) }}</div>
                         <div class="muted">{{ h.author ?? 'Sistema' }} · {{ h.at | timestamp }}</div>
@@ -421,14 +434,36 @@ export class CandidateDetail {
     return this.review.reject(item, () => this.checklist.reload(), true);
   }
 
+  readonly historyIcon: Record<TimelineEntryDto['kind'], string> = {
+    stage: 'sync_alt',
+    note: 'sticky_note_2',
+    interview: 'event',
+    email: 'mail',
+    document: 'description',
+  };
+
   readonly inviting = signal(false);
+
+  /** PLAN D134: emails the missing, rejected or expired required documents; once a day (the API says so otherwise). */
+  async remind(c: CandidateDetailDto): Promise<void> {
+    this.inviting.set(true);
+    try {
+      const r = await this.repo.remindDocuments(c.id);
+      this.snack.open(`Le enviamos un correo a ${r.email} con ${r.documents.length === 1 ? '1 documento pendiente' : `${r.documents.length} documentos pendientes`}.`,
+        undefined, { duration: 6000 });
+    } catch (e) {
+      this.snack.open(apiMessage(e, 'No se pudo enviar el recordatorio.'), undefined, { duration: 6000 });
+    } finally {
+      this.inviting.set(false);
+    }
+  }
 
   /** The capture invitation again (the first one goes out with «Nuevo candidato», PLAN D77). */
   async invite(c: CandidateDetailDto): Promise<void> {
     this.inviting.set(true);
     try {
       const r = await this.repo.invite(c.id);
-      this.snack.open(r.sent ? `Invitación enviada a ${r.email}` : 'No se pudo enviar el correo; inténtalo más tarde.', undefined,
+      this.snack.open(r.sent ? `Le enviamos un correo a ${r.email} con su invitación.` : 'No se pudo enviar el correo; inténtalo más tarde.', undefined,
         { duration: r.sent ? 4000 : 6000 });
     } catch (e) {
       this.snack.open(apiMessage(e, 'Ocurrió un error inesperado.'), undefined, { duration: 6000 });

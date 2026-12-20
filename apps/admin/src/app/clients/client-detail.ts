@@ -8,7 +8,7 @@ import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
-import { confirm, openSidePanel } from '@platform/ui';
+import { confirm, openSidePanel, Session, UiPhone } from '@platform/ui';
 import type { ContactDto, OpeningDetailDto, OpeningListItemDto, SiteDto } from '../data/api-types';
 import { OPENING_STATUS } from '../data/recruiting-labels';
 import { OpeningsRepository } from '../data/recruiting-repositories';
@@ -22,7 +22,7 @@ import { DaysPipe } from '../data/days';
 /** Reclutamiento → Clientes → detail (SPEC §4.5): counters, Vacantes with «Nueva vacante» (Cliente preset), Contactos with «Invitar al portal», Sitios. */
 @Component({
   selector: 'app-client-detail',
-  imports: [DaysPipe, MatTabGroup, MatTab, MatButton, MatIconButton, MatIcon, MatProgressBar, MatTooltip, RouterLink],
+  imports: [DaysPipe, UiPhone, MatTabGroup, MatTab, MatButton, MatIconButton, MatIcon, MatProgressBar, MatTooltip, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -89,14 +89,23 @@ import { DaysPipe } from '../data/days';
                         <span class="pill positive">Principal</span>
                       }
                     </div>
-                    <div class="muted">{{ contactLine(k) }}</div>
+                    <div class="muted">
+                      {{ contactLine(k) }}
+                      @if (k.phone) {
+                        @if (contactLine(k)) { · }
+                        <ui-phone [phone]="k.phone" />
+                      }
+                    </div>
                   </div>
                   @if (k.userId) {
                     <span class="pill positive"><mat-icon fontSet="material-symbols-outlined">verified</mat-icon>Con acceso al portal</span>
-                  } @else if (k.email) {
+                  } @else if (k.email && canInvite) {
                     <button matButton="outlined" type="button" (click)="invite(k)">
                       <mat-icon fontSet="material-symbols-outlined">send</mat-icon>Invitar al portal
                     </button>
+                  } @else if (k.email) {
+                    <!-- Audit A-18: the API refuses it without «Usuarios»; say who can instead of offering it. -->
+                    <span class="muted">Pide a un administrador con permiso de Usuarios que lo invite al portal</span>
                   }
                   <button matIconButton type="button" aria-label="Editar contacto" matTooltip="Editar contacto" (click)="contact(k)">
                     <mat-icon fontSet="material-symbols-outlined">edit</mat-icon>
@@ -143,6 +152,9 @@ import { DaysPipe } from '../data/days';
   `,
 })
 export class ClientDetail {
+  /** «Invitar al portal» creates a user: only with the «Usuarios» grant (audit A-18). */
+  readonly canInvite = inject(Session).hasGrant('users');
+
   /** Route param, read from the snapshot: the live query starts in the field initializer, before inputs are bound. */
   private readonly clientId = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
   readonly id = () => this.clientId;
@@ -181,7 +193,7 @@ export class ClientDetail {
    */
   contactLine(k: ContactDto): string {
     const title = k.isPrimary && /^\s*(contacto\s+)?principal\s*$/i.test(k.jobTitle ?? '') ? null : k.jobTitle;
-    return [title, k.email, k.phone].filter(Boolean).join(' · ') || 'Sin datos de contacto';
+    return [title, k.email].filter(Boolean).join(' · ') || (k.phone ? '' : 'Sin datos de contacto');
   }
 
   siteLine(s: SiteDto): string {

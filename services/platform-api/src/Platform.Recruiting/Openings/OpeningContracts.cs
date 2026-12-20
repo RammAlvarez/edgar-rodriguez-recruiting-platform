@@ -63,7 +63,8 @@ public sealed record OpeningDetailDto(
     int UpcomingInterviews);
 
 /// <summary>An option of the «Vacante» dropdown of «Nuevo candidato»: open / in-process vacantes only (SPEC §4.2).</summary>
-public sealed record OpeningOptionDto(Guid Id, string DisplayName, int HeadcountRequested, int Hired, string? LeadRecruiterName);
+public sealed record OpeningOptionDto(Guid Id, string DisplayName, int HeadcountRequested, int Hired, string? LeadRecruiterName,
+    decimal? MonthlySalary);
 
 /// <summary>«Nueva vacante» / edit. <see cref="RequestedAt"/> defaults to today; the status is never sent (PLAN D70).</summary>
 public sealed record OpeningRequest(

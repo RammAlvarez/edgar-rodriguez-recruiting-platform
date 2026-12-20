@@ -45,6 +45,9 @@ public sealed class Candidate : IStamped
     public DateOnly? HiredAt { get; set; }
     public decimal? OfferedSalary { get; set; }
     public string? Comments { get; set; }
+
+    /// <summary>«Referido por» (audit R-25, PLAN D134): who referred the candidate, kept only when the fuente is Referido.</summary>
+    public string? ReferredBy { get; set; }
     public string? DiscardReason { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
@@ -68,6 +71,23 @@ public sealed class CandidateStageChange
     public Guid? ActingForUserId { get; set; }
     public DateTimeOffset ChangedAt { get; set; }
     public string? Note { get; set; }
+}
+
+/// <summary>
+/// DATA_MODEL §4.4c (PLAN D134): an email the application's candidate was sent — the invitation, an interview notice, the hire,
+/// a document rejection, a documents reminder… — for «Historial» and the reminder's 24-hour limit. Only the kind and the
+/// address: never the body. Append-only.
+/// </summary>
+public sealed class CandidateEmail
+{
+    public long Id { get; set; }
+    public Guid Uid { get; set; } = Guid.CreateVersion7();
+    public Guid CandidateId { get; set; }
+    public required string Kind { get; set; }
+    public required string SentTo { get; set; }
+    public Guid? SentBy { get; set; }
+    public Guid? ActingForUserId { get; set; }
+    public DateTimeOffset SentAt { get; set; }
 }
 
 /// <summary>DATA_MODEL §4.4b: a rich-text note, sanitized on the server (PLAN D74). Internal only.</summary>

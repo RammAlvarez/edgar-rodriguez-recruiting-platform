@@ -53,12 +53,13 @@ public static class OpeningEndpoints
                     {
                         o.Uid,
                         o.HeadcountRequested,
+                        o.MonthlySalary,
                         Hired = db.Set<Candidates.Candidate>().Count(c => c.JobOpeningId == o.Uid && c.IsHired),
                         Lead = db.Set<User>().Where(u => u.Uid == o.LeadRecruiterId).Select(u => u.DisplayName).FirstOrDefault(),
                     })
                     .ToListAsync(ct);
                 var names = await OpeningQueries.DisplayNames(db, rows.Select(r => r.Uid).ToList(), ct);
-                return TypedResults.Ok(rows.Select(r => new OpeningOptionDto(r.Uid, names[r.Uid], r.HeadcountRequested, r.Hired, r.Lead))
+                return TypedResults.Ok(rows.Select(r => new OpeningOptionDto(r.Uid, names[r.Uid], r.HeadcountRequested, r.Hired, r.Lead, r.MonthlySalary))
                     .OrderBy(o => o.DisplayName, StringComparer.CurrentCulture).ToList());
             })
             .WithName("ListOpeningOptions").RequireAccess(RecruitingScope.Staff);

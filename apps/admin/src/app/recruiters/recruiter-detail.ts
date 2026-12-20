@@ -18,6 +18,7 @@ import {
   Session,
   type SortValue,
   UiPager,
+  UiPhone,
 } from '@platform/ui';
 import type { RecruiterAssignmentDto, RecruiterDetailDto } from '../data/api-types';
 import { OPENING_STATUS } from '../data/recruiting-labels';
@@ -38,6 +39,7 @@ import { DaysPipe } from '../data/days';
   selector: 'app-recruiter-detail',
   imports: [
     DaysPipe,
+    UiPhone,
     MatSortModule,
     UiPager,
     RouterLink,
@@ -67,7 +69,7 @@ import { DaysPipe } from '../data/days';
             <span class="subtitle"
               >{{ d.recruiter.email }}
               @if (d.recruiter.phone) {
-                · {{ d.recruiter.phone }}
+                · <ui-phone [phone]="d.recruiter.phone" />
               }
             </span>
           </h1>

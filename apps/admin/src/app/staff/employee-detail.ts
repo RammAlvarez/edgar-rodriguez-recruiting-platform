@@ -9,7 +9,7 @@ import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
 import { addDaysToKey, type DateKey, formatDateKey, todayKey } from '@platform/shared';
-import { openSidePanel } from '@platform/ui';
+import { openSidePanel, UiPhone } from '@platform/ui';
 import { DocumentReview } from '../candidates/document-review';
 import { DocumentChecklist, type ChecklistDocument, type ChecklistItem } from '@platform/ui/document-checklist';
 import { DateKeyPipe, MoneyPipe } from '@platform/ui/pipes';
@@ -31,7 +31,7 @@ import { StatusPanel, type StatusPanelData } from './status-panel';
  */
 @Component({
   selector: 'app-employee-detail',
-  imports: [RouterLink, MatButton, MatIconButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, MatProgressBar, MatTabGroup, MatTab, DocumentChecklist, DateKeyPipe, MoneyPipe],
+  imports: [RouterLink, UiPhone, MatButton, MatIconButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, MatProgressBar, MatTabGroup, MatTab, DocumentChecklist, DateKeyPipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -112,7 +112,7 @@ import { StatusPanel, type StatusPanelData } from './status-panel';
                   <dt>CURP</dt><dd class="mono">{{ e.curp ?? '—' }}</dd>
                   <dt>RFC</dt><dd class="mono">{{ e.rfc ?? '—' }}</dd>
                   <dt>NSS</dt><dd class="mono">{{ e.nss ?? '—' }}</dd>
-                  <dt>Celular</dt><dd>{{ e.mobilePhone ?? '—' }}</dd>
+                  <dt>Celular</dt><dd><ui-phone [phone]="e.mobilePhone" /></dd>
                   <dt>Correo</dt><dd>{{ e.email ?? '—' }}</dd>
                   @if (e.isForeign) {
                     <dt>Extranjero</dt><dd>Sí</dd>

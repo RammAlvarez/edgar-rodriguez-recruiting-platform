@@ -131,8 +131,9 @@ export class StageMove {
         to === 'hired'
           ? `${result.openingName}: ${result.hired} de ${result.headcountRequested} cubiertas`
           : `${candidate.displayName} → ${STAGE[to].label}`;
-      // PLAN D129: a warning, never a block — the move is already saved.
-      this.snack.open(privacy ? `${done}. ${privacy}` : done, undefined, { duration: privacy ? 10000 : 5000 });
+      // PLAN D129: a warning, never a block — the move is already saved. PLAN D134: and whether the candidate was emailed.
+      const emailed = result.emailedTo ? ` Le enviamos un correo a ${result.emailedTo}.` : '';
+      this.snack.open(`${done}.${emailed}${privacy ? ` ${privacy}` : ''}`, undefined, { duration: privacy || emailed ? 10000 : 5000 });
       return result;
     } catch (e) {
       this.snack.open(apiMessage(e, 'No se pudo mover al candidato.'), undefined, { duration: 6000 });

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
+import { phoneLinks } from '@platform/shared';
 import { DateKeyPipe, TimestampPipe } from '@platform/ui/pipes';
 import { type ApplicationStep, CandidatePortal, type CandidateApplicationDto } from '../data/portal';
 
@@ -109,6 +110,9 @@ export function statusMessage(a: CandidateApplicationDto): string {
               <div class="name">{{ a.recruiterName }}</div>
               @if (a.recruiterPhone) {
                 <a [href]="'tel:' + a.recruiterPhone"><mat-icon fontSet="material-symbols-outlined">call</mat-icon>{{ a.recruiterPhone }}</a>
+                @if (whatsapp(a.recruiterPhone); as wa) {
+                  <a [href]="wa" target="_blank" rel="noopener"><mat-icon fontSet="material-symbols-outlined">chat</mat-icon>WhatsApp</a>
+                }
               }
               @if (a.recruiterEmail) {
                 <a [href]="'mailto:' + a.recruiterEmail"><mat-icon fontSet="material-symbols-outlined">mail</mat-icon>{{ a.recruiterEmail }}</a>
@@ -246,6 +250,11 @@ export function statusMessage(a: CandidateApplicationDto): string {
   `,
 })
 export class ApplicationPage {
+  /** PLAN D134: a WhatsApp link beside the phone of whoever accompanies the candidate (links only, D127). */
+  whatsapp(phone: string): string | null {
+    return phoneLinks(phone)?.whatsapp ?? null;
+  }
+
   readonly apps = inject(CandidatePortal).applications();
   readonly steps = STEPS;
   readonly message = statusMessage;

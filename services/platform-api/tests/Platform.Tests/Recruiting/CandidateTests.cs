@@ -72,8 +72,9 @@ public sealed class CandidateTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal("Mónica Soto", c.GetProperty("recruiterName").GetString());
         Assert.Equal("in_progress", (await Opening()).GetProperty("status").GetString());
 
+        // The invitation email is in the Historial too (PLAN D134); one stage change.
         var history = Assert.Single((await BodyOf(await _admin.GetAsync($"/v1/candidates/{c.GetProperty("id").GetGuid()}/history")))
-            .EnumerateArray());
+            .EnumerateArray(), e => e.GetProperty("kind").GetString() == "stage");
         Assert.Equal("new", history.GetProperty("toStage").GetString());
         Assert.Equal(JsonValueKind.Null, history.GetProperty("fromStage").ValueKind);
     }

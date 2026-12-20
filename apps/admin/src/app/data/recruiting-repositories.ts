@@ -24,6 +24,7 @@ import type {
   PersonDto,
   PersonSummaryDto,
   DuplicatePersonDto,
+  DocumentsReminderResultDto,
   RecruiterDetailDto,
   RecruiterSummaryDto,
   StaffOptionDto,
@@ -177,6 +178,11 @@ export class CandidatesRepository {
   /** «Reenviar invitación» to the Candidates app (PLAN D77). */
   invite(id: string): Promise<CandidateInvitationResultDto> {
     return this.api.post(`/v1/candidates/${id}/invitation`);
+  }
+
+  /** «Recordar documentos pendientes» (PLAN D134): 409 when nothing is missing, the process ended or it was sent today. */
+  remindDocuments(id: string): Promise<DocumentsReminderResultDto> {
+    return this.api.post(`/v1/candidates/${id}/documents-reminder`);
   }
 
   history(id: () => string) {

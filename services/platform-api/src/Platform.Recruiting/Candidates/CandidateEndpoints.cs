@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Platform.Core.Abstractions;
 using Platform.Core.Access;
 using Platform.Core.Audit;
+using Platform.Core.Catalogs;
 using Platform.Core.Clients;
 using Platform.Core.Http;
 using Platform.Core.People;
@@ -56,6 +57,7 @@ public static class CandidateEndpoints
         CandidateNotes.Map(g);
         CandidateInterviews.Map(g);
         CandidateInvitation.Map(g);
+        CandidateReminders.Map(g);
         return v1;
     }
 
@@ -119,10 +121,12 @@ public static class CandidateEndpoints
             ? await db.Set<User>().Where(u => u.Uid == r).Select(u => u.DisplayName).SingleOrDefaultAsync(ct)
             : null;
         var name = (await OpeningQueries.DisplayNames(db, [o.Uid], ct))[o.Uid];
+        var invited = await db.Set<CandidateEmail>().Where(e => e.CandidateId == c.Uid && e.Kind == "invitation")
+            .MaxAsync(e => (DateTimeOffset?)e.SentAt, ct);
         return new CandidateDetailDto(c.Uid, PersonDto.From(person), o.Uid, name, o.ClientId, client, o.Status, o.DocumentTemplateId,
             c.RecruiterId, recruiter, c.Source, c.Stage, c.IsSuitable, c.IsHired, c.CapturedAt, c.HiredAt, c.DaysInProcess(clock.Today()),
             c.OfferedSalary, c.Comments, c.DiscardReason, PersonText.Prose(person.FirstNames, person.LastNamePaternal, person.LastNameMaternal),
-            (await PrivacyNotices.TransferAuthorizedAsync(db, [c.PersonId], ct)).Count > 0);
+            (await PrivacyNotices.TransferAuthorizedAsync(db, [c.PersonId], ct)).Count > 0, c.ReferredBy, invited, null);
     }
 
     private static async Task<IResult> Create(CreateCandidateRequest r, DbContext db, RequestContext ctx, IClock clock,
@@ -165,6 +169,7 @@ public static class CandidateEndpoints
             Source = r.Source,
             OfferedSalary = r.OfferedSalary,
             Comments = r.Comments.Clean(),
+            ReferredBy = r.Source == CandidateSource.Referral ? r.ReferredBy.Clean() : null,
         };
         db.Add(candidate);
         db.Add(StageChange(ctx, clock, candidate, null, CandidateStage.New, null));
@@ -179,9 +184,10 @@ public static class CandidateEndpoints
         await OpeningRules.RecomputeAsync(db, opening, ctx, clock, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
-        // SPEC §4.3 Nuevo: the invitation to the Candidates app, after the commit (D77).
-        await CandidateInvitation.SendAsync(db, email, links, logs, candidate.Uid, ct);
-        return TypedResults.Ok(await Detail(db, ctx, candidate.Uid, clock, ct));
+        // SPEC §4.3 Nuevo: the invitation to the Candidates app, after the commit (D77); the toast says where it went (D134).
+        var invited = await CandidateInvitation.SendAsync(db, email, links, logs, candidate.Uid, ct);
+        var created = (await Detail(db, ctx, candidate.Uid, clock, ct))!;
+        return TypedResults.Ok(invited ? created with { EmailedTo = created.Person.Email } : created);
     }
 
     private static async Task<IResult> Update(Guid id, UpdateCandidateRequest r, DbContext db, RequestContext ctx, IClock clock,
@@ -192,6 +198,7 @@ public static class CandidateEndpoints
         c.Source = r.Source;
         c.OfferedSalary = r.OfferedSalary;
         c.Comments = r.Comments.Clean();
+        c.ReferredBy = r.Source == CandidateSource.Referral ? r.ReferredBy.Clean() : null;
         await db.SaveChangesAsync(ct);
         return TypedResults.Ok(await Detail(db, ctx, id, clock, ct));
     }
@@ -249,12 +256,12 @@ public static class CandidateEndpoints
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         // PLAN D107: the candidate hears of the hire and the fecha de ingreso, after the commit.
-        if (c.IsHired)
-            await CandidateEmails.HiredAsync(db, email, links, logs, c.Uid, c.HiredAt!.Value, ct);
+        var emailed = c.IsHired && await CandidateEmails.HiredAsync(db, email, links, logs, c.Uid, c.HiredAt!.Value, ct);
 
         var detail = (await Detail(db, ctx, id, clock, ct))!;
         var hiredNow = await db.Set<Candidate>().CountAsync(x => x.JobOpeningId == opening.Uid && x.IsHired, ct);
-        return TypedResults.Ok(new MoveStageResultDto(detail, detail.OpeningName, hiredNow, opening.HeadcountRequested, opening.Status));
+        return TypedResults.Ok(new MoveStageResultDto(detail, detail.OpeningName, hiredNow, opening.HeadcountRequested, opening.Status,
+            emailed ? detail.Person.Email : null));
     }
 
     private static CandidateStageChange StageChange(RequestContext ctx, IClock clock, Candidate c, CandidateStage? from,
@@ -271,20 +278,36 @@ public static class CandidateEndpoints
 
     private static async Task<IResult> History(Guid id, DbContext db, RequestContext ctx, CancellationToken ct)
     {
-        if (!await RecruitingScope.Candidates(db, ctx).AnyAsync(c => c.Uid == id, ct))
+        if (await RecruitingScope.Candidates(db, ctx).AsNoTracking().SingleOrDefaultAsync(c => c.Uid == id, ct) is not { } candidate)
             return ApiResults.NotFound(RecruitingScope.CandidateNotFound);
+        // PLAN D134: the emails sent and the document decisions since the capture are part of the story.
+        var emails = await db.Set<CandidateEmail>().Where(e => e.CandidateId == id).AsNoTracking().ToListAsync(ct);
+        var since = new DateTimeOffset(candidate.CapturedAt.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(-1);
+        var decisions = await db.Set<PersonDocument>()
+            .Where(d => d.PersonId == candidate.PersonId && d.ValidatedAt != null && d.ValidatedAt >= since
+                && (d.Status == DocumentStatus.Validated || d.Status == DocumentStatus.Rejected || d.Status == DocumentStatus.Expired))
+            .Join(db.Set<DocumentType>(), d => d.DocumentTypeId, t => t.Uid, (d, t) => new { d.Status, d.RejectionReason, d.ValidatedBy, d.ValidatedAt, t.NameEs })
+            .AsNoTracking().ToListAsync(ct);
         var stages = await db.Set<CandidateStageChange>().Where(h => h.CandidateId == id).AsNoTracking().ToListAsync(ct);
         var notes = await db.Set<CandidateNote>().Where(n => n.CandidateId == id && n.DeletedAt == null).AsNoTracking().ToListAsync(ct);
         var interviews = await db.Set<Interview>().Where(i => i.CandidateId == id).AsNoTracking().ToListAsync(ct);
         var names = await UserNames.Of(db, stages.SelectMany(h => new[] { h.ChangedBy, h.ActingForUserId })
             .Concat(notes.SelectMany(n => new Guid?[] { n.AuthorUserId, n.ActingForUserId }))
-            .Concat(interviews.SelectMany(i => new[] { i.CreatedBy, i.ActingForUserId })), ct);
+            .Concat(interviews.SelectMany(i => new[] { i.CreatedBy, i.ActingForUserId }))
+            .Concat(emails.SelectMany(e => new[] { e.SentBy, e.ActingForUserId }))
+            .Concat(decisions.Select(d => d.ValidatedBy)), ct);
         var entries = stages.Select(h => new TimelineEntryDto(TimelineKind.Stage, h.FromStage, h.ToStage, h.Note,
                 UserNames.Author(names, h.ChangedBy, h.ActingForUserId), h.ChangedAt))
             .Concat(notes.Select(n => new TimelineEntryDto(TimelineKind.Note, null, null, "Nota agregada",
                 UserNames.Author(names, n.AuthorUserId, n.ActingForUserId), n.CreatedAt)))
             .Concat(interviews.Select(i => new TimelineEntryDto(TimelineKind.Interview, null, null, "Entrevista programada",
                 UserNames.Author(names, i.CreatedBy, i.ActingForUserId), i.CreatedAt)))
+            .Concat(emails.Select(e => new TimelineEntryDto(TimelineKind.Email, null, null,
+                $"Correo a {e.SentTo}: {CandidateEmails.Label(e.Kind)}",
+                e.SentBy is null ? null : UserNames.Author(names, e.SentBy, e.ActingForUserId), e.SentAt)))
+            .Concat(decisions.Select(d => new TimelineEntryDto(TimelineKind.Document, null, null,
+                d.Status == DocumentStatus.Rejected ? $"Documento rechazado: {d.NameEs} · {d.RejectionReason}" : $"Documento validado: {d.NameEs}",
+                d.ValidatedBy is null ? null : UserNames.Author(names, d.ValidatedBy, null), d.ValidatedAt!.Value)))
             .OrderByDescending(e => e.At).ToList();
         return TypedResults.Ok(entries);
     }

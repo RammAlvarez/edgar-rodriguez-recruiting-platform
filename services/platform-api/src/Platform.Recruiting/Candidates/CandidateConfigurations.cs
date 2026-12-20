@@ -48,6 +48,21 @@ internal sealed class CandidateStageChangeConfiguration : IEntityTypeConfigurati
     }
 }
 
+internal sealed class CandidateEmailConfiguration : IEntityTypeConfiguration<CandidateEmail>
+{
+    public void Configure(EntityTypeBuilder<CandidateEmail> b)
+    {
+        b.ToTable("candidate_emails");
+        b.HasIdentityAndUid();
+        b.Property(e => e.Kind).HasMaxLength(40);
+        b.Property(e => e.SentTo).HasColumnType("citext");
+        b.HasIndex(e => new { e.CandidateId, e.Kind, e.SentAt });
+        b.HasOne<Candidate>().WithMany().HasForeignKey(e => e.CandidateId).HasPrincipalKey(c => c.Uid).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<User>().WithMany().HasForeignKey(e => e.SentBy).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<User>().WithMany().HasForeignKey(e => e.ActingForUserId).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 internal sealed class CandidateNoteConfiguration : IEntityTypeConfiguration<CandidateNote>
 {
     public void Configure(EntityTypeBuilder<CandidateNote> b)

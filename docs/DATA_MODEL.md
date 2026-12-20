@@ -383,6 +383,7 @@ Every DTO that references a vacante carries `display_name`; the UI never shows i
 | offered_salary | numeric(12,2) | |
 | comments | text | |
 | discard_reason | text | required when `discarded` / `not_suitable` |
+| referred_by | text NULL ≤ 120 | «Referido por», kept only when `source = referral` (PLAN D134) |
 | UNIQUE | (person_id, job_opening_id) | |
 
 `days_in_process` = `(hired_at ?? current_date) - captured_at` (view).
@@ -390,6 +391,10 @@ Every DTO that references a vacante carries `display_name`; the UI never shows i
 ### 4.4 `candidate_stage_history`
 
 `(id, candidate_id, from_stage, to_stage, changed_by, acting_for_user_id NULL, changed_at, note)` — feeds the timeline and the Kanban audit; `acting_for_user_id` renders as "Edgar (cubriendo a Mónica Soto)".
+
+### 4.4c `candidate_emails` (PLAN D134)
+
+`(id, uid, candidate_id FK candidates ON DELETE CASCADE, kind text ≤ 40, sent_to citext, sent_by FK users NULL, acting_for_user_id NULL, sent_at)` — append-only; one row per email that went out to the application's candidate (`invitation`, `interview`, `interview_changed`, `interview_cancelled`, `interview_reminder`, `opening_cancelled`, `hired`, `document_rejected` — one row per open application asking for the document —, `documents_reminder`). Never the body. Feeds «Historial», «Enviar / Reenviar invitación» (`CandidateDetailDto.invitationSentAt`) and the reminder's 24-hour limit; written with a raw insert after the send, a failure is logged and never undoes the email. Index `(candidate_id, kind, sent_at)`.
 
 ### 4.4b `candidate_notes` (rich text)
 

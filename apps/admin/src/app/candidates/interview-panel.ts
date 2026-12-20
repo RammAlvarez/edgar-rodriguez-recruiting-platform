@@ -139,11 +139,13 @@ export class InterviewPanel {
         outcome: v.outcome!,
         notes: text(v.notes),
       });
+      // PLAN D134: the toast says when the candidate was emailed.
+      const emailed = saved.emailedTo ? ` Le enviamos un correo a ${saved.emailedTo}.` : '';
       if (saved.clash) {
-        this.snack.open(clashMessage(this.data.candidateName, saved.clash), 'Entendido', { duration: 12000 });
+        this.snack.open(clashMessage(this.data.candidateName, saved.clash) + emailed, 'Entendido', { duration: 12000 });
       } else {
         const done = saved.outcome === 'cancelled' && this.i?.outcome !== 'cancelled' ? 'Entrevista cancelada' : this.i ? 'Entrevista actualizada' : 'Entrevista programada';
-        this.snack.open(done, undefined, { duration: 4000 });
+        this.snack.open(`${done}.${emailed}`, undefined, { duration: emailed ? 6000 : 4000 });
       }
       this.ref.close(true);
     });

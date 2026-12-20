@@ -10,7 +10,7 @@ import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router } from '@angular/router';
 import { matchesSearch } from '@platform/shared';
-import { MoneyPipe, openSidePanel, Pager, type SortValue, UiPager } from '@platform/ui';
+import { MoneyPipe, openSidePanel, Pager, type SortValue, UiPager, UiPhone } from '@platform/ui';
 import type { CandidateDetailDto, CandidateListItemDto } from '../data/api-types';
 import { SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
 import { CandidatesRepository } from '../data/recruiting-repositories';
@@ -23,7 +23,7 @@ import { DaysPipe } from '../data/days';
  */
 @Component({
   selector: 'app-candidates-page',
-  imports: [DaysPipe, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, MoneyPipe],
+  imports: [DaysPipe, UiPhone, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .suitable {
@@ -95,7 +95,7 @@ import { DaysPipe } from '../data/days';
           </ng-container>
           <ng-container matColumnDef="phone">
             <th mat-header-cell mat-sort-header="phone" *matHeaderCellDef>Teléfono</th>
-            <td mat-cell *matCellDef="let c">{{ c.mobilePhone ?? '—' }}</td>
+            <td mat-cell *matCellDef="let c"><ui-phone [phone]="c.mobilePhone" /></td>
           </ng-container>
           <ng-container matColumnDef="opening">
             <th mat-header-cell mat-sort-header="opening" *matHeaderCellDef>Vacante</th>

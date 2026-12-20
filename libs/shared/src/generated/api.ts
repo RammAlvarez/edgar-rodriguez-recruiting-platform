@@ -1122,6 +1122,22 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/candidates/{id}/documents-reminder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SendDocumentsReminder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/recruiters": {
         parameters: {
             query?: never;
@@ -2594,6 +2610,10 @@ export type components = {
             discardReason: null | string;
             displayName: string;
             clientTransferAuthorized: boolean;
+            referredBy: null | string;
+            /** Format: date-time */
+            invitationSentAt: Date | null;
+            emailedTo: null | string;
         };
         CandidateInvitationResultDto: {
             sent: boolean;
@@ -2908,6 +2928,7 @@ export type components = {
             comments: null | string;
             /** Format: date */
             capturedAt: DateKey | null;
+            referredBy?: null | string;
         };
         CreateClientRequest: {
             shortName: string;
@@ -2932,6 +2953,10 @@ export type components = {
             /** Format: decimal */
             completeness: Decimal;
             items: components["schemas"]["ChecklistItemDto"][];
+        };
+        DocumentsReminderResultDto: {
+            email: string;
+            documents: string[];
         };
         /** @enum {unknown} */
         DocumentStatus: "pending" | "delivered" | "validated" | "rejected" | "expired";
@@ -3293,6 +3318,7 @@ export type components = {
             outcome: components["schemas"]["InterviewOutcome"];
             notes: null | string;
             clash?: null | components["schemas"]["InterviewClashDto"];
+            emailedTo?: null | string;
         };
         /** @enum {unknown} */
         InterviewOutcome: "pending" | "attended" | "no_show" | "cancelled";
@@ -3420,6 +3446,7 @@ export type components = {
             /** Format: int32 */
             headcountRequested: number | string;
             openingStatus: components["schemas"]["OpeningStatus"];
+            emailedTo: null | string;
         };
         NewContactFields: {
             fullName: string;
@@ -3579,6 +3606,8 @@ export type components = {
             /** Format: int32 */
             hired: number | string;
             leadRecruiterName: null | string;
+            /** Format: decimal */
+            monthlySalary: Decimal | null;
         };
         /** @enum {unknown} */
         OpeningPriority: "high" | "medium" | "low";
@@ -4598,7 +4627,7 @@ export type components = {
             at: Date;
         };
         /** @enum {unknown} */
-        TimelineKind: "stage" | "note" | "interview";
+        TimelineKind: "stage" | "note" | "interview" | "email" | "document";
         UnlockAttendanceRequest: {
             /** Format: uuid */
             employeeId: string;
@@ -4625,6 +4654,7 @@ export type components = {
             /** Format: decimal */
             offeredSalary: Decimal | null;
             comments: null | string;
+            referredBy?: null | string;
         };
         UpdateClientRequest: {
             shortName: string;
@@ -4833,6 +4863,7 @@ export type CreateClientRequest = components['schemas']['CreateClientRequest'];
 export type CreatePeriodRequest = components['schemas']['CreatePeriodRequest'];
 export type DepositDateRequest = components['schemas']['DepositDateRequest'];
 export type DocumentChecklistDto = components['schemas']['DocumentChecklistDto'];
+export type DocumentsReminderResultDto = components['schemas']['DocumentsReminderResultDto'];
 export type DocumentStatus = components['schemas']['DocumentStatus'];
 export type DocumentTemplateDto = components['schemas']['DocumentTemplateDto'];
 export type DocumentTemplateItemDto = components['schemas']['DocumentTemplateItemDto'];
@@ -8565,6 +8596,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CandidateInvitationResultDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SendDocumentsReminder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentsReminderResultDto"];
                 };
             };
             /** @description Not Found */

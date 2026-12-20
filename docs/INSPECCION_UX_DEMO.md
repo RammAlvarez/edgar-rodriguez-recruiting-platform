@@ -140,7 +140,7 @@ App texts are quoted verbatim in «».
 - `/documentos`: «Sube una foto clara o un PDF de cada documento (máximo 10 MB)…» good. «33 % · 2 de 6 obligatorios entregados · Candidato — estándar» — the template name means nothing to a candidate; remove it. A hired candidate still sees six «Pendiente» items with no indication whether they are still required.
 - (High) `/postulacion` for a hired candidate: the stepper «Recibida ✓ — Contactado ✓ — Entrevista ✓ — 4 Resultado» shows the last step as an **unfinished "4"** right above «¡Felicidades! La empresa te contrató». Also there is no «Apto»/«Seleccionado» step although the app says «Te seleccionamos para presentarte con la empresa» at that stage.
 - (Medium) The scheduled interview (date, place «HEB Monterrey Centro, recepción») is **not shown to the candidate**, though the client sees it. The candidate is the one who must attend.
-- «Tu reclutador · Mónica Soto · monica.soto@demo.test»: email only, no phone/WhatsApp (HU-C4 says "contacto").
+- «Tu reclutador · Mónica Soto · monica.soto@demo.test»: email only, no phone/WhatsApp (HU-C4 says "contacto"). **Resuelto (2026-12-20, D134): phone and «WhatsApp» link in «Te acompaña».**
 - (Low) Account menu at 375 px: the theme toggle «Claro / Oscuro / Automático» overflows; «Automático» is cut off. A theme switch is unnecessary for candidates.
 - Not shown by the demo: requesting a link for an unknown email, signing out, the privacy notice text after the first time (no way to reread it).
 

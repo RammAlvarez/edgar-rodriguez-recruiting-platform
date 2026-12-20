@@ -73,7 +73,7 @@ test('HU-K5 · Ver la vacante cubierta (Cliente)', async ({ demo }) => {
   await paso(k, 'Tras las dos contrataciones, el cliente ve la vacante Cubierta, 2 de 2');
   if (!k.url().endsWith('/vacantes')) await click(k.getByRole('link', { name: 'Mis vacantes' }).first());
   await actualizar(k);
-  const tarjeta = k.locator('a.card').filter({ hasText: VACANTE.nombre });
+  const tarjeta = k.locator('a.card').filter({ hasText: VACANTE.puesto });
   await expect(tarjeta).toContainText('Cubierta');
   await expect(tarjeta).toContainText('2 de 2 contratados');
 
@@ -143,7 +143,7 @@ test('HU-R9 · Reutilizar a una persona ya capturada', async ({ page }) => {
   await paso(page, 'Fuente → Guardar: no se capturan sus datos otra vez y conserva sus documentos');
   await opcion(p.getByRole('combobox', { name: 'Fuente' }), 'Bolsa de trabajo');
   await click(p.getByRole('button', { name: 'Guardar' }));
-  await aviso(page, `${CARLOS.prosa} agregado`);
+  await aviso(page, `Se agregó a ${CARLOS.prosa}`);
   await expect(page.locator('.kanban-card').filter({ hasText: CARLOS.prosa })).toBeVisible();
 });
 

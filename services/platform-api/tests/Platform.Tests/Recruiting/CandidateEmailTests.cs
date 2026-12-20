@@ -277,4 +277,105 @@ public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
 
         Assert.Equal(before, Factory.Email.To(email).Count);
     }
+
+    private async Task<List<string?>> HistoryTexts(Guid candidate) =>
+        (await BodyOf(await _admin.GetAsync($"/v1/candidates/{candidate}/history"))).EnumerateArray()
+            .Select(e => e.GetProperty("text").GetString()).ToList();
+
+    [Fact]
+    public async Task Each_email_is_said_to_staff_and_kept_in_the_historial_with_the_document_decisions()
+    {
+        // PLAN D134 (audit R-13, R-14).
+        await Arrange();
+        var email = NewEmail();
+        var created = await BodyOf(await _admin.PostAsJsonAsync("/v1/candidates", CandidateTests.NewCandidate(_opening,
+            new { firstNames = "Rosa", lastNamePaternal = "Leal", isForeign = false, email })));
+        Assert.Equal(email, created.GetProperty("emailedTo").GetString());
+        var candidate = created.GetProperty("id").GetGuid();
+        var person = created.GetProperty("person").GetProperty("id").GetGuid();
+        var detail = await BodyOf(await _admin.GetAsync($"/v1/candidates/{candidate}"));
+        Assert.NotEqual(System.Text.Json.JsonValueKind.Null, detail.GetProperty("invitationSentAt").ValueKind);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, detail.GetProperty("emailedTo").ValueKind);
+
+        var interview = await BodyOf(await ScheduleInterview(candidate, "2027-01-06T16:00:00Z"));
+        Assert.Equal(email, interview.GetProperty("emailedTo").GetString());
+        var (doc, typeName) = await UploadIne(person);
+        await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Imagen ilegible", seenStatus = "delivered" });
+        var (again, _) = await UploadIne(person);
+        await _admin.PostAsJsonAsync($"/v1/documents/{again}/validate", new { seenStatus = "delivered" });
+        var hire = await BodyOf(await Hire(candidate));
+        Assert.Equal(email, hire.GetProperty("emailedTo").GetString());
+
+        var texts = await HistoryTexts(candidate);
+        foreach (var expected in new[]
+        {
+            $"Correo a {email}: invitación a Mi postulación", $"Correo a {email}: entrevista programada",
+            $"Correo a {email}: documento rechazado", $"Correo a {email}: contratación y fecha de ingreso",
+            $"Documento rechazado: {typeName} · Imagen ilegible", $"Documento validado: {typeName}",
+        })
+            Assert.Contains(expected, texts);
+
+        // Without an email nothing is said, and no invitation is on record («Enviar invitación», not «Reenviar»).
+        var silent = await BodyOf(await _admin.PostAsJsonAsync("/v1/candidates", CandidateTests.NewCandidate(_opening,
+            new { firstNames = "Luis", lastNamePaternal = "Leal", isForeign = false })));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, silent.GetProperty("emailedTo").ValueKind);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, silent.GetProperty("invitationSentAt").ValueKind);
+    }
+
+    [Fact]
+    public async Task Recordar_documentos_lists_the_missing_ones_once_a_day_and_only_for_an_open_application()
+    {
+        // PLAN D134 (audit R-20).
+        await Arrange();
+        var email = NewEmail();
+        var (candidate, person) = await Capture(email);
+        var (doc, typeName) = await UploadIne(person);
+        await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Imagen ilegible", seenStatus = "delivered" });
+
+        var sent = await _admin.PostAsJsonAsync($"/v1/candidates/{candidate}/documents-reminder", new { });
+        Assert.Equal(HttpStatusCode.OK, sent.StatusCode);
+        var body = await BodyOf(sent);
+        Assert.Equal(email, body.GetProperty("email").GetString());
+        var documents = body.GetProperty("documents").EnumerateArray().Select(d => d.GetString()).ToList();
+        Assert.Contains(typeName, documents);
+        var mail = Factory.Email.To(email).Single(m => m.Subject.StartsWith("Te faltan documentos", StringComparison.Ordinal));
+        Assert.Contains($"- {typeName}", mail.Text, StringComparison.Ordinal);
+        Assert.Contains($"{AppUrl}/documentos", mail.Text, StringComparison.Ordinal);
+        Assert.Contains($"Correo a {email}: recordatorio de documentos pendientes", await HistoryTexts(candidate));
+
+        var again = await _admin.PostAsJsonAsync($"/v1/candidates/{candidate}/documents-reminder", new { });
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+        Assert.Equal(Platform.Recruiting.Candidates.CandidateMessages.ReminderTooSoon, await DetailOf(again));
+
+        Factory.Clock.Now = Factory.Clock.UtcNow.AddHours(25);
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/candidates/{candidate}/documents-reminder", new { })).StatusCode);
+
+        await Hire(candidate, "2027-01-20");
+        var closed = await _admin.PostAsJsonAsync($"/v1/candidates/{candidate}/documents-reminder", new { });
+        Assert.Equal(Platform.Recruiting.Candidates.CandidateMessages.ReminderClosed, await DetailOf(closed));
+
+        var (noEmail, _) = await Capture(null);
+        Assert.Equal(Platform.Recruiting.Candidates.CandidateInvitation.NoEmail,
+            await DetailOf(await _admin.PostAsJsonAsync($"/v1/candidates/{noEmail}/documents-reminder", new { })));
+    }
+
+    [Fact]
+    public async Task Referido_por_is_kept_only_for_a_referral()
+    {
+        // PLAN D134 (audit R-25).
+        await Arrange();
+        var referral = await BodyOf(await _admin.PostAsJsonAsync("/v1/candidates", new
+        {
+            person = new { firstNames = "Ana", lastNamePaternal = "Ruiz", isForeign = false },
+            jobOpeningId = _opening,
+            source = "referral",
+            offeredSalary = "9500.00",
+            referredBy = "  Pedro Gómez (cajero) ",
+        }));
+        Assert.Equal("Pedro Gómez (cajero)", referral.GetProperty("referredBy").GetString());
+        var id = referral.GetProperty("id").GetGuid();
+        var changed = await BodyOf(await _admin.PutAsJsonAsync($"/v1/candidates/{id}",
+            new { source = "facebook", offeredSalary = "9500.00", comments = (string?)null, referredBy = "Pedro Gómez" }));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, changed.GetProperty("referredBy").ValueKind);
+    }
 }

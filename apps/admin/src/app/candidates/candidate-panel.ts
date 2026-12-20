@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatAutocomplete, MatAutocompleteTrigger } from '@angular/material/autocomplete';
@@ -30,6 +30,20 @@ interface Duplicate {
   readonly fullName: string;
   readonly isDeleted: boolean;
   readonly matchedOn: readonly string[];
+}
+
+/**
+ * Neutral wording (audit A-14) and what was emailed (PLAN D134): «Se agregó a Sofía Garza Leal a HEB – Cajero. Le enviamos un
+ * correo a sofia@… con su acceso a Mi postulación.»
+ */
+export function captureToast(c: { displayName: string; openingName: string; emailedTo?: string | null }): string {
+  const base = `Se agregó a ${c.displayName} a ${c.openingName}.`;
+  return c.emailedTo ? `${base} Le enviamos un correo a ${c.emailedTo} con su acceso a Mi postulación.` : base;
+}
+
+/** The vacante's sueldo as the form's text, to prefill «Sueldo ofrecido» (audit A-14, R-25). */
+export function salaryText(monthlySalary: string | number | null | undefined): string {
+  return monthlySalary == null || monthlySalary === '' ? '' : String(monthlySalary);
 }
 
 const MATCHED: Record<string, string> = { curp: 'esa CURP', rfc: 'ese RFC', phone: 'ese celular', email: 'ese correo' };
@@ -131,6 +145,7 @@ export function matchedText(d: Pick<Duplicate, 'matchedOn'>): string {
             <mat-form-field>
               <mat-label>Correo</mat-label>
               <input matInput type="email" formControlName="email" autocomplete="off" (blur)="checkDuplicates()" />
+              <mat-hint>Le enviaremos su acceso a Mi postulación</mat-hint>
               <mat-error>{{ s.msg('person.email') }}</mat-error>
             </mat-form-field>
             @for (d of duplicates(); track d.id) {
@@ -166,10 +181,18 @@ export function matchedText(d: Pick<Duplicate, 'matchedOn'>): string {
           </mat-select>
           <mat-error>{{ s.msg('source') }}</mat-error>
         </mat-form-field>
+        @if (form.controls.source.value === 'referral') {
+          <mat-form-field>
+            <mat-label>Referido por</mat-label>
+            <input matInput formControlName="referredBy" autocomplete="off" />
+            <mat-hint>Quién lo recomendó (opcional)</mat-hint>
+            <mat-error>{{ s.msg('referredBy') }}</mat-error>
+          </mat-form-field>
+        }
         <mat-form-field>
           <mat-label>Sueldo ofrecido</mat-label>
           <input matInput formControlName="offeredSalary" inputmode="decimal" autocomplete="off" />
-          <mat-hint>Mensual, en pesos</mat-hint>
+          <mat-hint>Mensual, en pesos; se toma del sueldo de la vacante</mat-hint>
           <mat-error>{{ s.msg('offeredSalary') }}</mat-error>
         </mat-form-field>
         <mat-form-field>
@@ -229,6 +252,7 @@ export class CandidatePanel {
     }),
     jobOpeningId: [{ value: this.data.openingId ?? (null as string | null), disabled: !!this.data.openingId }, Validators.required],
     source: [null as CandidateSource | null, Validators.required],
+    referredBy: ['', Validators.maxLength(120)],
     offeredSalary: ['', zodValidator(decimalString())],
     comments: ['', Validators.maxLength(2000)],
   });
@@ -237,6 +261,15 @@ export class CandidatePanel {
   private readonly selectedId = toSignal(this.form.controls.jobOpeningId.valueChanges, { initialValue: this.data.openingId ?? null });
   readonly openings = computed(() => this.options.value() ?? []);
   readonly selectedOpening = computed(() => this.openings().find((o) => o.id === (this.form.controls.jobOpeningId.value ?? this.selectedId())));
+
+  constructor() {
+    // «Sueldo ofrecido» starts as the vacante's sueldo, until the recruiter types her own (audit A-14, R-25).
+    effect(() => {
+      const o = this.selectedOpening();
+      const salary = this.form.controls.offeredSalary;
+      if (o && !salary.dirty) salary.setValue(salaryText(o.monthlySalary));
+    });
+  }
 
   readonly matches = toSignal(
     this.search.valueChanges.pipe(
@@ -325,8 +358,9 @@ export class CandidatePanel {
         offeredSalary: text(v.offeredSalary),
         comments: text(v.comments),
         capturedAt: null,
+        referredBy: v.source === 'referral' ? text(v.referredBy) : null,
       });
-      this.snack.open(`${created.displayName} agregado a ${created.openingName}`, undefined, { duration: 5000 });
+      this.snack.open(captureToast(created), undefined, { duration: created.emailedTo ? 8000 : 5000 });
       this.ref.close(created);
     });
   }

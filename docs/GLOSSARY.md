@@ -57,6 +57,11 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Mis autorizaciones | `ConsentsCard` (Mi perfil) | Changes the two optional consents; adds an acceptance row (D129). |
 | Acepta el aviso de privacidad para continuar | `PrivacyNotices.AcceptFirst`, 403 `…/problems/privacy-notice` | A Cliente user's data routes before accepting the current aviso (D128). |
 | Faltan datos por completar | `hasPlaceholders` | The aviso text still has «[…]» placeholders (D128). |
+| Correo al candidato · Recordar documentos pendientes | `POST /v1/candidates/{id}/documents-reminder`, `CandidateReminders` | Emails the missing, rejected or expired required documents; once per 24 h per application (D134). |
+| Correos enviados (Historial) | `candidate_emails`, `TimelineKind.Email` | Kind and address of every email to the candidate, never the body (D134). |
+| Referido por | `Candidate.ReferredBy` | Who referred the candidate; only with fuente *Referido* (D134). |
+| Llamar · WhatsApp | `phoneLinks`, `<ui-phone>` | `tel:` / `wa.me` links beside a phone; no WhatsApp integration (D127, D134). |
+| Duplicar vacante · copia | `OpeningPanelData.copyOf`, `copyDraft` | A prefilled «Nueva vacante», hidden from the portal; staff see « · #2» (D133). |
 | Verificación en dos pasos | MFA (TOTP) | Users column: *Activa* (`mfaEnabled`), *Requerida, sin activar* (`mfaRequired`), *No activada*. |
 
 ## Nómina

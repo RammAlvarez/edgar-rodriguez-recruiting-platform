@@ -3988,6 +3988,10 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("recruiter_id");
 
+                    b.Property<string>("ReferredBy")
+                        .HasColumnType("text")
+                        .HasColumnName("referred_by");
+
                     b.Property<CandidateSource?>("Source")
                         .HasColumnType("platform.candidate_source")
                         .HasColumnName("source");
@@ -4042,6 +4046,65 @@ namespace Platform.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_candidates_salary", "offered_salary IS NULL OR offered_salary >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Platform.Recruiting.Candidates.CandidateEmail", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid?>("ActingForUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("acting_for_user_id");
+
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<Guid?>("SentBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sent_by");
+
+                    b.Property<string>("SentTo")
+                        .IsRequired()
+                        .HasColumnType("citext")
+                        .HasColumnName("sent_to");
+
+                    b.Property<Guid>("Uid")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_candidate_emails");
+
+                    b.HasAlternateKey("Uid")
+                        .HasName("ak_candidate_emails_uid");
+
+                    b.HasIndex("ActingForUserId")
+                        .HasDatabaseName("ix_candidate_emails_acting_for_user_id");
+
+                    b.HasIndex("SentBy")
+                        .HasDatabaseName("ix_candidate_emails_sent_by");
+
+                    b.HasIndex("CandidateId", "Kind", "SentAt")
+                        .HasDatabaseName("ix_candidate_emails_candidate_id_kind_sent_at");
+
+                    b.ToTable("candidate_emails", "platform");
                 });
 
             modelBuilder.Entity("Platform.Recruiting.Candidates.CandidateNote", b =>
@@ -5335,6 +5398,31 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("Uid")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_candidates_users_recruiter_id");
+                });
+
+            modelBuilder.Entity("Platform.Recruiting.Candidates.CandidateEmail", b =>
+                {
+                    b.HasOne("Platform.Core.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActingForUserId")
+                        .HasPrincipalKey("Uid")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_candidate_emails_users_acting_for_user_id");
+
+                    b.HasOne("Platform.Recruiting.Candidates.Candidate", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
+                        .HasPrincipalKey("Uid")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_candidate_emails_candidates_candidate_id");
+
+                    b.HasOne("Platform.Core.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("SentBy")
+                        .HasPrincipalKey("Uid")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_candidate_emails_users_sent_by");
                 });
 
             modelBuilder.Entity("Platform.Recruiting.Candidates.CandidateNote", b =>

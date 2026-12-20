@@ -101,7 +101,7 @@ test('HU-A8 · Capturar el primer candidato (Administrador)', async ({ page, dem
   await opcion(p.getByRole('combobox', { name: 'Fuente' }), 'Referido');
   await fill(p.getByLabel('Sueldo ofrecido'), VACANTE.sueldo);
   await click(p.getByRole('button', { name: 'Guardar' }));
-  await aviso(page, `${JUAN.prosa} agregado`);
+  await aviso(page, `Se agregó a ${JUAN.prosa}`);
 
   await paso(page, 'La tarjeta aparece en Nuevo y la vacante pasa a En proceso');
   await expect(tarjeta(page, JUAN.prosa)).toBeVisible();
@@ -148,7 +148,7 @@ test('HU-R3 · Capturar un candidato nuevo (Reclutador)', async ({ demo }) => {
   await paso(r, 'El cliente, el puesto y el reclutador vienen de la vacante: no los edita');
   await expect(p.getByRole('combobox', { name: 'Vacante' })).toContainText(VACANTE.puesto);
   await click(p.getByRole('button', { name: 'Guardar' }));
-  await aviso(r, `${ANA.prosa} agregado`);
+  await aviso(r, `Se agregó a ${ANA.prosa}`);
   await expect(tarjeta(r, ANA.prosa)).toBeVisible();
 
   await paso(r, 'Ana recibe el correo con su enlace');

@@ -96,10 +96,13 @@ public static partial class CandidateEmails
         {
             var defaultTemplate = await db.Set<DocumentTemplate>()
                 .Where(t => t.Scope == DocumentTemplateScope.Candidate && t.IsDefault).Select(t => (Guid?)t.Uid).FirstOrDefaultAsync(ct);
-            var templates = await OpenApplications(db).Where(c => c.PersonId == personId)
-                .Join(db.Set<JobOpening>(), c => c.JobOpeningId, o => o.Uid, (c, o) => o.DocumentTemplateId ?? defaultTemplate)
+            var applications = await OpenApplications(db).Where(c => c.PersonId == personId)
+                .Join(db.Set<JobOpening>(), c => c.JobOpeningId, o => o.Uid, (c, o) => new { c.Uid, Template = o.DocumentTemplateId ?? defaultTemplate })
                 .ToListAsync(ct);
-            if (!await db.Set<DocumentTemplateItem>().AnyAsync(i => templates.Contains(i.TemplateId) && i.DocumentTypeId == documentTypeId, ct))
+            var templates = applications.Select(a => a.Template).ToList();
+            var asking = await db.Set<DocumentTemplateItem>().Where(i => templates.Contains(i.TemplateId) && i.DocumentTypeId == documentTypeId)
+                .Select(i => (Guid?)i.TemplateId).ToListAsync(ct);
+            if (asking.Count == 0)
                 return false;
             var documentName = await db.Set<DocumentType>().Where(t => t.Uid == documentTypeId).Select(t => t.NameEs).SingleAsync(ct);
             var person = await db.Set<Person>().AsNoTracking().Where(p => p.Uid == personId)
@@ -108,6 +111,8 @@ public static partial class CandidateEmails
                 return false;
             await email.SendAsync(DocumentRejected(person.Email, PersonText.Display(person.FirstNames), documentName, reason,
                 links.Candidates), ct);
+            foreach (var a in applications.Where(a => asking.Contains(a.Template)))
+                await RecordAsync(db, logs, a.Uid, "document_rejected", person.Email, null, ct);
             return true;
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -140,6 +145,7 @@ public static partial class CandidateEmails
                 return false;
             var opening = (await OpeningQueries.PublicNames(db, [row.JobOpeningId], ct))[row.JobOpeningId];
             await email.SendAsync(build(row.Email, PersonText.Display(row.FirstNames), opening), ct);
+            await RecordAsync(db, logs, candidateId, kind, row.Email, null, ct);
             return true;
         }
         catch (Exception e) when (e is not OperationCanceledException)
@@ -148,6 +154,44 @@ public static partial class CandidateEmails
             return false;
         }
     }
+
+    /// <summary>
+    /// PLAN D134: keeps the kind and the address of an email that went out, for «Historial» (never the body). A raw insert, so
+    /// the caller's tracked changes are not saved with it; a failure is logged and never undoes the send.
+    /// </summary>
+    public static async Task RecordAsync(DbContext db, ILoggerFactory logs, Guid candidateId, string kind, string sentTo,
+        (Guid? By, Guid? ActingFor, DateTimeOffset At)? who, CancellationToken ct)
+    {
+        try
+        {
+            var at = who?.At ?? DateTimeOffset.UtcNow;
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO platform.candidate_emails (uid, candidate_id, kind, sent_to, sent_by, acting_for_user_id, sent_at)
+                VALUES ({Guid.CreateVersion7()}, {candidateId}, {kind}, {sentTo}, {who?.By}, {who?.ActingFor}, {at})
+                """, ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Failed(logs.CreateLogger(typeof(CandidateEmails)), e, $"record_{kind}", candidateId);
+        }
+    }
+
+    /// <summary>«Historial» text of each email kind (PLAN D134).</summary>
+    public static string Label(string kind) => kind switch
+    {
+        "invitation" => "invitación a Mi postulación",
+        "interview" => "entrevista programada",
+        "interview_changed" => "cambio de entrevista",
+        "interview_cancelled" => "entrevista cancelada",
+        "interview_reminder" => "recordatorio de entrevista",
+        "opening_cancelled" => "vacante cancelada",
+        "hired" => "contratación y fecha de ingreso",
+        "document_rejected" => "documento rechazado",
+        DocumentsReminderKind => "recordatorio de documentos pendientes",
+        _ => kind,
+    };
+
+    public const string DocumentsReminderKind = "documents_reminder";
 
     public static EmailMessage Interview(string to, string firstNames, string opening, DateTimeOffset scheduledAt, string? location,
         string appUrl)
@@ -249,6 +293,33 @@ public static partial class CandidateEmails
             <p>Fecha: <strong>{E(date)}</strong><br>Hora: <strong>{E(time)} h</strong>{(location is null ? "" : $"<br>Lugar: <strong>{E(location)}</strong>")}</p>
             <p>En «Mi postulación» puedes ver cómo va tu proceso.</p>
             {Footer(to, appUrl)}
+            """;
+        return new EmailMessage(to, subject, html, text);
+    }
+
+    /// <summary>PLAN D134 (audit R-20): «Recordar documentos pendientes», with the list and a link to «Mis documentos».</summary>
+    public static EmailMessage DocumentsReminder(string to, string firstNames, string opening, IReadOnlyList<string> documents,
+        string appUrl)
+    {
+        var subject = $"Te faltan documentos: {opening}";
+        var url = $"{appUrl.TrimEnd('/')}/documentos";
+        var text = $"""
+            Hola {firstNames}:
+
+            Para seguir con tu proceso en la vacante {opening} nos faltan estos documentos:
+            {string.Join("\n", documents.Select(d => $"- {d}"))}
+
+            Súbelos en «Mis documentos» (una foto clara o un PDF):
+            {url}
+
+            {SignIn(to)}
+            """;
+        var html = $"""
+            <p>Hola {E(firstNames)}:</p>
+            <p>Para seguir con tu proceso en la vacante <strong>{E(opening)}</strong> nos faltan estos documentos:</p>
+            <ul>{string.Concat(documents.Select(d => $"<li>{E(d)}</li>"))}</ul>
+            <p>Súbelos en «Mis documentos» (una foto clara o un PDF).</p>
+            {Footer(to, url)}
             """;
         return new EmailMessage(to, subject, html, text);
     }

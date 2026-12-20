@@ -58,6 +58,7 @@ public static partial class CandidateInvitation
                 ? await db.Set<User>().Where(u => u.Uid == r).Select(u => u.DisplayName).SingleOrDefaultAsync(ct)
                 : null;
             await email.SendAsync(Build(row.Email, PersonText.Display(row.FirstNames), opening, recruiter, links.Candidates), ct);
+            await CandidateEmails.RecordAsync(db, logs, candidateId, "invitation", row.Email, null, ct);
             return true;
         }
         catch (Exception e) when (e is not OperationCanceledException)

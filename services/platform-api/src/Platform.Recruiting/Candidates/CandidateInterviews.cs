@@ -42,9 +42,10 @@ internal static class CandidateInterviews
                 await db.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
                 // PLAN D107: the candidate hears of an upcoming interview (not of one recorded after the fact).
-                if (interview.Outcome == InterviewOutcome.Pending && interview.ScheduledAt > clock.UtcNow)
-                    await CandidateEmails.InterviewAsync(db, email, links, logs, id, interview.ScheduledAt, interview.Location, ct);
-                return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct), await ClashAsync(db, ctx, interview, ct)));
+                var emailed = interview.Outcome == InterviewOutcome.Pending && interview.ScheduledAt > clock.UtcNow
+                    && await CandidateEmails.InterviewAsync(db, email, links, logs, id, interview.ScheduledAt, interview.Location, ct);
+                return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct), await ClashAsync(db, ctx, interview, ct))
+                    with { EmailedTo = emailed ? await AddressOf(db, id, ct) : null });
             })
             .WithName("CreateInterview").Validate<InterviewRequest>().Produces<InterviewDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).Invalidates(CandidateEndpoints.Tag).RequireAccess(RecruitingScope.Staff);
@@ -67,8 +68,9 @@ internal static class CandidateInterviews
                     interview.ReminderSentAt = null;
                 await db.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
-                await TellCandidateAsync(db, email, links, logs, clock.UtcNow, interview, before, ct);
-                return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct), await ClashAsync(db, ctx, interview, ct)));
+                var emailed = await TellCandidateAsync(db, email, links, logs, clock.UtcNow, interview, before, ct);
+                return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct), await ClashAsync(db, ctx, interview, ct))
+                    with { EmailedTo = emailed ? await AddressOf(db, id, ct) : null });
             })
             .WithName("UpdateInterview").Validate<InterviewRequest>().Produces<InterviewDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).Invalidates(CandidateEndpoints.Tag).RequireAccess(RecruitingScope.Staff);
@@ -79,23 +81,26 @@ internal static class CandidateInterviews
     /// (date, time or place) sends the new details; a cancelled one put back to «Pendiente» is a new appointment. Recording a
     /// result (Asistió, No se presentó), notes or the entrevistador sends nothing. Only open applications (D107).
     /// </summary>
-    private static async Task TellCandidateAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs,
+    private static async Task<bool> TellCandidateAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs,
         DateTimeOffset now, Interview i, (DateTimeOffset ScheduledAt, string? Location, InterviewOutcome Outcome) before,
         CancellationToken ct)
     {
         if (i.Outcome == InterviewOutcome.Cancelled)
-        {
-            if (before.Outcome == InterviewOutcome.Pending && before.ScheduledAt > now)
-                await CandidateEmails.InterviewCancelledAsync(db, email, links, logs, i.CandidateId, before.ScheduledAt, ct);
-            return;
-        }
+            return before.Outcome == InterviewOutcome.Pending && before.ScheduledAt > now
+                && await CandidateEmails.InterviewCancelledAsync(db, email, links, logs, i.CandidateId, before.ScheduledAt, ct);
         if (i.Outcome != InterviewOutcome.Pending || i.ScheduledAt <= now)
-            return;
+            return false;
         if (before.Outcome == InterviewOutcome.Cancelled)
-            await CandidateEmails.InterviewAsync(db, email, links, logs, i.CandidateId, i.ScheduledAt, i.Location, ct);
-        else if (before.Outcome == InterviewOutcome.Pending && (i.ScheduledAt != before.ScheduledAt || i.Location != before.Location))
-            await CandidateEmails.InterviewChangedAsync(db, email, links, logs, i.CandidateId, i.ScheduledAt, i.Location, ct);
+            return await CandidateEmails.InterviewAsync(db, email, links, logs, i.CandidateId, i.ScheduledAt, i.Location, ct);
+        if (before.Outcome == InterviewOutcome.Pending && (i.ScheduledAt != before.ScheduledAt || i.Location != before.Location))
+            return await CandidateEmails.InterviewChangedAsync(db, email, links, logs, i.CandidateId, i.ScheduledAt, i.Location, ct);
+        return false;
     }
+
+    /// <summary>The address an email of the application went to (the person's), for the staff toast (PLAN D134).</summary>
+    private static Task<string?> AddressOf(DbContext db, Guid candidateId, CancellationToken ct) =>
+        db.Set<Candidate>().Where(c => c.Uid == candidateId)
+            .Join(db.Set<Core.People.Person>(), c => c.PersonId, p => p.Uid, (c, p) => p.Email).SingleOrDefaultAsync(ct);
 
     /// <summary>How close another pending interview of the same person may be before staff are warned (PLAN D120).</summary>
     public static readonly TimeSpan ClashWindow = TimeSpan.FromMinutes(60);

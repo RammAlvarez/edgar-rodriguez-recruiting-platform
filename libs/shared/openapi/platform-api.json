@@ -4730,6 +4730,57 @@
         }
       }
     },
+    "/v1/candidates/{id}/documents-reminder": {
+      "post": {
+        "tags": [
+          "Candidates"
+        ],
+        "operationId": "SendDocumentsReminder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentsReminderResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/recruiters": {
       "get": {
         "tags": [
@@ -10337,7 +10388,10 @@
           "comments",
           "discardReason",
           "displayName",
-          "clientTransferAuthorized"
+          "clientTransferAuthorized",
+          "referredBy",
+          "invitationSentAt",
+          "emailedTo"
         ],
         "type": "object",
         "properties": {
@@ -10451,6 +10505,25 @@
           },
           "clientTransferAuthorized": {
             "type": "boolean"
+          },
+          "referredBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "invitationSentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "emailedTo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11846,6 +11919,12 @@
               "string"
             ],
             "format": "date"
+          },
+          "referredBy": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11942,6 +12021,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ChecklistItemDto"
+            }
+          }
+        }
+      },
+      "DocumentsReminderResultDto": {
+        "required": [
+          "email",
+          "documents"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -13407,6 +13504,12 @@
                 "$ref": "#/components/schemas/InterviewClashDto"
               }
             ]
+          },
+          "emailedTo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13908,7 +14011,8 @@
           "openingName",
           "hired",
           "headcountRequested",
-          "openingStatus"
+          "openingStatus",
+          "emailedTo"
         ],
         "type": "object",
         "properties": {
@@ -13936,6 +14040,12 @@
           },
           "openingStatus": {
             "$ref": "#/components/schemas/OpeningStatus"
+          },
+          "emailedTo": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -14592,7 +14702,8 @@
           "displayName",
           "headcountRequested",
           "hired",
-          "leadRecruiterName"
+          "leadRecruiterName",
+          "monthlySalary"
         ],
         "type": "object",
         "properties": {
@@ -14624,6 +14735,14 @@
               "null",
               "string"
             ]
+          },
+          "monthlySalary": {
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "decimal"
           }
         }
       },
@@ -18808,7 +18927,9 @@
         "enum": [
           "stage",
           "note",
-          "interview"
+          "interview",
+          "email",
+          "document"
         ]
       },
       "UnlockAttendanceRequest": {
@@ -18922,6 +19043,12 @@
             "format": "decimal"
           },
           "comments": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "referredBy": {
             "type": [
               "null",
               "string"
