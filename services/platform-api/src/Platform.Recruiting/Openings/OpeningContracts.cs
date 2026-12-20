@@ -59,7 +59,8 @@ public sealed record OpeningDetailDto(
     bool VisibleToClient,
     string? Notes,
     IReadOnlyList<OpeningRecruiterDto> Recruiters,
-    IReadOnlyList<StageCountDto> StageCounts);
+    IReadOnlyList<StageCountDto> StageCounts,
+    int UpcomingInterviews);
 
 /// <summary>An option of the «Vacante» dropdown of «Nuevo candidato»: open / in-process vacantes only (SPEC §4.2).</summary>
 public sealed record OpeningOptionDto(Guid Id, string DisplayName, int HeadcountRequested, int Hired, string? LeadRecruiterName);

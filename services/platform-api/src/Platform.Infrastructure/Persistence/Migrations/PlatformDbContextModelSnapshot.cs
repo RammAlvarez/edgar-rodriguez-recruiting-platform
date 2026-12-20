@@ -50,10 +50,10 @@ namespace Platform.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "document_template_scope", new[] { "candidate", "employee" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "employee_status", new[] { "active", "vacation", "sick_leave", "suspended", "terminated" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "gender", new[] { "male", "female", "unspecified" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "interview_outcome", new[] { "pending", "attended", "no_show" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "interview_outcome", new[] { "pending", "attended", "no_show", "cancelled" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "item_source", new[] { "attendance", "incident", "position", "manual" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "manual_payment_method", new[] { "cash", "check", "other" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "notification_kind", new[] { "document_expiring", "document_uploaded", "opening_idle", "attendance_missing", "period_in_review", "user_invited", "opening_assigned", "client_comment" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "notification_kind", new[] { "document_expiring", "document_uploaded", "opening_idle", "attendance_missing", "period_in_review", "user_invited", "opening_assigned", "client_comment", "opening_status_changed" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "opening_event_kind", new[] { "created", "edited", "status_changed", "recruiter_assigned", "recruiter_removed", "lead_changed" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "opening_priority", new[] { "high", "medium", "low" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "opening_status", new[] { "open", "in_progress", "filled", "cancelled", "paused" });
@@ -4088,6 +4088,10 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("platform.interview_outcome")
                         .HasDefaultValue(InterviewOutcome.Pending)
                         .HasColumnName("outcome");
+
+                    b.Property<DateTimeOffset?>("ReminderSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminder_sent_at");
 
                     b.Property<DateTimeOffset>("ScheduledAt")
                         .HasColumnType("timestamp with time zone")

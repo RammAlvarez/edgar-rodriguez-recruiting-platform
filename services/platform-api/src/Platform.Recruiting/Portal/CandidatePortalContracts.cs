@@ -68,7 +68,8 @@ public enum ApplicationStep
 
 /// <summary>
 /// What the candidate is told, never the internal stage: in process, selected (Apto: presented to the company), hired, or
-/// closed (No apto, Descartado, or the vacante cancelled or filled by others) — reasons stay internal.
+/// closed (No apto, Descartado, or the vacante cancelled or filled by others) — reasons stay internal. <see cref="Paused"/>:
+/// the vacante is paused and the application still open (PLAN D118): neutral copy, no interview, never «Te seleccionamos».
 /// </summary>
 public enum ApplicationOutcome
 {
@@ -76,6 +77,7 @@ public enum ApplicationOutcome
     Selected,
     Hired,
     Closed,
+    Paused,
 }
 
 public sealed record CandidateApplicationDto(

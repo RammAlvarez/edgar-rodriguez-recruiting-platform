@@ -11,7 +11,8 @@ namespace Platform.Recruiting.Candidates;
 
 /// <summary>
 /// The candidate's emails about their process (PLAN D107): a rejected document (with the reason), a scheduled interview (date,
-/// time and place) and the hire (fecha de ingreso). Like the invitation (<see cref="CandidateInvitation"/>, D77) they are sent
+/// time and place) and the hire (fecha de ingreso); a rescheduled or cancelled interview and the day-before reminder (D119);
+/// a cancelled vacante (D118). Like the invitation (<see cref="CandidateInvitation"/>, D77) they are sent
 /// after the commit, only when the person has an email, and a failed send is logged and never fails the request. They link to
 /// «Mi postulación», name no internal stage and nothing payroll (D101, D102), and carry no personal data beyond the
 /// candidate's own name. Bodies are never logged.
@@ -26,6 +27,44 @@ public static partial class CandidateEmails
         DateTimeOffset scheduledAt, string? location, CancellationToken ct) =>
         SendAsync(db, email, logs, candidateId, "interview", openOnly: true,
             (to, first, opening) => Interview(to, first, opening, scheduledAt, location, links.Candidates), ct);
+
+    /// <summary>
+    /// The interview's date, time or place changed (PLAN D119): the new details. Only an open application is told (D107).
+    /// </summary>
+    public static Task<bool> InterviewChangedAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs,
+        Guid candidateId, DateTimeOffset scheduledAt, string? location, CancellationToken ct) =>
+        SendAsync(db, email, logs, candidateId, "interview_changed", openOnly: true,
+            (to, first, opening) => InterviewChanged(to, first, opening, scheduledAt, location, links.Candidates), ct);
+
+    /// <summary>Staff cancelled an upcoming interview (PLAN D119). Only an open application is told (D107).</summary>
+    public static Task<bool> InterviewCancelledAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs,
+        Guid candidateId, DateTimeOffset scheduledAt, CancellationToken ct) =>
+        SendAsync(db, email, logs, candidateId, "interview_cancelled", openOnly: true,
+            (to, first, opening) => InterviewCancelled(to, first, opening, scheduledAt, links.Candidates), ct);
+
+    /// <summary>
+    /// The day-before reminder (PLAN D119). Only an open application on a vacante that is not paused is reminded: a paused
+    /// vacante shows no interview to the candidate (D118).
+    /// </summary>
+    public static Task<bool> InterviewReminderAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs,
+        Guid candidateId, DateTimeOffset scheduledAt, string? location, CancellationToken ct) =>
+        SendAsync(db, email, logs, candidateId, "interview_reminder", openOnly: true,
+            (to, first, opening) => InterviewReminder(to, first, opening, scheduledAt, location, links.Candidates), ct, notPaused: true);
+
+    /// <summary>
+    /// The vacante was cancelled (PLAN D118): one short note to each application that was open when it happened. The caller
+    /// picks them before the status changes (afterwards none is open), so the guard is not applied again here.
+    /// </summary>
+    public static Task<bool> OpeningCancelledAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs,
+        Guid candidateId, CancellationToken ct) =>
+        SendAsync(db, email, logs, candidateId, "opening_cancelled", openOnly: false,
+            (to, first, opening) => OpeningCancelled(to, first, opening, links.Candidates), ct);
+
+    /// <summary>
+    /// Applications still in process (D107), as <see cref="OpenApplications"/>: what the status change of a vacante (D118)
+    /// and the reminder job (D119) work on.
+    /// </summary>
+    public static IQueryable<Candidate> Open(DbContext db) => OpenApplications(db);
 
     /// <summary>The application was hired, starting on <paramref name="hiredAt"/>.</summary>
     public static Task<bool> HiredAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs, Guid candidateId,
@@ -74,11 +113,13 @@ public static partial class CandidateEmails
 
     // Everything after the commit sits in the try: an email never fails the request it follows.
     private static async Task<bool> SendAsync(DbContext db, IEmailSender email, ILoggerFactory logs, Guid candidateId, string kind,
-        bool openOnly, Func<string, string, string, EmailMessage> build, CancellationToken ct)
+        bool openOnly, Func<string, string, string, EmailMessage> build, CancellationToken ct, bool notPaused = false)
     {
         try
         {
             var rows = openOnly ? OpenApplications(db) : db.Set<Candidate>().AsNoTracking();
+            if (notPaused)
+                rows = rows.Where(c => !db.Set<JobOpening>().Any(o => o.Uid == c.JobOpeningId && o.Status == OpeningStatus.Paused));
             var row = await rows.Where(c => c.Uid == candidateId)
                 .Join(db.Set<Person>(), c => c.PersonId, p => p.Uid, (c, p) => new { c.JobOpeningId, p.FirstNames, p.Email })
                 .SingleOrDefaultAsync(ct);
@@ -98,9 +139,7 @@ public static partial class CandidateEmails
     public static EmailMessage Interview(string to, string firstNames, string opening, DateTimeOffset scheduledAt, string? location,
         string appUrl)
     {
-        var local = TimeZoneInfo.ConvertTime(scheduledAt, TimeZoneInfo.FindSystemTimeZoneById(ClockExtensions.DefaultTimeZone));
-        var date = local.ToString("dddd d 'de' MMMM 'de' yyyy", Mx);
-        var time = local.ToString("HH:mm", Mx);
+        var (date, time) = Local(scheduledAt);
         var subject = $"Tu entrevista: {opening}";
         var text = $"""
             Hola {firstNames}:
@@ -122,6 +161,111 @@ public static partial class CandidateEmails
             {Footer(to, appUrl)}
             """;
         return new EmailMessage(to, subject, html, text);
+    }
+
+    public static EmailMessage InterviewChanged(string to, string firstNames, string opening, DateTimeOffset scheduledAt,
+        string? location, string appUrl)
+    {
+        var (date, time) = Local(scheduledAt);
+        var subject = $"Cambió tu entrevista: {opening}";
+        var text = $"""
+            Hola {firstNames}:
+
+            Cambiamos tu entrevista para la vacante {opening}. Estos son los nuevos datos:
+            Fecha: {date}
+            Hora: {time} h{(location is null ? "" : $"\nLugar: {location}")}
+            En «Mi postulación» puedes ver cómo va tu proceso.
+
+            {appUrl}
+
+            {SignIn(to)}
+            """;
+        var html = $"""
+            <p>Hola {E(firstNames)}:</p>
+            <p>Cambiamos tu entrevista para la vacante <strong>{E(opening)}</strong>. Estos son los nuevos datos:</p>
+            <p>Fecha: <strong>{E(date)}</strong><br>Hora: <strong>{E(time)} h</strong>{(location is null ? "" : $"<br>Lugar: <strong>{E(location)}</strong>")}</p>
+            <p>En «Mi postulación» puedes ver cómo va tu proceso.</p>
+            {Footer(to, appUrl)}
+            """;
+        return new EmailMessage(to, subject, html, text);
+    }
+
+    public static EmailMessage InterviewCancelled(string to, string firstNames, string opening, DateTimeOffset scheduledAt, string appUrl)
+    {
+        var (date, time) = Local(scheduledAt);
+        var subject = $"Se canceló tu entrevista: {opening}";
+        var text = $"""
+            Hola {firstNames}:
+
+            Se canceló tu entrevista del {date} a las {time} h para la vacante {opening}.
+            Si hace falta reprogramarla, te contactaremos.
+
+            {appUrl}
+
+            {SignIn(to)}
+            """;
+        var html = $"""
+            <p>Hola {E(firstNames)}:</p>
+            <p>Se canceló tu entrevista del <strong>{E(date)}</strong> a las <strong>{E(time)} h</strong> para la vacante <strong>{E(opening)}</strong>.<br>
+            Si hace falta reprogramarla, te contactaremos.</p>
+            {Footer(to, appUrl)}
+            """;
+        return new EmailMessage(to, subject, html, text);
+    }
+
+    public static EmailMessage InterviewReminder(string to, string firstNames, string opening, DateTimeOffset scheduledAt,
+        string? location, string appUrl)
+    {
+        var (date, time) = Local(scheduledAt);
+        var subject = $"Mañana es tu entrevista: {opening}";
+        var text = $"""
+            Hola {firstNames}:
+
+            Te recordamos tu entrevista de mañana para la vacante {opening}.
+            Fecha: {date}
+            Hora: {time} h{(location is null ? "" : $"\nLugar: {location}")}
+            En «Mi postulación» puedes ver cómo va tu proceso.
+
+            {appUrl}
+
+            {SignIn(to)}
+            """;
+        var html = $"""
+            <p>Hola {E(firstNames)}:</p>
+            <p>Te recordamos tu entrevista de mañana para la vacante <strong>{E(opening)}</strong>.</p>
+            <p>Fecha: <strong>{E(date)}</strong><br>Hora: <strong>{E(time)} h</strong>{(location is null ? "" : $"<br>Lugar: <strong>{E(location)}</strong>")}</p>
+            <p>En «Mi postulación» puedes ver cómo va tu proceso.</p>
+            {Footer(to, appUrl)}
+            """;
+        return new EmailMessage(to, subject, html, text);
+    }
+
+    /// <summary>No internal reason (PLAN D118): the motivo is for staff and the client.</summary>
+    public static EmailMessage OpeningCancelled(string to, string firstNames, string opening, string appUrl)
+    {
+        var subject = $"La vacante {opening} se canceló";
+        var text = $"""
+            Hola {firstNames}:
+
+            La vacante {opening} se canceló. Gracias por tu interés; te contactaremos si surge otra oportunidad.
+
+            {appUrl}
+
+            {SignIn(to)}
+            """;
+        var html = $"""
+            <p>Hola {E(firstNames)}:</p>
+            <p>La vacante <strong>{E(opening)}</strong> se canceló. Gracias por tu interés; te contactaremos si surge otra oportunidad.</p>
+            {Footer(to, appUrl)}
+            """;
+        return new EmailMessage(to, subject, html, text);
+    }
+
+    /// <summary>The date and time in Monterrey, as every candidate email writes them.</summary>
+    private static (string Date, string Time) Local(DateTimeOffset at)
+    {
+        var local = TimeZoneInfo.ConvertTime(at, TimeZoneInfo.FindSystemTimeZoneById(ClockExtensions.DefaultTimeZone));
+        return (local.ToString("dddd d 'de' MMMM 'de' yyyy", Mx), local.ToString("HH:mm", Mx));
     }
 
     public static EmailMessage Hired(string to, string firstNames, string opening, DateOnly hiredAt, string appUrl)

@@ -7,6 +7,7 @@ using Platform.Core.Abstractions;
 using Platform.Core.Access;
 using Platform.Core.Http;
 using Platform.Core.Users;
+using Platform.Recruiting.Openings;
 
 namespace Platform.Recruiting.Candidates;
 
@@ -39,27 +40,80 @@ internal static class CandidateInterviews
                 db.Add(interview);
                 await db.SaveChangesAsync(ct);
                 // PLAN D107: the candidate hears of an upcoming interview (not of one recorded after the fact).
-                if (interview.ScheduledAt > clock.UtcNow)
+                if (interview.Outcome == InterviewOutcome.Pending && interview.ScheduledAt > clock.UtcNow)
                     await CandidateEmails.InterviewAsync(db, email, links, logs, id, interview.ScheduledAt, interview.Location, ct);
-                return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct)));
+                return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct), await ClashAsync(db, interview, ct)));
             })
             .WithName("CreateInterview").Validate<InterviewRequest>().Produces<InterviewDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).Invalidates(CandidateEndpoints.Tag).RequireAccess(RecruitingScope.Staff);
 
         g.MapPut("/{id:guid}/interviews/{interviewId:guid}", async (Guid id, Guid interviewId, InterviewRequest r, DbContext db,
-                RequestContext ctx, CancellationToken ct) =>
+                RequestContext ctx, IClock clock, IEmailSender email, AppLinks links, ILoggerFactory logs, CancellationToken ct) =>
             {
                 if (!await RecruitingScope.Candidates(db, ctx).AnyAsync(c => c.Uid == id, ct)
                     || await db.Set<Interview>().SingleOrDefaultAsync(i => i.Uid == interviewId && i.CandidateId == id, ct) is not { } interview)
                     return ApiResults.NotFound("La entrevista no existe.");
                 if (await InterviewerProblem(db, r, ct) is { } problem)
                     return problem;
+                var before = (interview.ScheduledAt, interview.Location, interview.Outcome);
                 Apply(interview, r);
+                // A new date is reminded again (PLAN D119).
+                if (interview.ScheduledAt != before.ScheduledAt)
+                    interview.ReminderSentAt = null;
                 await db.SaveChangesAsync(ct);
-                return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct)));
+                await TellCandidateAsync(db, email, links, logs, clock.UtcNow, interview, before, ct);
+                return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct), await ClashAsync(db, interview, ct)));
             })
             .WithName("UpdateInterview").Validate<InterviewRequest>().Produces<InterviewDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).Invalidates(CandidateEndpoints.Tag).RequireAccess(RecruitingScope.Staff);
+    }
+
+    /// <summary>
+    /// PLAN D119, after the commit: an upcoming interview cancelled («Cancelada») sends a short notice; a pending one moved
+    /// (date, time or place) sends the new details; a cancelled one put back to «Pendiente» is a new appointment. Recording a
+    /// result (Asistió, No se presentó), notes or the entrevistador sends nothing. Only open applications (D107).
+    /// </summary>
+    private static async Task TellCandidateAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs,
+        DateTimeOffset now, Interview i, (DateTimeOffset ScheduledAt, string? Location, InterviewOutcome Outcome) before,
+        CancellationToken ct)
+    {
+        if (i.Outcome == InterviewOutcome.Cancelled)
+        {
+            if (before.Outcome == InterviewOutcome.Pending && before.ScheduledAt > now)
+                await CandidateEmails.InterviewCancelledAsync(db, email, links, logs, i.CandidateId, before.ScheduledAt, ct);
+            return;
+        }
+        if (i.Outcome != InterviewOutcome.Pending || i.ScheduledAt <= now)
+            return;
+        if (before.Outcome == InterviewOutcome.Cancelled)
+            await CandidateEmails.InterviewAsync(db, email, links, logs, i.CandidateId, i.ScheduledAt, i.Location, ct);
+        else if (before.Outcome == InterviewOutcome.Pending && (i.ScheduledAt != before.ScheduledAt || i.Location != before.Location))
+            await CandidateEmails.InterviewChangedAsync(db, email, links, logs, i.CandidateId, i.ScheduledAt, i.Location, ct);
+    }
+
+    /// <summary>How close another pending interview of the same person may be before staff are warned (PLAN D120).</summary>
+    public static readonly TimeSpan ClashWindow = TimeSpan.FromMinutes(60);
+
+    /// <summary>
+    /// PLAN D120: the person's nearest other pending interview within <see cref="ClashWindow"/>, on any of their applications
+    /// (the same one included). Only a warning: the interview is saved anyway.
+    /// </summary>
+    private static async Task<InterviewClashDto?> ClashAsync(DbContext db, Interview i, CancellationToken ct)
+    {
+        if (i.Outcome != InterviewOutcome.Pending)
+            return null;
+        var from = i.ScheduledAt - ClashWindow;
+        var to = i.ScheduledAt + ClashWindow;
+        var person = db.Set<Candidate>().Where(c => c.Uid == i.CandidateId).Select(c => c.PersonId);
+        var others = await db.Set<Interview>().AsNoTracking()
+            .Where(x => x.Uid != i.Uid && x.Outcome == InterviewOutcome.Pending && x.ScheduledAt >= from && x.ScheduledAt <= to)
+            .Join(db.Set<Candidate>().Where(c => person.Contains(c.PersonId)), x => x.CandidateId, c => c.Uid,
+                (x, c) => new { x.ScheduledAt, c.JobOpeningId })
+            .ToListAsync(ct);
+        if (others.MinBy(x => (x.ScheduledAt - i.ScheduledAt).Duration()) is not { } nearest)
+            return null;
+        var opening = (await OpeningQueries.DisplayNames(db, [nearest.JobOpeningId], ct)).GetValueOrDefault(nearest.JobOpeningId) ?? "";
+        return new InterviewClashDto(nearest.ScheduledAt, opening);
     }
 
     private static async Task<IResult?> InterviewerProblem(DbContext db, InterviewRequest r, CancellationToken ct) =>
@@ -77,7 +131,7 @@ internal static class CandidateInterviews
         i.Notes = r.Notes.Clean();
     }
 
-    private static InterviewDto Dto(Interview i, IReadOnlyDictionary<Guid, string> names) =>
+    private static InterviewDto Dto(Interview i, IReadOnlyDictionary<Guid, string> names, InterviewClashDto? clash = null) =>
         new(i.Uid, i.ScheduledAt, i.InterviewerId, i.InterviewerId is { } who ? names.GetValueOrDefault(who) : null, i.Location,
-            i.Outcome, i.Notes);
+            i.Outcome, i.Notes, clash);
 }

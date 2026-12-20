@@ -50,6 +50,10 @@ public static class OpeningQueries
         var stages = await db.Set<Candidate>().Where(c => c.JobOpeningId == o.Uid).GroupBy(c => c.Stage)
             .Select(g => new { Stage = g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Stage, g => g.Count, ct);
         var name = (await DisplayNames(db, [o.Uid], ct))[o.Uid];
+        // What «Cancelar vacante» would call off (PLAN D118): the dialog names them.
+        var now = clock.UtcNow;
+        var upcoming = await db.Set<Interview>().CountAsync(i => i.Outcome == InterviewOutcome.Pending && i.ScheduledAt > now
+            && db.Set<Candidate>().Any(c => c.Uid == i.CandidateId && c.JobOpeningId == o.Uid), ct);
         return new OpeningDetailDto(o.Uid, name, o.ClientId, client, o.ZoneId, zone, o.PositionName, o.HeadcountRequested,
             stages.GetValueOrDefault(CandidateStage.Hired), o.MonthlySalary, o.Benefits, o.Schedule, o.PaymentBankIds,
             o.EducationLevelId, o.YearsExperience, o.RequiredExperience, o.GenderRequirement, o.AgeRange, o.Priority, o.Status,
@@ -57,6 +61,6 @@ public static class OpeningQueries
             o.LeadRecruiterId is { } lead ? users.GetValueOrDefault(lead) : null, o.DocumentTemplateId, o.VisibleToClient, o.Notes,
             o.Recruiters.OrderByDescending(r => r.IsLead).ThenBy(r => users.GetValueOrDefault(r.UserId))
                 .Select(r => new OpeningRecruiterDto(r.UserId, users.GetValueOrDefault(r.UserId) ?? "", r.IsLead, r.AssignedAt)).ToList(),
-            Enum.GetValues<CandidateStage>().Select(s => new StageCountDto(s, stages.GetValueOrDefault(s))).ToList());
+            Enum.GetValues<CandidateStage>().Select(s => new StageCountDto(s, stages.GetValueOrDefault(s))).ToList(), upcoming);
     }
 }

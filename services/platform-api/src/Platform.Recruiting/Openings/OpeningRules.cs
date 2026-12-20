@@ -144,6 +144,30 @@ public static class OpeningRules
     }
 
     /// <summary>
+    /// PLAN D118: pausing, cancelling or reopening the vacante rings its líder and apoyo (not whoever did it), linking to it in
+    /// «Mis vacantes»; the motivo is the body. One item per status change.
+    /// </summary>
+    public static async Task NotifyStatusChangedAsync(DbContext db, RequestContext ctx, IClock clock, JobOpening o, OpeningStatus to,
+        string? reason, CancellationToken ct)
+    {
+        var actor = ctx.Principal?.UserId;
+        var recipients = o.Recruiters.Select(r => r.UserId).Where(u => u != actor).ToList();
+        if (recipients.Count == 0)
+            return;
+        var name = (await OpeningQueries.DisplayNames(db, [o.Uid], ct)).GetValueOrDefault(o.Uid) ?? o.PositionName;
+        var (title, body) = to switch
+        {
+            OpeningStatus.Paused => ($"Se pausó {name}", $"Motivo: {reason}. Sus candidatos ven que la vacante está en pausa."),
+            OpeningStatus.Cancelled => ($"Se canceló {name}",
+                $"Motivo: {reason}. Se cancelaron sus entrevistas pendientes y se avisó por correo a los candidatos en proceso."),
+            _ => ($"Se reabrió {name}", "Los candidatos que seguían en proceso lo ven de nuevo. Las entrevistas canceladas no se reprograman solas."),
+        };
+        var now = clock.UtcNow;
+        await Notifier.NotifyAsync(db, recipients, new NotificationDraft(NotificationKind.OpeningStatusChanged,
+            $"opening-status:{o.Uid}:{to}:{now:O}", title, body, $"/mis-vacantes/{o.Uid}"), now, ct);
+    }
+
+    /// <summary>
     /// Makes an assigned recruiter líder; the previous líder stays as apoyo. Saves the demotion first: the one-líder index is
     /// partial, so it cannot be deferred to the end of the statement batch. Run inside a transaction.
     /// </summary>

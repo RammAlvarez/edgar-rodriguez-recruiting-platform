@@ -17,6 +17,7 @@ namespace Platform.Recruiting.Portal;
 
 /// <summary>
 /// A card of «Mis vacantes» (SPEC §4.6). Its own shape, so the vacante's sueldo, Sexo and Edad (D22) can never reach a client.
+/// <see cref="StatusReason"/>: the motivo staff gave when pausing or cancelling it (PLAN D118), only while it is so.
 /// </summary>
 public sealed record ClientOpeningDto(
     Guid Id,
@@ -32,7 +33,8 @@ public sealed record ClientOpeningDto(
     string? LeadRecruiterName,
     string? LeadRecruiterPhone,
     string? LeadRecruiterEmail,
-    IReadOnlyList<StageCountDto> StageCounts);
+    IReadOnlyList<StageCountDto> StageCounts,
+    string? StatusReason = null);
 
 /// <summary>
 /// A candidate as the client sees them (SPEC §4.6, DATA_MODEL §8): before Apto only initials, fuente, etapa and fecha de
@@ -162,6 +164,11 @@ public static class ClientPortalEndpoints
                 Zone = db.Set<Zone>().Where(z => z.Uid == o.ZoneId).Select(z => z.NameEs).FirstOrDefault(),
                 Lead = db.Set<User>().Where(u => u.Uid == o.LeadRecruiterId).Select(u => new { u.DisplayName, u.Phone, u.Email })
                     .FirstOrDefault(),
+                Reason = o.Status == OpeningStatus.Paused || o.Status == OpeningStatus.Cancelled
+                    ? db.Set<JobOpeningEvent>()
+                        .Where(e => e.JobOpeningId == o.Uid && e.Kind == OpeningEventKind.StatusChanged && e.ToStatus == o.Status)
+                        .OrderByDescending(e => e.OccurredAt).ThenByDescending(e => e.Id).Select(e => e.Reason).FirstOrDefault()
+                    : null,
             })
             .ToListAsync(ct);
         var ids = rows.Select(r => r.o.Uid).ToList();
@@ -180,7 +187,7 @@ public static class ClientPortalEndpoints
                 return new ClientOpeningDto(r.o.Uid, names[r.o.Uid], r.o.PositionName, r.Zone, r.o.Status, r.o.HeadcountRequested,
                     counts.GetValueOrDefault(CandidateStage.Hired), r.o.RequestedAt, r.o.FilledAt, r.o.DaysOpen(today),
                     r.Lead?.DisplayName, r.Lead?.Phone, r.Lead?.Email,
-                    Enum.GetValues<CandidateStage>().Select(s => new StageCountDto(s, counts.GetValueOrDefault(s))).ToList());
+                    Enum.GetValues<CandidateStage>().Select(s => new StageCountDto(s, counts.GetValueOrDefault(s))).ToList(), r.Reason);
             })
             .ToList();
     }

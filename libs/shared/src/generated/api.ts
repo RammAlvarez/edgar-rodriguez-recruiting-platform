@@ -2306,7 +2306,7 @@ export type components = {
             reason: string;
         };
         /** @enum {unknown} */
-        ApplicationOutcome: "in_process" | "selected" | "hired" | "closed";
+        ApplicationOutcome: "in_process" | "selected" | "hired" | "closed" | "paused";
         /** @enum {unknown} */
         ApplicationStep: "received" | "contacted" | "interview" | "result";
         AssignmentRequest: {
@@ -2762,6 +2762,7 @@ export type components = {
             leadRecruiterPhone: null | string;
             leadRecruiterEmail: null | string;
             stageCounts: components["schemas"]["StageCountDto"][];
+            statusReason?: null | string;
         };
         ClientOpeningsReportDto: {
             filters: components["schemas"]["ReportFiltersDto"];
@@ -3210,6 +3211,11 @@ export type components = {
             amount: Decimal | null;
             reason: null | string;
         };
+        InterviewClashDto: {
+            /** Format: date-time */
+            scheduledAt: Date;
+            openingName: string;
+        };
         InterviewDto: {
             /** Format: uuid */
             id: string;
@@ -3221,9 +3227,10 @@ export type components = {
             location: null | string;
             outcome: components["schemas"]["InterviewOutcome"];
             notes: null | string;
+            clash?: null | components["schemas"]["InterviewClashDto"];
         };
         /** @enum {unknown} */
-        InterviewOutcome: "pending" | "attended" | "no_show";
+        InterviewOutcome: "pending" | "attended" | "no_show" | "cancelled";
         InterviewRequest: {
             /** Format: date-time */
             scheduledAt: Date;
@@ -3384,7 +3391,7 @@ export type components = {
             read: boolean;
         };
         /** @enum {unknown} */
-        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment";
+        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment" | "opening_status_changed";
         NotificationsDto: {
             /** Format: int32 */
             unread: number | string;
@@ -3447,6 +3454,8 @@ export type components = {
             notes: null | string;
             recruiters: components["schemas"]["OpeningRecruiterDto"][];
             stageCounts: components["schemas"]["StageCountDto"][];
+            /** Format: int32 */
+            upcomingInterviews: number | string;
         };
         OpeningEventDto: {
             /** Format: uuid */
@@ -4732,6 +4741,7 @@ export type HolidayRequest = components['schemas']['HolidayRequest'];
 export type HttpValidationProblemDetails = components['schemas']['HttpValidationProblemDetails'];
 export type IncidentDto = components['schemas']['IncidentDto'];
 export type IncidentRequest = components['schemas']['IncidentRequest'];
+export type InterviewClashDto = components['schemas']['InterviewClashDto'];
 export type InterviewDto = components['schemas']['InterviewDto'];
 export type InterviewOutcome = components['schemas']['InterviewOutcome'];
 export type InterviewRequest = components['schemas']['InterviewRequest'];

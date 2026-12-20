@@ -85,8 +85,12 @@ public sealed record NoteDto(Guid Id, string ContentHtml, string? ContentJson, G
 /// <summary>The editor's HTML (sanitized on the server, PLAN D74) and its JSON document for lossless re-editing.</summary>
 public sealed record NoteRequest(string ContentHtml, string? ContentJson);
 
+/// <summary><see cref="Clash"/> is set only in the answer to a save (PLAN D120): the warning, never a refusal.</summary>
 public sealed record InterviewDto(Guid Id, DateTimeOffset ScheduledAt, Guid? InterviewerId, string? InterviewerName, string? Location,
-    InterviewOutcome Outcome, string? Notes);
+    InterviewOutcome Outcome, string? Notes, InterviewClashDto? Clash = null);
+
+/// <summary>Another pending interview of the same person within an hour: when, and on which vacante (PLAN D120).</summary>
+public sealed record InterviewClashDto(DateTimeOffset ScheduledAt, string OpeningName);
 
 public sealed record InterviewRequest(DateTimeOffset ScheduledAt, Guid? InterviewerId, string? Location, InterviewOutcome Outcome,
     string? Notes);

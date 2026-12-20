@@ -21,6 +21,8 @@ public enum InterviewOutcome
     Pending,
     Attended,
     NoShow,
+    /// <summary>Called off: by staff («Cancelada») or with its vacante (PLAN D118). Never shown to the candidate.</summary>
+    Cancelled,
 }
 
 /// <summary>
@@ -99,6 +101,11 @@ public sealed class Interview : IStamped
     public InterviewOutcome Outcome { get; set; } = InterviewOutcome.Pending;
     public string? Notes { get; set; }
     public Guid? ActingForUserId { get; set; }
+    /// <summary>
+    /// When the day-before reminder went to the candidate (PLAN D119, job <c>interview-reminders</c>); cleared when the date
+    /// changes, so a rescheduled interview is reminded again.
+    /// </summary>
+    public DateTimeOffset? ReminderSentAt { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }

@@ -2,11 +2,13 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Platform.Core.Abstractions;
 using Platform.Core.Access;
 using Platform.Core.Clients;
 using Platform.Core.Http;
 using Platform.Core.Users;
+using Platform.Recruiting.Candidates;
 
 namespace Platform.Recruiting.Openings;
 
@@ -179,7 +181,7 @@ public static class OpeningEndpoints
     }
 
     private static async Task<IResult> ChangeStatus(Guid id, OpeningStatusRequest r, DbContext db, RequestContext ctx, IClock clock,
-        CancellationToken ct)
+        IEmailSender email, AppLinks links, ILoggerFactory logs, CancellationToken ct)
     {
         if (await Load(db, id, ct) is not { } o)
             return ApiResults.NotFound(RecruitingScope.OpeningNotFound);
@@ -197,10 +199,17 @@ public static class OpeningEndpoints
                     ? "La vacante ya está cubierta."
                     : "La vacante ya tiene ese estatus.");
 
+        // PLAN D118: who was still in process when the vacante is cancelled hears of it once, after the commit. Picked now:
+        // once the status is saved no application on it is open any more.
+        var toTell = r.Status == OpeningStatus.Cancelled
+            ? await CandidateEmails.Open(db).Where(c => c.JobOpeningId == o.Uid).Select(c => c.Uid).ToListAsync(ct)
+            : [];
+        var reason = r.Reason.Clean();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (r.Status == OpeningStatus.Open)
         {
-            // Reopen into the derived status; the reason, if any, goes on that entry.
+            // Reopen into the derived status; the reason, if any, goes on that entry. Candidate stages were never touched,
+            // so whoever was in process is in process again; cancelled interviews stay cancelled (D118).
             o.Status = OpeningStatus.Open;
             var counts = await db.Set<Candidates.Candidate>().Where(c => c.JobOpeningId == o.Uid)
                 .GroupBy(_ => 1).Select(g => new { Total = g.Count(), Hired = g.Count(c => c.IsHired) }).SingleOrDefaultAsync(ct);
@@ -208,16 +217,35 @@ public static class OpeningEndpoints
                 : (counts?.Total ?? 0) > 0 ? OpeningStatus.InProgress : OpeningStatus.Open;
             o.Status = target;
             o.FilledAt = target == OpeningStatus.Filled ? clock.Today() : null;
-            OpeningRules.AddEvent(db, ctx, clock, o, OpeningEventKind.StatusChanged, from, target, r.Reason.Clean());
+            OpeningRules.AddEvent(db, ctx, clock, o, OpeningEventKind.StatusChanged, from, target, reason);
         }
         else
         {
             o.Status = r.Status;
-            OpeningRules.AddEvent(db, ctx, clock, o, OpeningEventKind.StatusChanged, from, r.Status, r.Reason.Clean());
+            OpeningRules.AddEvent(db, ctx, clock, o, OpeningEventKind.StatusChanged, from, r.Status, reason);
+            if (r.Status == OpeningStatus.Cancelled)
+                await CancelUpcomingInterviewsAsync(db, o.Uid, clock.UtcNow, ct);
         }
+        await OpeningRules.NotifyStatusChangedAsync(db, ctx, clock, o, r.Status, reason, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+        foreach (var candidate in toTell)
+            await CandidateEmails.OpeningCancelledAsync(db, email, links, logs, candidate, ct);
         return TypedResults.Ok(await OpeningQueries.Detail(db, db.Set<JobOpening>(), o.Uid, clock, ct));
+    }
+
+    /// <summary>
+    /// PLAN D118: the vacante's upcoming «Pendiente» interviews become «Cancelada», in the status change's transaction. Past
+    /// ones still waiting for a result keep «Pendiente», so «Marcar resultado» can record what happened.
+    /// </summary>
+    private static async Task CancelUpcomingInterviewsAsync(DbContext db, Guid openingId, DateTimeOffset now, CancellationToken ct)
+    {
+        var interviews = await db.Set<Interview>()
+            .Where(i => i.Outcome == InterviewOutcome.Pending && i.ScheduledAt > now
+                && db.Set<Candidates.Candidate>().Any(c => c.Uid == i.CandidateId && c.JobOpeningId == openingId))
+            .ToListAsync(ct);
+        foreach (var i in interviews)
+            i.Outcome = InterviewOutcome.Cancelled;
     }
 
     private static async Task<IResult> Duplicate(Guid id, DbContext db, RequestContext ctx, IClock clock, CancellationToken ct)

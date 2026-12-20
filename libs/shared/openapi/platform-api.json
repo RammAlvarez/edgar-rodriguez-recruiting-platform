@@ -9156,7 +9156,8 @@
           "in_process",
           "selected",
           "hired",
-          "closed"
+          "closed",
+          "paused"
         ]
       },
       "ApplicationStep": {
@@ -11094,6 +11095,12 @@
             "items": {
               "$ref": "#/components/schemas/StageCountDto"
             }
+          },
+          "statusReason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -12921,6 +12928,22 @@
           }
         }
       },
+      "InterviewClashDto": {
+        "required": [
+          "scheduledAt",
+          "openingName"
+        ],
+        "type": "object",
+        "properties": {
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "openingName": {
+            "type": "string"
+          }
+        }
+      },
       "InterviewDto": {
         "required": [
           "id",
@@ -12968,6 +12991,16 @@
               "null",
               "string"
             ]
+          },
+          "clash": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InterviewClashDto"
+              }
+            ]
           }
         }
       },
@@ -12975,7 +13008,8 @@
         "enum": [
           "pending",
           "attended",
-          "no_show"
+          "no_show",
+          "cancelled"
         ]
       },
       "InterviewRequest": {
@@ -13643,7 +13677,8 @@
           "period_in_review",
           "user_invited",
           "opening_assigned",
-          "client_comment"
+          "client_comment",
+          "opening_status_changed"
         ]
       },
       "NotificationsDto": {
@@ -13744,7 +13779,8 @@
           "visibleToClient",
           "notes",
           "recruiters",
-          "stageCounts"
+          "stageCounts",
+          "upcomingInterviews"
         ],
         "type": "object",
         "properties": {
@@ -13917,6 +13953,14 @@
             "items": {
               "$ref": "#/components/schemas/StageCountDto"
             }
+          },
+          "upcomingInterviews": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

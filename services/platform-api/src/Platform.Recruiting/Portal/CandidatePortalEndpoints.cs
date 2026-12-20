@@ -109,7 +109,8 @@ public static class CandidatePortalEndpoints
             {
                 var recruiter = r.RecruiterId is { } id ? recruiters.GetValueOrDefault(id) : null;
                 var outcome = Outcome(r.Stage, r.Status);
-                // Apto may still meet the company (PLAN D106): the next pending interview shows until a hire or a close.
+                // Apto may still meet the company (PLAN D106): the next pending interview shows until a hire or a close;
+                // never on a paused vacante (D118).
                 var interview = outcome is ApplicationOutcome.InProcess or ApplicationOutcome.Selected
                     ? interviews.GetValueOrDefault(r.Uid)
                     : null;
@@ -124,16 +125,19 @@ public static class CandidatePortalEndpoints
         CandidateStage.Hired => ApplicationOutcome.Hired,
         CandidateStage.NotSuitable or CandidateStage.Discarded => ApplicationOutcome.Closed,
         _ when opening is OpeningStatus.Cancelled or OpeningStatus.Filled => ApplicationOutcome.Closed,
+        _ when opening is OpeningStatus.Paused => ApplicationOutcome.Paused,
         CandidateStage.Suitable => ApplicationOutcome.Selected,
         _ => ApplicationOutcome.InProcess,
     };
 
-    public static ApplicationStep Step(CandidateStage stage, ApplicationOutcome outcome) => outcome != ApplicationOutcome.InProcess
-        ? ApplicationStep.Result
-        : stage switch
-        {
-            CandidateStage.Contacted => ApplicationStep.Contacted,
-            CandidateStage.Interview => ApplicationStep.Interview,
-            _ => ApplicationStep.Received,
-        };
+    /// <summary>A paused application keeps its step; Apto reads as Entrevista there, so a pause never hints «seleccionado» (D118).</summary>
+    public static ApplicationStep Step(CandidateStage stage, ApplicationOutcome outcome) =>
+        outcome is not (ApplicationOutcome.InProcess or ApplicationOutcome.Paused)
+            ? ApplicationStep.Result
+            : stage switch
+            {
+                CandidateStage.Contacted => ApplicationStep.Contacted,
+                CandidateStage.Interview or CandidateStage.Suitable => ApplicationStep.Interview,
+                _ => ApplicationStep.Received,
+            };
 }
