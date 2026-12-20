@@ -261,6 +261,7 @@ Seed codes: `INE`, `CURP`, `RFC`, `NSS`, `ACTA_NAC`, `DOMICILIO`, `ESTUDIOS`, `C
 | validated_at | timestamptz | when; a decision sent with a different `seenStatus` than the current one answers 409 (D116) |
 | rejection_reason | text | |
 | version | int | re-uploads create a new row; previous kept (`superseded_by`) |
+| xmin (system column) | xid | the row version, mapped as `PersonDocument.RowVersion` (EF concurrency token, no column added): a decision committed between the `seenStatus` check and the save fails the save and answers the same 409 (PLAN D116) |
 
 View `platform.person_document_completeness(person_id, template_id) → numeric(5,2)` used by both apps: required items whose current document is `validated` and not expired (`expires_at` null or ≥ today in America/Monterrey), truncated to two decimals (PLAN D66, D114, D115; `delivered` counted too until migration `ValidatedDocumentCompleteness`). The current document of a type is the row with `superseded_by IS NULL` (partial unique index); `superseded_by` is a deferrable FK so a re-upload swaps versions in one transaction.
 
@@ -374,7 +375,7 @@ Never exposed to `client` or candidate scopes.
 
 ### 4.5 `interviews`
 
-`(id, candidate_id, scheduled_at timestamptz, interviewer_id FK users, location/text, outcome interview_outcome default 'pending', notes, reminder_sent_at timestamptz null)`. `cancelled` is set by staff or when the vacante is cancelled (PLAN D118); `reminder_sent_at` marks the day-before email of job `interview-reminders` and is cleared when `scheduled_at` changes (D119).
+`(id, candidate_id, scheduled_at timestamptz, interviewer_id FK users, location/text, outcome interview_outcome default 'pending', notes, reminder_sent_at timestamptz null)`. `cancelled` is set by staff or when the vacante is cancelled (PLAN D118); `reminder_sent_at` marks the day-before email of job `interview-reminders` (set by a conditional claim before the send, so concurrent runs send once; a failed send is not retried) and is cleared when `scheduled_at` changes (D119).
 
 ### 4.6 `opening_comments`
 

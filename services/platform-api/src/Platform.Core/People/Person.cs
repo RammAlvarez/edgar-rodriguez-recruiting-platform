@@ -98,6 +98,12 @@ public sealed class PersonDocument : IStamped
     public int Version { get; set; } = 1;
     public Guid? SupersededBy { get; set; }
 
+    /// <summary>
+    /// Postgres <c>xmin</c>: «Validar» and «Rechazar» save only if nobody changed the row since it was read, so two reviewers
+    /// deciding at once get one decision and one 409 (PLAN D116).
+    /// </summary>
+    public uint RowVersion { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }

@@ -177,7 +177,7 @@ public sealed class DocumentTests(ApiFactory factory) : ApiTest(factory)
         var previous = await WithDb(db => db.Set<PersonDocument>().SingleAsync(d => d.Uid == first));
         Assert.Equal(second.GetProperty("id").GetGuid(), previous.SupersededBy);
 
-        var stale = await _admin.PostAsync($"/v1/documents/{first}/validate", null);
+        var stale = await _admin.PostAsJsonAsync($"/v1/documents/{first}/validate", new { seenStatus = "delivered" });
         Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
     }
 
@@ -195,13 +195,13 @@ public sealed class DocumentTests(ApiFactory factory) : ApiTest(factory)
         // Delivered but nobody reviewed them: nothing counts yet (PLAN D114).
         Assert.Equal("0.00", (await Checklist()).GetProperty("completeness").GetString());
 
-        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsync($"/v1/documents/{ine}/validate", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{ine}/validate", new { seenStatus = "delivered" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{curp}/validate", new { seenStatus = "delivered" })).StatusCode);
         Assert.Equal("33.33", (await Checklist()).GetProperty("completeness").GetString());
 
         Assert.Equal(["Indica el motivo del rechazo; la persona lo verá."],
             (await ErrorsOf(await _admin.PostAsJsonAsync($"/v1/documents/{rfc}/reject", new { reason = " " })))["reason"]);
-        await _admin.PostAsJsonAsync($"/v1/documents/{rfc}/reject", new { reason = "Ilegible" });
+        await _admin.PostAsJsonAsync($"/v1/documents/{rfc}/reject", new { reason = "Ilegible", seenStatus = "delivered" });
 
         var checklist = await Checklist();
         Assert.Equal("33.33", checklist.GetProperty("completeness").GetString());
@@ -256,7 +256,7 @@ public sealed class DocumentTests(ApiFactory factory) : ApiTest(factory)
         await Arrange();
         var doc = (await BodyOf(await Upload("INE"))).GetProperty("id").GetGuid();
 
-        Assert.Equal(["Indica hasta cuándo está vigente el documento."], (await ErrorsOf(await _admin.PostAsync($"/v1/documents/{doc}/validate", null)))["expiresAt"]);
+        Assert.Equal(["Indica hasta cuándo está vigente el documento."], (await ErrorsOf(await _admin.PostAsJsonAsync($"/v1/documents/{doc}/validate", new { seenStatus = "delivered" })))["expiresAt"]);
         Assert.Equal(["El documento ya está vencido; pide uno vigente."], (await ErrorsOf(await _admin.PostAsJsonAsync(
             $"/v1/documents/{doc}/validate", new { seenStatus = "delivered", expiresAt = "2020-01-01" })))["expiresAt"]);
 
@@ -276,7 +276,7 @@ public sealed class DocumentTests(ApiFactory factory) : ApiTest(factory)
         var doc = (await BodyOf(await Upload("INE"))).GetProperty("id").GetGuid();
         // Validated in the past, valid until a date that has gone by since.
         Factory.Clock.SetMonterrey(new DateTime(2025, 1, 10, 12, 0, 0));
-        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{doc}/validate", new { expiresAt = "2025-06-30" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{doc}/validate", new { seenStatus = "delivered", expiresAt = "2025-06-30" })).StatusCode);
         Factory.Clock.Now = null;
 
         var checklist = await Checklist();
@@ -318,6 +318,45 @@ public sealed class DocumentTests(ApiFactory factory) : ApiTest(factory)
         var overturned = await BodyOf(await lauraHttp.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "La foto está borrosa", seenStatus = "validated" }));
         Assert.Equal("rejected", overturned.GetProperty("status").GetString());
         Assert.NotEqual(validated.GetProperty("reviewedByName").GetString(), overturned.GetProperty("reviewedByName").GetString());
+    }
+
+    [Fact]
+    public async Task A_decision_without_the_status_the_page_showed_is_refused_with_400()
+    {
+        await Arrange();
+        var doc = (await BodyOf(await Upload("CURP"))).GetProperty("id").GetGuid();
+
+        Assert.Equal([DocumentEndpoints.SeenStatusRequired], (await ErrorsOf(await _admin.PostAsync($"/v1/documents/{doc}/validate", null)))["seenStatus"]);
+        Assert.Equal([DocumentEndpoints.SeenStatusRequired],
+            (await ErrorsOf(await _admin.PostAsJsonAsync($"/v1/documents/{doc}/validate", new { expiresAt = "2031-12-31" })))["seenStatus"]);
+        Assert.Equal([DocumentEndpoints.SeenStatusRequired],
+            (await ErrorsOf(await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Ilegible" })))["seenStatus"]);
+        Assert.Equal(DocumentStatus.Delivered, (await WithDb(db => db.Set<PersonDocument>().SingleAsync(d => d.Uid == doc))).Status);
+    }
+
+    [Fact]
+    public async Task A_decision_committed_between_the_check_and_the_save_fails_on_the_xmin_token()
+    {
+        await Arrange();
+        var doc = (await BodyOf(await Upload("CURP"))).GetProperty("id").GetGuid();
+
+        // Both reviewers read «Entregado»; the first decision commits, the second save loses on the row version (D116).
+        await WithDb(async first =>
+        {
+            var a = await first.Set<PersonDocument>().SingleAsync(d => d.Uid == doc);
+            await WithDb(async second =>
+            {
+                var b = await second.Set<PersonDocument>().SingleAsync(d => d.Uid == doc);
+                b.Status = DocumentStatus.Validated;
+                await second.SaveChangesAsync();
+            });
+            a.Status = DocumentStatus.Rejected;
+            a.RejectionReason = "Ilegible";
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => first.SaveChangesAsync());
+        });
+        var stored = await WithDb(db => db.Set<PersonDocument>().SingleAsync(d => d.Uid == doc));
+        Assert.Equal(DocumentStatus.Validated, stored.Status);
+        Assert.Null(stored.RejectionReason);
     }
 
     private static string Iso(DateOnly d) => d.ToString("O", CultureInfo.InvariantCulture);

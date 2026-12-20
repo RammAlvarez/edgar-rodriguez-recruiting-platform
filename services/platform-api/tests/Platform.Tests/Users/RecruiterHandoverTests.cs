@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Platform.Api.Auth;
 using Platform.Core.Access;
 using Platform.Core.Audit;
 using Platform.Core.Notifications;
@@ -215,6 +217,62 @@ public sealed class RecruiterHandoverTests(ApiFactory factory) : ApiTest(factory
     }
 
     [Fact]
+    public async Task Her_pending_interviews_still_to_come_go_to_the_replacement_and_past_ones_stay_hers()
+    {
+        await Arrange();
+        async Task<Guid> Schedule(Guid candidate, DateTimeOffset at, string outcome = "pending") =>
+            await IdOf(await _owner.PostAsJsonAsync($"/v1/candidates/{candidate}/interviews", new
+            {
+                scheduledAt = at,
+                interviewerId = _laura.Uid,
+                location = "Oficinas Mitras",
+                outcome,
+                notes = (string?)null,
+            }));
+        var now = Factory.Clock.UtcNow;
+        var upcoming = await Schedule(_open1, now.AddDays(3));
+        // On a candidate of Pedro's vacante: she interviews there although the application is not hers.
+        var other = await Capture(_supported, $"cand-{Guid.NewGuid():N}@example.test");
+        var upcomingElsewhere = await Schedule(other, now.AddDays(5));
+        var past = await Schedule(_open2, now.AddDays(-3), "attended");
+
+        var work = await BodyOf(await _owner.GetAsync($"/v1/users/{_laura.Uid}/workload"));
+        Assert.Equal(2, work.GetProperty("pendingInterviews").GetInt32());
+
+        Assert.Equal(HttpStatusCode.OK,
+            (await _owner.PutAsJsonAsync($"/v1/users/{_laura.Uid}", Edit(_laura, active: false, _monica.Uid))).StatusCode);
+
+        Task<Guid?> InterviewerOf(Guid id) =>
+            WithDb(db => db.Set<Interview>().Where(i => i.Uid == id).Select(i => i.InterviewerId).SingleAsync());
+        Assert.Equal(_monica.Uid, await InterviewerOf(upcoming));
+        Assert.Equal(_monica.Uid, await InterviewerOf(upcomingElsewhere));
+        Assert.Equal(_laura.Uid, await InterviewerOf(past));
+        var bell = await WithDb(db => db.Set<Notification>().Where(n => n.UserId == _monica.Uid && n.Kind == NotificationKind.WorkReassigned)
+            .OrderByDescending(n => n.Id).FirstAsync());
+        Assert.EndsWith("y tienes 2 entrevistas pendientes.", bell.Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_interviewer_with_only_pending_interviews_needs_a_replacement()
+    {
+        await Arrange();
+        var sofia = await Recruiter("Sofía Garza");
+        await IdOf(await _owner.PostAsJsonAsync($"/v1/candidates/{_open1}/interviews", new
+        {
+            scheduledAt = Factory.Clock.UtcNow.AddDays(2),
+            interviewerId = sofia.Uid,
+            location = (string?)null,
+            outcome = "pending",
+            notes = (string?)null,
+        }));
+
+        Assert.Equal([UserMessages.ReplacementRequired],
+            (await ErrorsOf(await _owner.PutAsJsonAsync($"/v1/users/{sofia.Uid}", Edit(sofia, active: false))))["replacementRecruiterId"]);
+        Assert.Equal(HttpStatusCode.OK,
+            (await _owner.PutAsJsonAsync($"/v1/users/{sofia.Uid}", Edit(sofia, active: false, _monica.Uid))).StatusCode);
+    }
+
+    [Fact]
     public async Task Deactivating_a_recruiter_with_no_work_needs_no_replacement()
     {
         var owner = await AsOwner();
@@ -242,5 +300,30 @@ public sealed class RecruiterHandoverTests(ApiFactory factory) : ApiTest(factory
         var write = await covering.PostAsJsonAsync($"/v1/openings/{_cancelled}/comments", new { body = "Hola", visibleToClient = false });
         Assert.Equal(HttpStatusCode.Forbidden, write.StatusCode);
         Assert.Equal(AccessMessages.CoverModeReadOnly, await DetailOf(write));
+
+        // An export reads: it goes through (it writes only its audit row).
+        var export = await covering.PostAsJsonAsync("/v1/recruiting-reports/exports", new { report = "open_openings", format = "xlsx" });
+        Assert.Equal(HttpStatusCode.OK, export.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("POST", "/v1/recruiting-reports/exports", true)]
+    [InlineData("POST", "/v1/payroll-reports/exports", true)]
+    [InlineData("POST", "/v1/payroll/periods/0193a8f0-0000-7000-8000-000000000001/exports", true)]
+    [InlineData("POST", "/v1/payroll/payment-batches/0193a8f0-0000-7000-8000-000000000001/download", true)]
+    [InlineData("POST", "/v1/card-batches/0193a8f0-0000-7000-8000-000000000001/download", true)]
+    [InlineData("GET", "/v1/openings", true)]
+    [InlineData("PUT", "/v1/recruiting-reports/exports", false)]
+    [InlineData("POST", "/v1/recruiting-reports/exports/extra", false)]
+    [InlineData("POST", "/v1/payroll/periods/not-a-guid/exports", false)]
+    [InlineData("POST", "/v1/payroll/periods/0193a8f0-0000-7000-8000-000000000001/close", false)]
+    [InlineData("POST", "/v1/payroll/payment-batches/0193a8f0-0000-7000-8000-000000000001/uploaded", false)]
+    [InlineData("POST", "/v1/openings/0193a8f0-0000-7000-8000-000000000001/comments", false)]
+    public void Cover_mode_of_an_inactive_recruiter_allows_only_reads_and_the_listed_exports(string method, string path, bool allowed)
+    {
+        var http = new DefaultHttpContext();
+        http.Request.Method = method;
+        http.Request.Path = path;
+        Assert.Equal(allowed, AuthenticationMiddleware.ReadsOnly(http.Request));
     }
 }

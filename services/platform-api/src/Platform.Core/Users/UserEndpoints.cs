@@ -65,13 +65,13 @@ public static partial class UserEndpoints
                 if (await db.Set<User>().AsNoTracking().SingleOrDefaultAsync(u => u.Uid == id, ct) is not { } user)
                     return ApiResults.NotFound(UserMessages.NotFound);
                 if (user.Role != UserRole.Recruiter)
-                    return TypedResults.Ok(new UserWorkloadDto(0, 0, 0, null, []));
+                    return TypedResults.Ok(new UserWorkloadDto(0, 0, 0, 0, null, []));
                 var work = await handover.WorkloadAsync(id, ct);
                 var options = await db.Set<User>().AsNoTracking()
                     .Where(u => u.Uid != id && u.IsActive && u.Role == UserRole.Recruiter).OrderBy(u => u.DisplayName)
                     .Select(u => new RecruiterOptionDto(u.Uid, u.DisplayName)).ToListAsync(ct);
                 var suggested = work.IsEmpty ? null : await handover.SuggestedReplacementAsync(id, ct);
-                return TypedResults.Ok(new UserWorkloadDto(work.LeadOpenings, work.SupportOpenings, work.OpenCandidates,
+                return TypedResults.Ok(new UserWorkloadDto(work.LeadOpenings, work.SupportOpenings, work.OpenCandidates, work.PendingInterviews,
                     options.Any(o => o.Id == suggested) ? suggested : null, options));
             })
             .WithName("GetUserWorkload").Produces<UserWorkloadDto>().ProducesProblem(StatusCodes.Status404NotFound).RequireAccess(Manage);
@@ -177,20 +177,28 @@ public static partial class UserEndpoints
                 return ApiResults.Conflict(UserMessages.EmailTaken);
         }
 
-        // PLAN D122: a Reclutador who stops being one (deactivated or another role) hands her open work to another one.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        // PLAN D122: a Reclutador who stops being one (deactivated or another role) hands her open work to another one. The
+        // checks run inside the transaction, after locking her row and the replacement's, so the workload is read at the
+        // moment it is handed over (work given to her meanwhile goes too) and the replacement cannot be deactivated meanwhile.
         Guid? replacement = null;
-        if (user.IsActive && user.Role == UserRole.Recruiter && (!r.IsActive || r.Role != UserRole.Recruiter)
-            && !(await handover.WorkloadAsync(user.Uid, ct)).IsEmpty)
+        if (user.IsActive && user.Role == UserRole.Recruiter && (!r.IsActive || r.Role != UserRole.Recruiter))
         {
-            if (r.ReplacementRecruiterId is not { } chosen)
-                return ApiResults.Validation(new Dictionary<string, string[]> { ["replacementRecruiterId"] = [UserMessages.ReplacementRequired] });
-            if (chosen == user.Uid
-                || !await db.Set<User>().AnyAsync(u => u.Uid == chosen && u.IsActive && u.Role == UserRole.Recruiter, ct))
-                return ApiResults.Validation(new Dictionary<string, string[]> { ["replacementRecruiterId"] = [UserMessages.ReplacementInvalid] });
-            replacement = chosen;
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM platform.users WHERE uid = {user.Uid} FOR UPDATE", ct);
+            if (!(await handover.WorkloadAsync(user.Uid, ct)).IsEmpty)
+            {
+                if (r.ReplacementRecruiterId is not { } chosen)
+                    return ApiResults.Validation(new Dictionary<string, string[]> { ["replacementRecruiterId"] = [UserMessages.ReplacementRequired] });
+                if (chosen != user.Uid)
+                    await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM platform.users WHERE uid = {chosen} FOR SHARE", ct);
+                if (chosen == user.Uid
+                    || !await db.Set<User>().AnyAsync(u => u.Uid == chosen && u.IsActive && u.Role == UserRole.Recruiter, ct))
+                    return ApiResults.Validation(new Dictionary<string, string[]> { ["replacementRecruiterId"] = [UserMessages.ReplacementInvalid] });
+                replacement = chosen;
+            }
         }
 
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
         var leavingName = user.DisplayName;
         user.DisplayName = r.DisplayName.Trim();
         user.Role = r.Role;

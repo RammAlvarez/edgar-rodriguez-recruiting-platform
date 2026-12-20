@@ -47,8 +47,8 @@ public sealed record RecruiterOptionDto(Guid Id, string DisplayName);
 /// What deactivating this user would hand over (PLAN D122): the counts for the dialog, the suggested replacement (the only apoyo
 /// of the vacantes she leads) and the active Reclutadores to choose from. All zero = nothing to reassign.
 /// </summary>
-public sealed record UserWorkloadDto(int LeadOpenings, int SupportOpenings, int OpenCandidates, Guid? SuggestedReplacementId,
-    IReadOnlyList<RecruiterOptionDto> Replacements);
+public sealed record UserWorkloadDto(int LeadOpenings, int SupportOpenings, int OpenCandidates, int PendingInterviews,
+    Guid? SuggestedReplacementId, IReadOnlyList<RecruiterOptionDto> Replacements);
 
 /// <summary>«Mi perfil»: what a staff user edits about themselves (PLAN D104).</summary>
 public sealed record UpdateMyProfileRequest(string? Phone);

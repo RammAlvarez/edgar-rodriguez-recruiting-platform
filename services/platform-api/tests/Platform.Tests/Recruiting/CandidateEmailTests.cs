@@ -95,7 +95,7 @@ public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
         var (_, person) = await Capture(email);
         var (doc, typeName) = await UploadIne(person);
 
-        var rejected = await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Imagen ilegible" });
+        var rejected = await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Imagen ilegible", seenStatus = "delivered" });
 
         Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
         // The staff toast says the candidate was told (PLAN D117).
@@ -109,7 +109,7 @@ public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
         // Validating sends nothing.
         var before = Factory.Email.To(email).Count;
         var (again, _) = await UploadIne(person);
-        await _admin.PostAsync($"/v1/documents/{again}/validate", null);
+        await _admin.PostAsJsonAsync($"/v1/documents/{again}/validate", new { seenStatus = "delivered" });
         Assert.Equal(before, Factory.Email.To(email).Count);
     }
 
@@ -130,7 +130,7 @@ public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
         foreach (var person in new[] { noEmail, registryOnly.Uid })
         {
             var (doc, _) = await UploadIne(person);
-            Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Ilegible" })).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Ilegible", seenStatus = "delivered" })).StatusCode);
         }
 
         Assert.Equal(sent, Factory.Email.Sent.Count);
@@ -233,7 +233,7 @@ public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
         var before = Factory.Email.To(email).Count;
 
         var (doc, _) = await UploadIne(person);
-        var rejected = await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Ilegible" });
+        var rejected = await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "Ilegible", seenStatus = "delivered" });
         Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
         // «Documento rechazado. No se envió correo al candidato.» (PLAN D117).
         Assert.False((await BodyOf(rejected)).GetProperty("candidateEmailed").GetBoolean());
@@ -271,7 +271,7 @@ public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
 
         // The bank-account statement is an employee document (Personal), not in the candidate template (D101, D102).
         var (doc, _) = await UploadIne(person, "CUENTA_BANCO");
-        var rejected = await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "CLABE ilegible" });
+        var rejected = await _admin.PostAsJsonAsync($"/v1/documents/{doc}/reject", new { reason = "CLABE ilegible", seenStatus = "delivered" });
         Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
         Assert.False((await BodyOf(rejected)).GetProperty("candidateEmailed").GetBoolean());
 

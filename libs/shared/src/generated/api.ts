@@ -4620,6 +4620,8 @@ export type components = {
             supportOpenings: number | string;
             /** Format: int32 */
             openCandidates: number | string;
+            /** Format: int32 */
+            pendingInterviews: number | string;
             /** Format: uuid */
             suggestedReplacementId: null | string;
             replacements: components["schemas"]["RecruiterOptionDto"][];

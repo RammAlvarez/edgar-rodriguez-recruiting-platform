@@ -63,7 +63,7 @@ public static class DocumentEndpoints
 
         var docs = v1.MapGroup("/documents/{id:guid}").WithTags("Documents");
 
-        // The body is optional (an older client sends none); a type that expires needs its date (PLAN D115).
+        // The status the page showed is required (PLAN D116); a type that expires needs its date (PLAN D115).
         docs.MapPost("/validate", (Guid id, ValidateDocumentRequest? r, DbContext db, RequestContext ctx, IClock clock, IPersonScope scope,
                 CancellationToken ct) =>
                 Review(db, scope, clock, id, r?.SeenStatus, (d, type, today) =>
@@ -219,10 +219,15 @@ public static class DocumentEndpoints
 
     public const string AlreadyReviewed = "Alguien más ya revisó este documento.";
 
+    public const string SeenStatusRequired = "Falta el estado que mostraba la página; recarga la página e inténtalo de nuevo.";
+
     /// <summary>
-    /// Validate or reject the current version. <paramref name="seen"/> is the status the reviewer's page showed: a document
-    /// decided since then answers 409 instead of silently overturning the other decision (PLAN D116). <paramref name="apply"/>
-    /// returns a 400 to refuse the change; <paramref name="saved"/> runs after the save and says whether the candidate was emailed.
+    /// Validate or reject the current version. <paramref name="seen"/> is the status the reviewer's page showed, required (400
+    /// without it): a document decided since then answers 409 instead of silently overturning the other decision (PLAN D116).
+    /// The check is atomic: the save is conditional on the row's <c>xmin</c> (<see cref="PersonDocument.RowVersion"/>), so a
+    /// decision committed between the read and the save also answers 409, and the audit row goes in the same save.
+    /// <paramref name="apply"/> returns a 400 to refuse the change; <paramref name="saved"/> runs after the save and says
+    /// whether the candidate was emailed.
     /// </summary>
     private static async Task<IResult> Review(DbContext db, IPersonScope scope, IClock clock, Guid id, DocumentStatus? seen,
         Func<PersonDocument, DocumentType, DateOnly, IResult?> apply, CancellationToken ct, Func<PersonDocument, Task<bool>>? saved = null)
@@ -232,13 +237,23 @@ public static class DocumentEndpoints
             return ApiResults.NotFound(NotFound);
         if (doc.SupersededBy is not null)
             return ApiResults.Conflict("Hay una versión más reciente de este documento; revisa esa.");
+        if (seen is not { } s)
+            return ApiResults.Validation(new Dictionary<string, string[]> { ["seenStatus"] = [SeenStatusRequired] });
         var today = clock.Today();
-        if (seen is { } s && s != PersonDocumentDto.EffectiveStatus(doc, today))
+        if (s != PersonDocumentDto.EffectiveStatus(doc, today))
             return ApiResults.Conflict(AlreadyReviewed);
         var type = await db.Set<DocumentType>().AsNoTracking().SingleAsync(t => t.Uid == doc.DocumentTypeId, ct);
         if (apply(doc, type, today) is { } refused)
             return refused;
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Someone decided (or replaced) it between the read and this save.
+            return ApiResults.Conflict(AlreadyReviewed);
+        }
         bool? emailed = saved is null ? null : await saved(doc);
         var reviewer = (await ReviewerNames(db, [doc], ct)).GetValueOrDefault(doc.ValidatedBy ?? Guid.Empty);
         var dto = PersonDocumentDto.From(doc, today, reviewer);

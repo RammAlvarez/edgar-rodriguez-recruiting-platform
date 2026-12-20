@@ -11,7 +11,8 @@ namespace Platform.Recruiting.Recruiters;
 /// <summary>
 /// <see cref="IRecruiterHandover"/> (PLAN D122): what a leaving Reclutador still carries and who gets it. A vacante is hers to
 /// hand over while it is open, in process or paused; filled and cancelled ones keep her as history, and so do her closed
-/// applications (Contratado, No apto, Descartado). Candidates without a recruiter follow the líder already (D72).
+/// applications (Contratado, No apto, Descartado). Candidates without a recruiter follow the líder already (D72). Interviews
+/// still to come (Pendiente, in the future) where she is the entrevistador go to the replacement too; past ones keep her.
 /// </summary>
 public sealed class RecruiterHandover(DbContext db, RequestContext ctx, IClock clock) : IRecruiterHandover
 {
@@ -26,10 +27,17 @@ public sealed class RecruiterHandover(DbContext db, RequestContext ctx, IClock c
         db.Set<Candidate>().Where(c => c.RecruiterId == recruiterId && !ClosedStages.Contains(c.Stage)
             && db.Set<JobOpening>().Any(o => o.Uid == c.JobOpeningId && Live.Contains(o.Status)));
 
+    private IQueryable<Interview> PendingInterviews(Guid recruiterId)
+    {
+        var now = clock.UtcNow;
+        return db.Set<Interview>().Where(i => i.InterviewerId == recruiterId && i.Outcome == InterviewOutcome.Pending && i.ScheduledAt > now);
+    }
+
     public async Task<RecruiterWorkload> WorkloadAsync(Guid recruiterId, CancellationToken ct)
     {
         var slots = await Slots(recruiterId).Select(r => r.IsLead).ToListAsync(ct);
-        return new RecruiterWorkload(slots.Count(l => l), slots.Count(l => !l), await OpenApplications(recruiterId).CountAsync(ct));
+        return new RecruiterWorkload(slots.Count(l => l), slots.Count(l => !l), await OpenApplications(recruiterId).CountAsync(ct),
+            await PendingInterviews(recruiterId).CountAsync(ct));
     }
 
     public async Task<Guid?> SuggestedReplacementAsync(Guid recruiterId, CancellationToken ct)
@@ -87,7 +95,11 @@ public sealed class RecruiterHandover(DbContext db, RequestContext ctx, IClock c
         foreach (var c in applications)
             c.RecruiterId = replacementId;
 
-        if (Summary(led, supported, applications.Count) is { } body)
+        var interviews = await PendingInterviews(recruiterId).ToListAsync(ct);
+        foreach (var i in interviews)
+            i.InterviewerId = replacementId;
+
+        if (Summary(led, supported, applications.Count, interviews.Count) is { } body)
         {
             var now = clock.UtcNow;
             await Notifier.NotifyAsync(db, [replacementId], new NotificationDraft(NotificationKind.WorkReassigned,
@@ -96,8 +108,8 @@ public sealed class RecruiterHandover(DbContext db, RequestContext ctx, IClock c
         await db.SaveChangesAsync(ct);
     }
 
-    /// <summary>«Ahora lideras 2 vacantes, apoyas 1 vacante y llevas 5 candidatos en proceso.»</summary>
-    public static string? Summary(int led, int supported, int candidates)
+    /// <summary>«Ahora lideras 2 vacantes, apoyas 1 vacante, llevas 5 candidatos en proceso y tienes 2 entrevistas pendientes.»</summary>
+    public static string? Summary(int led, int supported, int candidates, int interviews = 0)
     {
         var parts = new List<string>();
         if (led > 0)
@@ -106,6 +118,8 @@ public sealed class RecruiterHandover(DbContext db, RequestContext ctx, IClock c
             parts.Add($"apoyas {supported} {(supported == 1 ? "vacante" : "vacantes")}");
         if (candidates > 0)
             parts.Add($"llevas {candidates} {(candidates == 1 ? "candidato" : "candidatos")} en proceso");
+        if (interviews > 0)
+            parts.Add($"tienes {interviews} {(interviews == 1 ? "entrevista pendiente" : "entrevistas pendientes")}");
         if (parts.Count == 0)
             return null;
         var list = parts.Count == 1 ? parts[0] : $"{string.Join(", ", parts[..^1])} y {parts[^1]}";

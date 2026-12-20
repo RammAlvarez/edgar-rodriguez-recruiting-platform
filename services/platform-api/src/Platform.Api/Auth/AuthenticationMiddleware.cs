@@ -25,12 +25,48 @@ public sealed class AuthenticationMiddleware(RequestDelegate next)
         || request.Path.StartsWithSegments("/v1/me/mfa", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// What cover mode of an inactive recruiter allows: reads, and the Administrador's own bell and session (not hers).
+    /// What cover mode of an inactive recruiter allows: reads, the read-style POSTs in <see cref="ReadStylePosts"/> (exports and
+    /// downloads, which only write their audit row), and the Administrador's own bell and session (not hers).
     /// </summary>
-    private static bool ReadsOnly(HttpRequest request) =>
+    public static bool ReadsOnly(HttpRequest request) =>
         HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) || HttpMethods.IsOptions(request.Method)
+        || (HttpMethods.IsPost(request.Method) && IsReadStylePost(request.Path))
         || request.Path.StartsWithSegments("/v1/me", StringComparison.OrdinalIgnoreCase)
         || request.Path.StartsWithSegments("/v1/notifications", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The POSTs that read: they build a file from data the caller may already see and write only the export's audit row.
+    /// An explicit list of whole routes (<c>{id}</c> must be a GUID), never a pattern, so no write can slip through by its path.
+    /// A new export route is added here on purpose.
+    /// </summary>
+    public static readonly string[] ReadStylePosts =
+    [
+        "/v1/recruiting-reports/exports",
+        "/v1/payroll-reports/exports",
+        "/v1/payroll/periods/{id}/exports",
+        "/v1/payroll/payment-batches/{id}/download",
+        "/v1/card-batches/{id}/download",
+    ];
+
+    private static bool IsReadStylePost(PathString path)
+    {
+        var segments = (path.Value ?? "").TrimEnd('/').Split('/');
+        return ReadStylePosts.Any(route =>
+        {
+            var template = route.Split('/');
+            if (template.Length != segments.Length)
+                return false;
+            for (var i = 0; i < template.Length; i++)
+            {
+                var ok = template[i] == "{id}"
+                    ? Guid.TryParse(segments[i], out _)
+                    : string.Equals(template[i], segments[i], StringComparison.OrdinalIgnoreCase);
+                if (!ok)
+                    return false;
+            }
+            return true;
+        });
+    }
 
     public async Task InvokeAsync(HttpContext http, RequestContext ctx, IAuthProvider auth, DbContext db)
     {

@@ -179,7 +179,7 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(HttpStatusCode.NotFound, (await me.GetAsync($"/v1/documents/{others.GetProperty("id").GetGuid()}/url")).StatusCode);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await me.PostAsync($"/v1/documents/{docId}/validate", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await me.PostAsJsonAsync($"/v1/documents/{docId}/reject", new { reason = "x" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await me.PostAsJsonAsync($"/v1/documents/{docId}/reject", new { reason = "x", seenStatus = "delivered" })).StatusCode);
 
         // Her own view is not a third-party access; the recruiter's is logged.
         Assert.False(await WithDb(db => db.Set<DataAccessEntry>().AnyAsync(e => e.DocumentId == docId)));
@@ -195,7 +195,7 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
         var (_, personId) = await Capture(email);
         var me = AsEmail(email);
         var doc = await Upload(me, personId, (await DocumentTypes())["INE"]);
-        await _admin.PostAsJsonAsync($"/v1/documents/{doc.GetProperty("id").GetGuid()}/reject", new { reason = "Imagen ilegible" });
+        await _admin.PostAsJsonAsync($"/v1/documents/{doc.GetProperty("id").GetGuid()}/reject", new { reason = "Imagen ilegible", seenStatus = "delivered" });
 
         var ine = (await BodyOf(await me.GetAsync("/v1/candidate-portal/documents"))).GetProperty("items").EnumerateArray()
             .Single(i => i.GetProperty("code").GetString() == "INE").GetProperty("current");

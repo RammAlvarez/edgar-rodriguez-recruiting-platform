@@ -48,6 +48,8 @@ internal sealed class PersonDocumentConfiguration : IEntityTypeConfiguration<Per
         b.HasStamps();
         b.Property(d => d.Status).HasDefaultValue(DocumentStatus.Delivered).HasSentinel(DocumentStatus.Delivered);
         b.Property(d => d.Version).HasDefaultValue(1).HasSentinel(1);
+        // Optimistic concurrency on the system column xmin (PLAN D116): no column is added.
+        b.Property(d => d.RowVersion).IsRowVersion();
         b.HasIndex(d => d.StorageKey).IsUnique();
         // The current document of each type.
         b.HasIndex(d => new { d.PersonId, d.DocumentTypeId }).IsUnique().HasFilter("superseded_by IS NULL")

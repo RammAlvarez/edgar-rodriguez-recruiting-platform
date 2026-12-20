@@ -2,11 +2,12 @@ namespace Platform.Core.Users;
 
 /// <summary>
 /// What a Reclutador still carries (PLAN D122): vacantes she leads or supports that are not closed (open, in process or
-/// paused) and her candidates still in process on them. Filled and cancelled vacantes and closed applications are history.
+/// paused), her candidates still in process on them and the interviews still to come where she is the entrevistador.
+/// Filled and cancelled vacantes, closed applications and past or decided interviews are history.
 /// </summary>
-public sealed record RecruiterWorkload(int LeadOpenings, int SupportOpenings, int OpenCandidates)
+public sealed record RecruiterWorkload(int LeadOpenings, int SupportOpenings, int OpenCandidates, int PendingInterviews = 0)
 {
-    public bool IsEmpty => LeadOpenings == 0 && SupportOpenings == 0 && OpenCandidates == 0;
+    public bool IsEmpty => LeadOpenings == 0 && SupportOpenings == 0 && OpenCandidates == 0 && PendingInterviews == 0;
 }
 
 /// <summary>
@@ -22,8 +23,9 @@ public interface IRecruiterHandover
 
     /// <summary>
     /// Inside the caller's transaction, and saved: líder → <paramref name="replacementId"/>; her apoyo slots removed (or given to
-    /// the replacement when the vacante would have nobody left); her open applications' recruiter → the replacement; one bell
-    /// to the replacement summarising it. Closed applications and closed vacantes keep her.
+    /// the replacement when the vacante would have nobody left); her open applications' recruiter → the replacement; her
+    /// pending interviews still to come → the replacement as entrevistador; one bell to the replacement summarising it.
+    /// Closed applications, closed vacantes and past interviews keep her.
     /// </summary>
     Task HandOverAsync(Guid recruiterId, string recruiterName, Guid replacementId, CancellationToken ct);
 }

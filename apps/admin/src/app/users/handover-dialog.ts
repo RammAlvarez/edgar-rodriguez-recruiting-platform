@@ -20,18 +20,29 @@ export interface HandoverData {
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** «Lidera 2 vacantes, apoya 1 y tiene 5 candidatos en proceso.» — only the parts that are not zero. */
-export function workloadText(
-  w: Pick<UserWorkloadDto, 'leadOpenings' | 'supportOpenings' | 'openCandidates'>,
-): string {
+type Workload = Pick<
+  UserWorkloadDto,
+  'leadOpenings' | 'supportOpenings' | 'openCandidates' | 'pendingInterviews'
+>;
+
+/**
+ * «Lidera 2 vacantes, apoya 1, tiene 5 candidatos en proceso y 2 entrevistas pendientes.» — only the parts that are not
+ * zero.
+ */
+export function workloadText(w: Workload): string {
   const lead = Number(w.leadOpenings);
   const support = Number(w.supportOpenings);
   const candidates = Number(w.openCandidates);
+  const interviews = Number(w.pendingInterviews);
   const parts = [
     lead > 0 ? `lidera ${count(lead, 'vacante', 'vacantes')}` : null,
     // «apoya 1» reads alone after «lidera N vacantes»; otherwise it names what.
     support > 0 ? `apoya ${lead > 0 ? support : count(support, 'vacante', 'vacantes')}` : null,
     candidates > 0 ? `tiene ${count(candidates, 'candidato', 'candidatos')} en proceso` : null,
+    // «tiene» is said once: after the candidates the interviews follow without it.
+    interviews > 0
+      ? `${candidates > 0 ? '' : 'tiene '}${count(interviews, 'entrevista pendiente', 'entrevistas pendientes')}`
+      : null,
   ].filter((p): p is string => p !== null);
   if (parts.length === 0) return '';
   const text =
@@ -41,10 +52,14 @@ export function workloadText(
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 
-export function hasWork(
-  w: Pick<UserWorkloadDto, 'leadOpenings' | 'supportOpenings' | 'openCandidates'>,
-): boolean {
-  return Number(w.leadOpenings) + Number(w.supportOpenings) + Number(w.openCandidates) > 0;
+export function hasWork(w: Workload): boolean {
+  return (
+    Number(w.leadOpenings) +
+      Number(w.supportOpenings) +
+      Number(w.openCandidates) +
+      Number(w.pendingInterviews) >
+    0
+  );
 }
 
 /**

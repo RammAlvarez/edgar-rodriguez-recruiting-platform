@@ -13,14 +13,14 @@ public sealed record ConfirmDocumentRequest(Guid DocumentTypeId, string StorageK
     DateOnly? ExpiresAt);
 
 /// <summary>
-/// «Validar» (PLAN D115, D116). <see cref="SeenStatus"/> is the status the reviewer saw; a document decided since answers 409.
+/// «Validar» (PLAN D115, D116). <see cref="SeenStatus"/> is the status the reviewer saw, required (400 without it, checked by
+/// the endpoint so a missing body gets the same Spanish message); a document decided since answers 409.
 /// For a type that expires the date is asked: <see cref="ExpiresAt"/> («Vigente hasta») when the type has no fixed validity,
-/// <see cref="IssuedAt"/> («Fecha de emisión») when it has one, the expiry being the issue date plus the type's days. The
-/// body is optional so an older client still validates a type without expiry.
+/// <see cref="IssuedAt"/> («Fecha de emisión») when it has one, the expiry being the issue date plus the type's days.
 /// </summary>
 public sealed record ValidateDocumentRequest(DocumentStatus? SeenStatus, DateOnly? IssuedAt, DateOnly? ExpiresAt);
 
-/// <summary>«Rechazar»; <see cref="SeenStatus"/> as in <see cref="ValidateDocumentRequest"/> (PLAN D116).</summary>
+/// <summary>«Rechazar»; <see cref="SeenStatus"/> as in <see cref="ValidateDocumentRequest"/>, required (PLAN D116).</summary>
 public sealed record RejectDocumentRequest(string Reason, DocumentStatus? SeenStatus = null);
 
 /// <summary>
@@ -145,6 +145,9 @@ internal sealed class ConfirmDocumentRequestValidator : AbstractValidator<Confir
 
 internal sealed class RejectDocumentRequestValidator : AbstractValidator<RejectDocumentRequest>
 {
-    public RejectDocumentRequestValidator() =>
+    public RejectDocumentRequestValidator()
+    {
         RuleFor(r => r.Reason).NotEmpty().WithMessage("Indica el motivo del rechazo; la persona lo verá.").MaximumLength(300).WithMessage("Admite hasta 300 caracteres.");
+        RuleFor(r => r.SeenStatus).NotNull().WithMessage(DocumentEndpoints.SeenStatusRequired);
+    }
 }

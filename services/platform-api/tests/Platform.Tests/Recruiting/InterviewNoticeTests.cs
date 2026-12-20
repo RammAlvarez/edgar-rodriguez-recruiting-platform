@@ -191,6 +191,67 @@ public sealed class InterviewNoticeTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task On_a_paused_vacante_scheduling_or_rescheduling_an_interview_emails_nothing()
+    {
+        await Arrange();
+        var email = NewEmail();
+        var (candidate, _) = await Capture(email);
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/openings/{_opening}/status",
+            new { status = "paused", reason = "Presupuesto" })).StatusCode);
+        var before = Factory.Email.To(email).Count;
+
+        // D118 hides the interview from the candidate while the vacante is paused, so no email names it (D119).
+        var id = (await Schedule(candidate, "2027-01-13T16:30:00Z")).GetProperty("id").GetGuid();
+        await Edit(candidate, id, Body("2027-01-14T18:00:00Z", "Sucursal Norte"));
+
+        Assert.Equal(before, Factory.Email.To(email).Count);
+    }
+
+    [Fact]
+    public async Task Two_reminder_runs_at_once_send_each_reminder_once()
+    {
+        await Arrange();
+        var emails = new List<string>();
+        for (var n = 0; n < 4; n++)
+        {
+            var email = NewEmail();
+            emails.Add(email);
+            var (candidate, _) = await Capture(email, await NewOpening($"Puesto {n}"));
+            await Schedule(candidate, $"2027-01-05T1{n}:30:00Z");
+        }
+
+        var runs = await Task.WhenAll(Reminders(), Reminders());
+
+        Assert.Equal(4, runs.Sum());
+        Assert.All(emails, e => Assert.Single(Factory.Email.To(e), m => m.Subject.StartsWith("Mañana", StringComparison.Ordinal)));
+        Assert.Equal(0, await Reminders());
+    }
+
+    [Fact]
+    public async Task A_reminder_whose_send_fails_after_the_claim_is_not_retried()
+    {
+        await Arrange();
+        var email = NewEmail();
+        var (candidate, _) = await Capture(email);
+        var id = (await Schedule(candidate, "2027-01-05T15:30:00Z")).GetProperty("id").GetGuid();
+
+        Factory.Email.Fail = true;
+        try
+        {
+            Assert.Equal(0, await Reminders());
+        }
+        finally
+        {
+            Factory.Email.Fail = false;
+        }
+
+        // Best-effort (D119): claimed, logged, and not sent again by the next run.
+        Assert.NotNull(await WithDb(db => db.Set<Interview>().Where(i => i.Uid == id).Select(i => i.ReminderSentAt).SingleAsync()));
+        Assert.Equal(0, await Reminders());
+        Assert.DoesNotContain(Factory.Email.To(email), m => m.Subject.StartsWith("Mañana", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Another_pending_interview_of_the_same_person_within_an_hour_is_a_warning_not_a_refusal()
     {
         await Arrange();

@@ -21,20 +21,24 @@ public static partial class CandidateEmails
 {
     private static readonly CultureInfo Mx = CultureInfo.GetCultureInfo("es-MX");
 
-    /// <summary>A new interview of the application; <c>false</c> when there is no email or the provider failed.</summary>
-    /// Only an open application is told: an interview recorded for a candidate already out of the process sends nothing.
+    /// <summary>
+    /// A new interview of the application; <c>false</c> when there is no email or the provider failed. Only an open
+    /// application on a vacante that is not paused is told: an interview recorded for a candidate already out of the process
+    /// sends nothing, and a paused vacante shows no interview to the candidate (D118, D119).
+    /// </summary>
     public static Task<bool> InterviewAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs, Guid candidateId,
         DateTimeOffset scheduledAt, string? location, CancellationToken ct) =>
         SendAsync(db, email, logs, candidateId, "interview", openOnly: true,
-            (to, first, opening) => Interview(to, first, opening, scheduledAt, location, links.Candidates), ct);
+            (to, first, opening) => Interview(to, first, opening, scheduledAt, location, links.Candidates), ct, notPaused: true);
 
     /// <summary>
-    /// The interview's date, time or place changed (PLAN D119): the new details. Only an open application is told (D107).
+    /// The interview's date, time or place changed (PLAN D119): the new details. Only an open application on a vacante that
+    /// is not paused is told (D107, D118).
     /// </summary>
     public static Task<bool> InterviewChangedAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs,
         Guid candidateId, DateTimeOffset scheduledAt, string? location, CancellationToken ct) =>
         SendAsync(db, email, logs, candidateId, "interview_changed", openOnly: true,
-            (to, first, opening) => InterviewChanged(to, first, opening, scheduledAt, location, links.Candidates), ct);
+            (to, first, opening) => InterviewChanged(to, first, opening, scheduledAt, location, links.Candidates), ct, notPaused: true);
 
     /// <summary>Staff cancelled an upcoming interview (PLAN D119). Only an open application is told (D107).</summary>
     public static Task<bool> InterviewCancelledAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs,

@@ -46,7 +46,7 @@ public sealed class DemoPathTests(ApiFactory factory) : ApiTest(factory)
             Factory.Storage.Put(key, 1000, "application/pdf");
             var doc = await BodyOf(await admin.PostAsJsonAsync($"/v1/people/{personId}/documents",
                 new { documentTypeId = types[code], storageKey = key, originalFilename = $"{code}.pdf", issuedAt = (string?)null, expiresAt = (string?)null }));
-            Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/v1/documents/{doc.GetProperty("id").GetGuid()}/validate", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"/v1/documents/{doc.GetProperty("id").GetGuid()}/validate", new { seenStatus = "delivered" })).StatusCode);
         }
         var after = await BodyOf(await admin.GetAsync($"/v1/people/{personId}/documents"));
         Assert.NotEqual(before, after.GetProperty("completeness").GetString());
@@ -124,7 +124,7 @@ public sealed class DemoPathTests(ApiFactory factory) : ApiTest(factory)
         var checklist = await BodyOf(await recruiter.GetAsync($"/v1/people/{personId}/documents"));
         var current = checklist.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("code").GetString() == "INE").GetProperty("current");
         Assert.Equal("delivered", current.GetProperty("status").GetString());
-        Assert.Equal(HttpStatusCode.OK, (await recruiter.PostAsync($"/v1/documents/{current.GetProperty("id").GetGuid()}/validate", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await recruiter.PostAsJsonAsync($"/v1/documents/{current.GetProperty("id").GetGuid()}/validate", new { seenStatus = "delivered" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await recruiter.PostAsJsonAsync($"/v1/candidates/{candidateId}/stage", new { stage = "suitable" })).StatusCode);
 
         var seen = Assert.Single((await BodyOf(await portal.GetAsync($"/v1/client-portal/openings/{vacanteId}")))
