@@ -5,7 +5,10 @@ using Platform.Recruiting.Candidates;
 
 namespace Platform.Recruiting.Openings;
 
-/// <summary>A row of Vacantes / Mis vacantes. <see cref="DisplayName"/> is the only way a vacante is named (SPEC D30).</summary>
+/// <summary>
+/// A row of Vacantes / Mis vacantes. <see cref="DisplayName"/> is the only way a vacante is named (SPEC D30).
+/// <see cref="VisibleToClient"/>: the «Visible / Oculta» chip (audit R-9, A-11; PLAN D144).
+/// </summary>
 public sealed record OpeningListItemDto(
     Guid Id,
     string DisplayName,
@@ -24,12 +27,17 @@ public sealed record OpeningListItemDto(
     int DaysOpen,
     Guid? LeadRecruiterId,
     string? LeadRecruiterName,
-    DateTimeOffset? LastActivityAt = null);
+    DateTimeOffset? LastActivityAt = null,
+    bool VisibleToClient = true);
 
 public sealed record OpeningRecruiterDto(Guid UserId, string DisplayName, bool IsLead, DateOnly AssignedAt);
 
 public sealed record StageCountDto(CandidateStage Stage, int Count);
 
+/// <summary>
+/// «Detalle de vacante». <see cref="ClientPortalUsers"/>: the client's active portal users, for the header chip «Visible para el
+/// cliente · N usuarios» (PLAN D144).
+/// </summary>
 public sealed record OpeningDetailDto(
     Guid Id,
     string DisplayName,
@@ -61,7 +69,8 @@ public sealed record OpeningDetailDto(
     string? Notes,
     IReadOnlyList<OpeningRecruiterDto> Recruiters,
     IReadOnlyList<StageCountDto> StageCounts,
-    int UpcomingInterviews);
+    int UpcomingInterviews,
+    int ClientPortalUsers = 0);
 
 /// <summary>An option of the «Vacante» dropdown of «Nuevo candidato»: open / in-process vacantes only (SPEC §4.2).</summary>
 public sealed record OpeningOptionDto(Guid Id, string DisplayName, int HeadcountRequested, int Hired, string? LeadRecruiterName,

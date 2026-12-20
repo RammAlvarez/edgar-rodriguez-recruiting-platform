@@ -18,6 +18,7 @@ import { ClientPanel, type ClientPanelData } from './client-panel';
 import { ContactPanel, type ContactPanelData } from './contact-panel';
 import { SitePanel, type SitePanelData } from './site-panel';
 import { DaysPipe } from '../data/days';
+import { visibilityChip } from '../openings/visibility';
 
 /** Reclutamiento → Clientes → detail (SPEC §4.5): counters, Vacantes with «Nueva vacante» (Cliente preset), Contactos with «Invitar al portal», Sitios. */
 @Component({
@@ -64,6 +65,9 @@ import { DaysPipe } from '../data/days';
                     <div class="title">
                       {{ o.displayName }}
                       <span class="pill" [class]="statusOf(o).tone">{{ statusOf(o).label }}</span>
+                      <!-- PLAN D144: whether this client sees it in the portal. -->
+                      @let v = visibility(o);
+                      <span class="pill" [class]="v.tone" [matTooltip]="v.tooltip">{{ v.label }}</span>
                     </div>
                     <div class="muted">{{ o.hired }} de {{ o.headcountRequested }} contratados · {{ o.daysOpen | days: 'text' }} · {{ o.leadRecruiterName ?? 'Sin líder' }}</div>
                   </div>
@@ -172,6 +176,10 @@ export class ClientDetail {
 
   statusOf(o: OpeningListItemDto) {
     return OPENING_STATUS[o.status];
+  }
+
+  visibility(o: OpeningListItemDto) {
+    return visibilityChip(o.visibleToClient ?? true);
   }
 
   openOpening(id: string): void {

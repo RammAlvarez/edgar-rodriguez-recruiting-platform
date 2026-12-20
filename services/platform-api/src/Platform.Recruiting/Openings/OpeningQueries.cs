@@ -55,7 +55,8 @@ public static class OpeningQueries
         var today = clock.Today();
         return rows.Select(r => new OpeningListItemDto(r.o.Uid, names[r.o.Uid], r.o.ClientId, r.Client, r.o.PositionName, r.o.ZoneId,
             r.Zone, r.o.HeadcountRequested, r.Hired, r.Candidates, r.o.Priority, r.o.Status, r.o.RequestedAt, r.o.FilledAt,
-            r.o.DaysOpen(today), r.o.LeadRecruiterId, r.Lead, new[] { r.LastEvent, r.LastMove, r.LastComment }.Max())).ToList();
+            r.o.DaysOpen(today), r.o.LeadRecruiterId, r.Lead, new[] { r.LastEvent, r.LastMove, r.LastComment }.Max(), r.o.VisibleToClient))
+            .ToList();
     }
 
     public static async Task<OpeningDetailDto?> Detail(DbContext db, IQueryable<JobOpening> scope, Guid id, IClock clock,
@@ -75,6 +76,8 @@ public static class OpeningQueries
         var now = clock.UtcNow;
         var upcoming = await db.Set<Interview>().CountAsync(i => i.Outcome == InterviewOutcome.Pending && i.ScheduledAt > now
             && db.Set<Candidate>().Any(c => c.Uid == i.CandidateId && c.JobOpeningId == o.Uid), ct);
+        // PLAN D144: who would see it — the client's active portal users.
+        var portalUsers = await db.Set<User>().CountAsync(u => u.Role == UserRole.Client && u.ClientId == o.ClientId && u.IsActive, ct);
         return new OpeningDetailDto(o.Uid, name, o.ClientId, client, o.ZoneId, zone, o.PositionName, o.HeadcountRequested,
             stages.GetValueOrDefault(CandidateStage.Hired), o.MonthlySalary, o.Benefits, o.Schedule, o.PaymentBankIds,
             o.EducationLevelId, o.YearsExperience, o.RequiredExperience, o.GenderRequirement, o.AgeRange, o.Priority, o.Status,
@@ -82,6 +85,6 @@ public static class OpeningQueries
             o.LeadRecruiterId is { } lead ? users.GetValueOrDefault(lead) : null, o.DocumentTemplateId, o.VisibleToClient, o.Notes,
             o.Recruiters.OrderByDescending(r => r.IsLead).ThenBy(r => users.GetValueOrDefault(r.UserId))
                 .Select(r => new OpeningRecruiterDto(r.UserId, users.GetValueOrDefault(r.UserId) ?? "", r.IsLead, r.AssignedAt)).ToList(),
-            Enum.GetValues<CandidateStage>().Select(s => new StageCountDto(s, stages.GetValueOrDefault(s))).ToList(), upcoming);
+            Enum.GetValues<CandidateStage>().Select(s => new StageCountDto(s, stages.GetValueOrDefault(s))).ToList(), upcoming, portalUsers);
     }
 }

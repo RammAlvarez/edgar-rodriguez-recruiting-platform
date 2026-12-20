@@ -56,6 +56,19 @@ import { CommentThread } from './comment-thread';
             </div>
           }
         </div>
+        <!-- Audit C-4, PLAN D144: the client-safe terms of the job order; never Sexo or Edad. -->
+        <section class="terms list-card" aria-labelledby="terms-title">
+          <h2 id="terms-title" class="section">Datos de la vacante</h2>
+          <dl>
+            <dt>Puesto</dt><dd>{{ d.terms.positionName }}</dd>
+            <dt>Vacantes solicitadas</dt><dd>{{ d.terms.headcountRequested }}</dd>
+            <dt>Turno / horario</dt><dd>{{ d.terms.schedule || '—' }}</dd>
+            <dt>Zona</dt><dd>{{ d.terms.zoneName || '—' }}</dd>
+            <dt>Sueldo mensual</dt><dd>{{ (d.terms.monthlySalary | money: true) || '—' }}</dd>
+            <dt>Prestaciones</dt><dd>{{ d.terms.benefits.join(', ') || '—' }}</dd>
+            <dt>Escolaridad</dt><dd>{{ d.terms.educationLevel || '—' }}</dd>
+          </dl>
+        </section>
         <div class="layout">
           <section>
             <h2 class="section">Candidatos</h2>
@@ -123,6 +136,25 @@ import { CommentThread } from './comment-thread';
     .section {
       margin: 8px 0 12px;
       font: var(--mat-sys-title-medium);
+    }
+    .terms {
+      margin-bottom: 24px;
+      padding: 12px 16px;
+      .section {
+        margin-top: 0;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: minmax(140px, max-content) 1fr;
+        gap: 6px 16px;
+        margin: 0;
+      }
+      dt {
+        color: var(--mat-sys-on-surface-variant);
+      }
+      dd {
+        margin: 0;
+      }
     }
     .layout {
       display: grid;

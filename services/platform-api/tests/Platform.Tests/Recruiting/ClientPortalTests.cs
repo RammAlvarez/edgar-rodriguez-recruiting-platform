@@ -145,7 +145,8 @@ public sealed class ClientPortalTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(JsonValueKind.Null, before.GetProperty("documentsCompleteness").ValueKind);
         var raw = await (await _heb.GetAsync($"/v1/client-portal/openings/{_opening}")).Content.ReadAsStringAsync();
         Assert.DoesNotContain("RAMÍREZ", raw, StringComparison.Ordinal);
-        Assert.DoesNotContain("9500", raw, StringComparison.Ordinal);
+        // The candidate's sueldo ofrecido (the vacante's own sueldo is in «Datos de la vacante», PLAN D144).
+        Assert.DoesNotContain("9500", JsonDocument.Parse(raw).RootElement.GetProperty("candidates").GetRawText(), StringComparison.Ordinal);
 
         await Move(candidate, "interview");
         Assert.Equal("interview", (await PortalCandidate(candidate)).GetProperty("stage").GetString());
@@ -292,5 +293,27 @@ public sealed class ClientPortalTests(ApiFactory factory) : ApiTest(factory)
 
         Assert.Equal(HttpStatusCode.Forbidden, (await _admin.GetAsync("/v1/client-portal/openings")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await (await As(UserRole.Recruiter)).GetAsync("/v1/client-portal/openings")).StatusCode);
+    }
+    [Fact]
+    public async Task The_detail_has_the_client_safe_terms_of_the_job_order_but_never_sexo_or_edad()
+    {
+        // Audit C-4, PLAN D144: «Datos de la vacante» in the portal.
+        await Arrange();
+        var female = await NewOpening(_hebClient.Uid, "Cajera");
+        await _admin.PutAsJsonAsync($"/v1/openings/{female}", OpeningTests.NewOpening(_hebClient.Uid, _monica.Uid, "Cajera", gender: "female"));
+
+        var raw = await (await _heb.GetAsync($"/v1/client-portal/openings/{female}")).Content.ReadAsStringAsync();
+        var terms = JsonDocument.Parse(raw).RootElement.GetProperty("terms");
+
+        Assert.Equal("Cajera", terms.GetProperty("positionName").GetString());
+        Assert.Equal(3, terms.GetProperty("headcountRequested").GetInt32());
+        Assert.Equal("L-V 8:00 a 17:00", terms.GetProperty("schedule").GetString());
+        Assert.Equal("9500.00", terms.GetProperty("monthlySalary").GetString());
+        Assert.Equal(["De ley", "Vales de despensa"], terms.GetProperty("benefits").EnumerateArray().Select(b => b.GetString()));
+        // Never Sexo or Edad, the banco de pago, the plantilla or the internal observaciones — not even as names.
+        foreach (var hidden in new[] { "gender", "female", "ageRange", "25-45", "paymentBank", "documentTemplate", "notes" })
+            Assert.DoesNotContain(hidden, raw, StringComparison.OrdinalIgnoreCase);
+        var names = terms.EnumerateObject().Select(p => p.Name).ToList();
+        Assert.Equal(["positionName", "headcountRequested", "schedule", "zoneName", "monthlySalary", "benefits", "educationLevel"], names);
     }
 }

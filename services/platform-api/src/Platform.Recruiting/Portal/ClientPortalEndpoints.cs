@@ -17,7 +17,8 @@ using Platform.Recruiting.Openings;
 namespace Platform.Recruiting.Portal;
 
 /// <summary>
-/// A card of «Mis vacantes» (SPEC §4.6). Its own shape, so the vacante's sueldo, Sexo and Edad (D22) can never reach a client.
+/// A card of «Mis vacantes» (SPEC §4.6). Its own shape, so the vacante's Sexo and Edad (D22) can never reach a client; the sueldo
+/// and the other client-safe terms come only in the detail's <see cref="ClientOpeningTermsDto"/> (PLAN D144).
 /// <see cref="StatusReason"/>: the motivo staff gave when pausing or cancelling it (PLAN D118), only while it is so.
 /// </summary>
 public sealed record ClientOpeningDto(
@@ -57,7 +58,15 @@ public sealed record ClientCandidateDto(
     DateOnly? HiredAt = null,
     bool PendingAuthorization = false);
 
-public sealed record ClientOpeningDetailDto(ClientOpeningDto Opening, IReadOnlyList<ClientCandidateDto> Candidates);
+/// <summary>
+/// «Datos de la vacante» in the portal (audit C-4, PLAN D144): the client-safe terms of their own job order — puesto, vacantes
+/// solicitadas, turno / horario, zona, sueldo, prestaciones and escolaridad. Never Sexo or Edad (D22, «Solo interno»), the banco
+/// de pago, the plantilla de documentos or the internal observaciones.
+/// </summary>
+public sealed record ClientOpeningTermsDto(string PositionName, int HeadcountRequested, string? Schedule, string? ZoneName,
+    decimal? MonthlySalary, IReadOnlyList<string> Benefits, string? EducationLevel);
+
+public sealed record ClientOpeningDetailDto(ClientOpeningDto Opening, IReadOnlyList<ClientCandidateDto> Candidates, ClientOpeningTermsDto Terms);
 
 /// <summary>A message of a vacante's thread; <see cref="FromClient"/> tells the client's own side from the recruiters'.</summary>
 public sealed record ClientCommentDto(Guid Id, Guid OpeningId, string OpeningName, string Body, string Author, bool FromClient,
@@ -222,7 +231,21 @@ public static class ClientPortalEndpoints
         var card = (await Cards(db, Openings(db, ctx).Where(o => o.Uid == id), clock, ct)).SingleOrDefault();
         if (card is null)
             return ApiResults.NotFound(NotFound);
-        var templateId = await db.Set<JobOpening>().Where(o => o.Uid == id).Select(o => o.DocumentTemplateId).SingleAsync(ct)
+        var opening = await db.Set<JobOpening>().AsNoTracking().Where(o => o.Uid == id)
+            .Select(o => new
+            {
+                o.DocumentTemplateId,
+                o.PositionName,
+                o.HeadcountRequested,
+                o.Schedule,
+                o.MonthlySalary,
+                o.Benefits,
+                Education = db.Set<EducationLevel>().Where(e => e.Uid == o.EducationLevelId).Select(e => e.NameEs).FirstOrDefault(),
+            })
+            .SingleAsync(ct);
+        var terms = new ClientOpeningTermsDto(opening.PositionName, opening.HeadcountRequested, opening.Schedule, card.ZoneName,
+            opening.MonthlySalary, opening.Benefits, opening.Education);
+        var templateId = opening.DocumentTemplateId
             ?? await db.Set<DocumentTemplate>().Where(t => t.Scope == DocumentTemplateScope.Candidate && t.IsDefault)
                 .Select(t => (Guid?)t.Uid).SingleOrDefaultAsync(ct);
         var rows = await db.Set<Candidate>().AsNoTracking().Where(c => c.JobOpeningId == id)
@@ -271,7 +294,7 @@ public static class ClientPortalEndpoints
             candidates.Add(new ClientCandidateDto(r.c.Uid, true, name, r.c.Source, r.c.Stage, r.c.CapturedAt, r.c.OfferedSalary,
                 interview?.ScheduledAt, completeness));
         }
-        return TypedResults.Ok(new ClientOpeningDetailDto(card, candidates));
+        return TypedResults.Ok(new ClientOpeningDetailDto(card, candidates, terms));
     }
 
     /// <summary>"J. R.": first name and paternal surname initials (prototype).</summary>

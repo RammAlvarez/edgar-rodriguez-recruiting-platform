@@ -2878,6 +2878,7 @@ export type components = {
         ClientOpeningDetailDto: {
             opening: components["schemas"]["ClientOpeningDto"];
             candidates: components["schemas"]["ClientCandidateDto"][];
+            terms: components["schemas"]["ClientOpeningTermsDto"];
         };
         ClientOpeningDto: {
             /** Format: uuid */
@@ -2925,6 +2926,17 @@ export type components = {
             avgDaysToFill: Decimal | null;
             /** Format: int32 */
             candidatesPresented: number | string;
+        };
+        ClientOpeningTermsDto: {
+            positionName: string;
+            /** Format: int32 */
+            headcountRequested: number | string;
+            schedule: null | string;
+            zoneName: null | string;
+            /** Format: decimal */
+            monthlySalary: Decimal | null;
+            benefits: string[];
+            educationLevel: null | string;
         };
         ClientOptionDto: {
             /** Format: uuid */
@@ -3692,6 +3704,11 @@ export type components = {
             stageCounts: components["schemas"]["StageCountDto"][];
             /** Format: int32 */
             upcomingInterviews: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            clientPortalUsers: number | string;
         };
         OpeningEventDto: {
             /** Format: uuid */
@@ -3742,6 +3759,8 @@ export type components = {
             leadRecruiterName: null | string;
             /** Format: date-time */
             lastActivityAt?: Date | null;
+            /** @default true */
+            visibleToClient: boolean;
         };
         OpeningOptionDto: {
             /** Format: uuid */
@@ -5001,6 +5020,7 @@ export type ClientOpeningDetailDto = components['schemas']['ClientOpeningDetailD
 export type ClientOpeningDto = components['schemas']['ClientOpeningDto'];
 export type ClientOpeningsReportDto = components['schemas']['ClientOpeningsReportDto'];
 export type ClientOpeningsRowDto = components['schemas']['ClientOpeningsRowDto'];
+export type ClientOpeningTermsDto = components['schemas']['ClientOpeningTermsDto'];
 export type ClientOptionDto = components['schemas']['ClientOptionDto'];
 export type ClientSummaryDto = components['schemas']['ClientSummaryDto'];
 export type ConceptCalc = components['schemas']['ConceptCalc'];

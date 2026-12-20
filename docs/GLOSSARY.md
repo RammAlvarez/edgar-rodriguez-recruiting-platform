@@ -37,6 +37,8 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Cerrados (Kanban) · Ver / Ocultar | `CLOSED_STAGES`, `kanbanPlace` | No apto and Descartado in one narrow column, each still a drop zone (D143). |
 | Mover a… (tarjeta) | `Kanban.moveTo`, `moveTargets` | The keyboard way to move a card (D143). |
 | Datos de la vacante (pestaña) | `?tab=datos` | The vacante's details, moved from below the board (D143). |
+| Visible para el cliente · N usuarios / Oculta al cliente (chip) | `visibleToClient`, `OpeningDetailDto.clientPortalUsers`, `visibilityChip` | Whether the vacante shows in the client's portal, and to how many active portal users (D144). |
+| Datos de la vacante (portal del cliente) | `ClientOpeningTermsDto`, `ClientOpeningDetailDto.terms` | The client-safe terms of the job order; never Sexo or Edad (D144). |
 | Mi día | `/mi-dia`, `GET /v1/my-day` (`MyDayDto`), `MyDayPage` | The recruiter's start screen and work queue (D142). |
 | Entrevistas de hoy y mañana · Entrevistas sin resultado | `MyDayDto.interviews` / `awaitingResult` | Pending interviews today/tomorrow (Monterrey); pending ones before today (D142). |
 | Documentos por revisar | `MyDayDto.documentsToReview` | Current versions «Entregado» of people with an open application in scope (D142). |

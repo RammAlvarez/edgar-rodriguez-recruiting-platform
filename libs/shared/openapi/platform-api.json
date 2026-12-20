@@ -11578,7 +11578,8 @@
       "ClientOpeningDetailDto": {
         "required": [
           "opening",
-          "candidates"
+          "candidates",
+          "terms"
         ],
         "type": "object",
         "properties": {
@@ -11590,6 +11591,9 @@
             "items": {
               "$ref": "#/components/schemas/ClientCandidateDto"
             }
+          },
+          "terms": {
+            "$ref": "#/components/schemas/ClientOpeningTermsDto"
           }
         }
       },
@@ -11799,6 +11803,63 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ClientOpeningTermsDto": {
+        "required": [
+          "positionName",
+          "headcountRequested",
+          "schedule",
+          "zoneName",
+          "monthlySalary",
+          "benefits",
+          "educationLevel"
+        ],
+        "type": "object",
+        "properties": {
+          "positionName": {
+            "type": "string"
+          },
+          "headcountRequested": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "schedule": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "zoneName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "monthlySalary": {
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "decimal"
+          },
+          "benefits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "educationLevel": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -14934,6 +14995,15 @@
               "string"
             ],
             "format": "int32"
+          },
+          "clientPortalUsers": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -15156,6 +15226,10 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "visibleToClient": {
+            "type": "boolean",
+            "default": true
           }
         }
       },

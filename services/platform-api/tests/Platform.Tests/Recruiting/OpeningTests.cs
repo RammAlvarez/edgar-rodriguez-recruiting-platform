@@ -290,4 +290,25 @@ public sealed class OpeningTests(ApiFactory factory) : ApiTest(factory)
         Assert.Contains(recruitingAdmin.Uid, ids);
         Assert.DoesNotContain(supervisor.Uid, ids);
     }
+    [Fact]
+    public async Task Lists_and_the_detail_say_whether_the_client_sees_the_vacante_and_how_many_portal_users_it_has()
+    {
+        // Audit R-9, A-11; PLAN D144: the «Visible para el cliente / Oculta» chip. The default stays visible (owner 2026-12-20).
+        var heb = await WithDb(db => db.AddClient("HEB"));
+        var admin = await AsOwner();
+        var visible = await IdOf(await admin.PostAsJsonAsync("/v1/openings", NewOpening(heb.Uid)));
+        var body = System.Text.Json.JsonSerializer.SerializeToNode(NewOpening(heb.Uid, position: "Cajero"))!.AsObject();
+        body["visibleToClient"] = false;
+        var hidden = await IdOf(await admin.PostAsJsonAsync("/v1/openings", body));
+        await WithDb(db => db.AddUser(UserRole.Client, "Laura (HEB)", clientId: heb.Uid));
+        await WithDb(db => db.AddUser(UserRole.Client, "Ex usuario (HEB)", active: false, clientId: heb.Uid));
+
+        var rows = (await BodyOf(await admin.GetAsync($"/v1/openings?clientId={heb.Uid}"))).EnumerateArray()
+            .ToDictionary(o => o.GetProperty("id").GetGuid(), o => o.GetProperty("visibleToClient").GetBoolean());
+        Assert.True(rows[visible]);
+        Assert.False(rows[hidden]);
+        var detail = await BodyOf(await admin.GetAsync($"/v1/openings/{visible}"));
+        Assert.True(detail.GetProperty("visibleToClient").GetBoolean());
+        Assert.Equal(1, detail.GetProperty("clientPortalUsers").GetInt32());
+    }
 }

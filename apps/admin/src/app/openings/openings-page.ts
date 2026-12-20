@@ -8,6 +8,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { matchesSearch } from '@platform/shared';
 import { openSidePanel, Session, type SortValue, TimestampPipe, UiPager, urlPager } from '@platform/ui';
@@ -19,6 +20,7 @@ import { openingsEmpty } from '../shell/empty-states';
 import { OpeningPanel, type OpeningPanelData } from './opening-panel';
 import { DaysPipe } from '../data/days';
 import { isActiveOpening } from '../data/work-queue';
+import { visibilityChip } from './visibility';
 
 /**
  * Reclutamiento → Vacantes (SPEC §4.1, ARCHITECTURE §9 2a) and the recruiter's «Mis vacantes» (route data `workspace`):
@@ -26,8 +28,14 @@ import { isActiveOpening } from '../data/work-queue';
  */
 @Component({
   selector: 'app-openings-page',
-  imports: [DaysPipe, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, TimestampPipe],
+  imports: [DaysPipe, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, MatTooltip, TimestampPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .pill.small {
+      margin-left: 6px;
+      font: var(--mat-sys-label-small);
+    }
+  `,
   template: `
     <div class="page">
       <header class="page-header">
@@ -99,7 +107,12 @@ import { isActiveOpening } from '../data/work-queue';
           </ng-container>
           <ng-container matColumnDef="position">
             <th mat-header-cell mat-sort-header="position" *matHeaderCellDef>Puesto</th>
-            <td mat-cell *matCellDef="let o">{{ positionOf(o) }}</td>
+            <td mat-cell *matCellDef="let o">
+              {{ positionOf(o) }}
+              <!-- PLAN D144: whether the client sees it in the portal. -->
+              @let v = visibility(o);
+              <span class="pill small" [class]="v.tone" [matTooltip]="v.tooltip">{{ v.label }}</span>
+            </td>
           </ng-container>
           <ng-container matColumnDef="zone">
             <th mat-header-cell mat-sort-header="zone" *matHeaderCellDef>Zona</th>
@@ -216,6 +229,10 @@ export class OpeningsPage {
   /** Sort and page in the URL: Back from a vacante keeps them (audit E-17). */
   readonly pager = urlPager();
   readonly paged = computed(() => this.pager.slice(this.rows(), this.sortBy));
+
+  visibility(o: OpeningListItemDto) {
+    return visibilityChip(o.visibleToClient ?? true, undefined, true);
+  }
 
   /** The puesto as the display name shows it: everything after "Cliente – " (keeps the date suffix of duplicates). */
   positionOf(o: OpeningListItemDto): string {

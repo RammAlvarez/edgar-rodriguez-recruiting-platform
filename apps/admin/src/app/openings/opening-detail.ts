@@ -10,6 +10,7 @@ import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
+import { MatTooltip } from '@angular/material/tooltip';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -27,6 +28,7 @@ import { prompt } from './prompt-dialog';
 import { REASON_HINT, statusChangeBody } from './status-change';
 import { DaysPipe } from '../data/days';
 import { urlTab } from '../shell/tab-param';
+import { visibilityChip } from './visibility';
 
 /**
  * «Detalle de vacante» (SPEC §4.1, ARCHITECTURE §9 2a): "Cliente – Puesto", status, counters, líder; tabs Pipeline (Kanban),
@@ -53,6 +55,7 @@ import { urlTab } from '../shell/tab-param';
     MatButtonToggleGroup,
     MatButtonToggle,
     Kanban,
+    MatTooltip,
     MoneyPipe,
     DateKeyPipe,
     TimestampPipe,
@@ -75,6 +78,9 @@ import { urlTab } from '../shell/tab-param';
             {{ o.displayName }}
             <span class="subtitle">
               <span class="pill" [class]="status(o.status).tone">{{ status(o.status).label }}</span>
+              <!-- PLAN D144 (audit R-9, A-11): what the client sees. -->
+              @let v = visibility(o);
+              <span class="pill" [class]="v.tone" [matTooltip]="v.tooltip">{{ v.label }}</span>
               Prioridad {{ priority[o.priority] }} · {{ o.zoneName ?? 'Sin zona' }} · Líder: {{ o.leadRecruiterName ?? 'Sin líder' }}
               @if (support(o); as s) { · Apoyo: {{ s }} }
             </span>
@@ -358,6 +364,10 @@ export class OpeningDetail {
 
   total(o: OpeningDetailDto): number {
     return o.stageCounts.reduce((sum, s) => sum + Number(s.count), 0);
+  }
+
+  visibility(o: OpeningDetailDto) {
+    return visibilityChip(o.visibleToClient, o.clientPortalUsers);
   }
 
   support(o: OpeningDetailDto): string {
