@@ -81,4 +81,12 @@ public static class ReferenceDataSql
             ('Transporte', false), ('Uniformes', false), ('Seguro de vida', false)
         ON CONFLICT DO NOTHING;
         """;
+
+    /// <summary>
+    /// PLAN D135 (audit A-13): the bank statement and the signed contract are payroll's documents, never asked of a candidate.
+    /// Run by migration <c>DocumentTypeScope</c> and after the seed in tests.
+    /// </summary>
+    public const string DocumentTypeScopes = """
+        UPDATE platform.document_types SET scope = 'employee' WHERE code IN ('CUENTA_BANCO', 'CONTRATO');
+        """;
 }

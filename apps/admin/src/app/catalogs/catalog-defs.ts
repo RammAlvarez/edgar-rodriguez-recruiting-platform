@@ -49,7 +49,12 @@ export interface CatalogDef {
   readonly payrollRow?: (row: Row) => boolean;
   /** False when a new row needs a hidden field (a bank's SPEI code): «Agregar» is not offered. */
   readonly canCreate?: boolean;
+  /** A «Buscar» box over the table (long lists: the 51 municipios), matching the first column (PLAN D131 normaliser). */
+  readonly searchable?: boolean;
 }
+
+/** PLAN D135: who a document type is asked of. */
+export const DOCUMENT_TYPE_SCOPE: Record<string, string> = { both: 'Ambos', candidate: 'Candidatos', employee: 'Empleados' };
 
 const yesNo = (key: string) => (r: Row) => (r[key] ? 'Sí' : 'No');
 const active: CatalogField = { key: 'isActive', label: 'Activo', type: 'toggle', default: true };
@@ -65,6 +70,7 @@ export const CATALOGS: readonly CatalogDef[] = [
       { key: 'nameEs', label: 'Municipio / zona' },
       { key: 'state', label: 'Estado' },
     ],
+    searchable: true,
     fields: [
       { key: 'nameEs', label: 'Nombre', type: 'text', required: true },
       { key: 'state', label: 'Estado', type: 'text', required: true, default: 'Nuevo León' },
@@ -159,16 +165,16 @@ export const CATALOGS: readonly CatalogDef[] = [
     path: 'document-types',
     singular: 'tipo de documento',
     rows: (c) => c.documentTypes as unknown as Row[],
-    // «Clave» last: an internal code the screens never show (UX inspection 2026-12-19).
+    // No «Clave» column: an internal code the screens never show; it stays in the form (UX inspection 2026-12-19).
     columns: [
       { key: 'nameEs', label: 'Documento' },
+      { key: 'scope', label: 'Se pide a', format: (r) => DOCUMENT_TYPE_SCOPE[r['scope'] as string] ?? '—' },
       {
         key: 'hasExpiry',
         label: 'Vigencia',
         format: (r) => (r['hasExpiry'] ? (r['defaultValidityDays'] ? `${r['defaultValidityDays']} días` : 'Fecha de vencimiento') : '—'),
       },
       { key: 'sortOrder', label: 'Orden', numeric: true },
-      { key: 'code', label: 'Clave' },
     ],
     payrollRow: (r) => isPayrollDocumentType(r['code'] as string),
     fields: [
@@ -177,6 +183,18 @@ export const CATALOGS: readonly CatalogDef[] = [
       { key: 'hasExpiry', label: 'Vence', type: 'toggle', default: false },
       { key: 'defaultValidityDays', label: 'Vigencia predeterminada (días)', type: 'number', hint: 'Solo si vence; vacío = se captura la fecha' },
       { key: 'sortOrder', label: 'Orden', type: 'number', required: true, default: 0 },
+      {
+        key: 'scope',
+        label: 'Se pide a',
+        type: 'select',
+        default: 'both',
+        hint: 'Las plantillas de candidatos solo ofrecen los de «Candidatos» y «Ambos»',
+        options: [
+          { value: 'both', label: DOCUMENT_TYPE_SCOPE['both'] },
+          { value: 'candidate', label: DOCUMENT_TYPE_SCOPE['candidate'] },
+          { value: 'employee', label: DOCUMENT_TYPE_SCOPE['employee'] },
+        ],
+      },
       active,
     ],
     hasActive: true,

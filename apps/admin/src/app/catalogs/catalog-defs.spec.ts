@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { MeDto } from '@platform/shared';
 import type { CatalogsDto } from '../data/api-types';
 import { CATALOGS, catalogsFor, hasPayrollGrant, toRequest } from './catalog-defs';
+import { typesForScope } from './template-panel';
 
 describe('catalog panels', () => {
   it('turns form values into the request body of the API', () => {
     const types = CATALOGS.find((c) => c.key === 'documentTypes')!;
     expect(
       toRequest(types, { code: ' LICENCIA ', nameEs: 'Licencia', hasExpiry: true, defaultValidityDays: '', sortOrder: '5', isActive: true }),
-    ).toEqual({ code: 'LICENCIA', nameEs: 'Licencia', hasExpiry: true, defaultValidityDays: null, sortOrder: 5, isActive: true });
+    ).toEqual({ code: 'LICENCIA', nameEs: 'Licencia', hasExpiry: true, defaultValidityDays: null, sortOrder: 5, scope: null, isActive: true });
   });
 
   it('only holidays are deleted instead of deactivated', () => {
@@ -54,8 +55,26 @@ describe('payroll catalogs (D108)', () => {
     expect(types.canCreate).not.toBe(false);
   });
 
-  it('puts the document type «Clave» last', () => {
+  it('hides the internal «Clave» column but keeps it in the form, and shows who a type is asked of (PLAN D135)', () => {
     const types = CATALOGS.find((c) => c.key === 'documentTypes')!;
-    expect(types.columns.at(-1)?.key).toBe('code');
+    expect(types.columns.map((c) => c.key)).not.toContain('code');
+    expect(types.fields.map((f) => f.key)).toContain('code');
+    expect(types.columns.find((c) => c.key === 'scope')!.format!({ id: 'x', scope: 'employee' })).toBe('Empleados');
+  });
+
+  it('offers a search box on Zonas', () => {
+    expect(CATALOGS.filter((c) => c.searchable).map((c) => c.key)).toEqual(['zones']);
+  });
+});
+
+describe('document templates (PLAN D135)', () => {
+  it('offer only the types of their scope and «Ambos»', () => {
+    const types = [
+      { id: 'ine', scope: 'both' as const },
+      { id: 'cv', scope: 'candidate' as const },
+      { id: 'bank', scope: 'employee' as const },
+    ];
+    expect(typesForScope(types, 'candidate').map((t) => t.id)).toEqual(['ine', 'cv']);
+    expect(typesForScope(types, 'employee').map((t) => t.id)).toEqual(['ine', 'bank']);
   });
 });

@@ -49,6 +49,7 @@ namespace Platform.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "data_access_kind", new[] { "view_profile", "view_document", "download_document", "decrypt_account" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "document_status", new[] { "pending", "delivered", "validated", "rejected", "expired" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "document_template_scope", new[] { "candidate", "employee" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "document_type_scope", new[] { "both", "candidate", "employee" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "employee_status", new[] { "active", "vacation", "sick_leave", "suspended", "terminated" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "gender", new[] { "male", "female", "unspecified" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "interview_outcome", new[] { "pending", "attended", "no_show", "cancelled" });
@@ -1197,6 +1198,12 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("name_es");
+
+                    b.Property<DocumentTypeScope>("Scope")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("platform.document_type_scope")
+                        .HasDefaultValue(DocumentTypeScope.Both)
+                        .HasColumnName("scope");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer")

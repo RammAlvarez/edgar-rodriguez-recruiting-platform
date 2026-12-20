@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Platform.Core.Abstractions;
 using Platform.Core.Access;
 using Platform.Core.Http;
+using Platform.Core.People;
 using Platform.Core.Persistence;
 using Platform.Core.Users;
 
@@ -232,10 +233,24 @@ public static class CatalogEndpoints
         }).Mutation<BankRequest, BankDto>("UpdateBank");
     }
 
+    public const string DuplicateDocumentTypeName = "Ya existe un tipo de documento con ese nombre.";
+
+    /// <summary>PLAN D135 (audit A-5): another type with the same name, ignoring case, accents and spaces → 400 on <c>nameEs</c>.</summary>
+    private static async Task<IResult?> DuplicateName(DbContext db, string name, Guid? except, CancellationToken ct)
+    {
+        var key = SearchText.Key(name);
+        var names = await db.Set<DocumentType>().Where(t => t.Uid != except).Select(t => t.NameEs).ToListAsync(ct);
+        return names.Any(n => SearchText.Key(n) == key)
+            ? ApiResults.Validation(new Dictionary<string, string[]> { ["nameEs"] = [DuplicateDocumentTypeName] })
+            : null;
+    }
+
     private static void MapDocumentTypes(RouteGroupBuilder g)
     {
-        g.MapPost("/document-types", (DocumentTypeRequest r, DbContext db, CancellationToken ct) =>
+        g.MapPost("/document-types", async (DocumentTypeRequest r, DbContext db, CancellationToken ct) =>
         {
+            if (await DuplicateName(db, r.NameEs, null, ct) is { } duplicate)
+                return duplicate;
             var d = new DocumentType
             {
                 Code = r.Code,
@@ -244,17 +259,28 @@ public static class CatalogEndpoints
                 DefaultValidityDays = r.DefaultValidityDays,
                 SortOrder = r.SortOrder,
                 IsActive = r.IsActive,
+                Scope = r.Scope,
             };
             db.Add(d);
-            return db.SaveOrConflictAsync(() => TypedResults.Ok(DocumentTypeDto.From(d)), "Ya existe un tipo de documento con esa clave.", ct);
+            return await db.SaveOrConflictAsync(() => TypedResults.Ok(DocumentTypeDto.From(d)), "Ya existe un tipo de documento con esa clave.", ct);
         }).Mutation<DocumentTypeRequest, DocumentTypeDto>("CreateDocumentType");
 
         g.MapPut("/document-types/{id:guid}", async (Guid id, DocumentTypeRequest r, DbContext db, CancellationToken ct) =>
         {
             if (await db.Set<DocumentType>().SingleOrDefaultAsync(x => x.Uid == id, ct) is not { } d)
                 return ApiResults.NotFound("El tipo de documento no existe.");
-            (d.NameEs, d.HasExpiry, d.DefaultValidityDays, d.SortOrder, d.IsActive) =
-                (r.NameEs.Trim(), r.HasExpiry, r.DefaultValidityDays, r.SortOrder, r.IsActive);
+            if (await DuplicateName(db, r.NameEs, id, ct) is { } duplicate)
+                return duplicate;
+            // A scope that the templates already using it would break is refused (PLAN D135).
+            var clash = await db.Set<DocumentTemplateItem>().Where(i => i.DocumentTypeId == id)
+                .Join(db.Set<DocumentTemplate>(), i => i.TemplateId, t => t.Uid, (i, t) => new { t.NameEs, t.Scope }).ToListAsync(ct);
+            if (clash.FirstOrDefault(t => !DocumentType.Fits(r.Scope, t.Scope)) is { } used)
+                return ApiResults.Validation(new Dictionary<string, string[]>
+                {
+                    ["scope"] = [$"La plantilla «{used.NameEs}» lo usa; quítalo de ahí antes de cambiar su uso."],
+                });
+            (d.NameEs, d.HasExpiry, d.DefaultValidityDays, d.SortOrder, d.IsActive, d.Scope) =
+                (r.NameEs.Trim(), r.HasExpiry, r.DefaultValidityDays, r.SortOrder, r.IsActive, r.Scope);
             await db.SaveChangesAsync(ct);
             return TypedResults.Ok(DocumentTypeDto.From(d));
         }).Mutation<DocumentTypeRequest, DocumentTypeDto>("UpdateDocumentType");
@@ -301,10 +327,16 @@ public static class CatalogEndpoints
     private static async Task<IResult?> UnknownTypes(DbContext db, DocumentTemplateRequest r, CancellationToken ct)
     {
         var ids = r.Items.Select(i => i.DocumentTypeId).ToList();
-        var known = await db.Set<DocumentType>().CountAsync(d => ids.Contains(d.Uid), ct);
-        return known == ids.Count
-            ? null
-            : ApiResults.Validation(new Dictionary<string, string[]> { ["items"] = ["Uno de los documentos no existe."] });
+        var known = await db.Set<DocumentType>().Where(d => ids.Contains(d.Uid)).ToListAsync(ct);
+        if (known.Count != ids.Count)
+            return ApiResults.Validation(new Dictionary<string, string[]> { ["items"] = ["Uno de los documentos no existe."] });
+        // PLAN D135 (audit A-13): a candidate template never lists a payroll-only type, nor the other way round.
+        if (known.FirstOrDefault(d => !DocumentType.Fits(d.Scope, r.Scope)) is { } misfit)
+            return ApiResults.Validation(new Dictionary<string, string[]>
+            {
+                ["items"] = [$"«{misfit.NameEs}» no se usa en plantillas de {(r.Scope == DocumentTemplateScope.Candidate ? "candidatos" : "empleados")}."],
+            });
+        return null;
     }
 
     /// <summary>Making a template the default of its scope takes the flag from the previous one (same transaction).</summary>

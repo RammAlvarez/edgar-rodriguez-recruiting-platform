@@ -1616,7 +1616,7 @@ and findings with a single fix share a row.
 
 | # | IDs | Problem | Proposal | Benefits | Effort | Decision |
 |---|---|---|---|---|---|---|
-| 32 | A-5, A-13 | Duplicate document-type names accepted; payroll-only types offered in candidate templates | Refuse duplicates (case- and accent-insensitive); scope types to candidatos / empleados | Adm | S | No |
+| 32 | A-5, A-13 | Duplicate document-type names accepted; payroll-only types offered in candidate templates | Refuse duplicates (case- and accent-insensitive); scope types to candidatos / empleados | Adm | S | No · **Done (D135)** |
 | 33 | A-14, A-15, C-8, R-24, E-17 | Copy and small UI: «agregado» for women, «Faltan 1», «Fill rate», «1 vacantes», opaque phone validation, clipped portal menu, silent forbidden redirect, sort lost on back, long names in headers, «Inténtalo de nuevo» for a bad id | The fixes listed in each finding | All | S | No |
 | 34 | E-13 | Dead-end empty states for a recruiter with nothing | Next-step copy; disable «Nuevo candidato» with a hint | Rec, Adm | S | No |
 | 35 | E-14 | Candidate app at 390 px (stepper labels, overlapping hint); stale until reload | Compact stepper; refetch on focus | Cand | S | No |

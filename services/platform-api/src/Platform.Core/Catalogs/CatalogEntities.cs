@@ -16,6 +16,18 @@ public enum DocumentTemplateScope
     Employee,
 }
 
+/// <summary>
+/// Which checklists a document type belongs in (PLAN D135, audit A-13): a candidate template lists only <see cref="Both"/> and
+/// <see cref="Candidate"/> types, an employee one only <see cref="Both"/> and <see cref="Employee"/> (the bank statement and the
+/// signed contract are payroll's, D101/D102).
+/// </summary>
+public enum DocumentTypeScope
+{
+    Both,
+    Candidate,
+    Employee,
+}
+
 /// <summary>DATA_MODEL §3.11 <c>zones</c>: municipios de Nuevo León (seeded) plus custom ones.</summary>
 public sealed class Zone : IStamped
 {
@@ -118,11 +130,18 @@ public sealed class DocumentType : IStamped
     public int? DefaultValidityDays { get; set; }
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
+    public DocumentTypeScope Scope { get; set; } = DocumentTypeScope.Both;
 
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public Guid? UpdatedBy { get; set; }
+
+    /// <summary>Whether a template of <paramref name="scope"/> may list this type (PLAN D135).</summary>
+    public static bool Fits(DocumentTypeScope type, DocumentTemplateScope scope) =>
+        type == DocumentTypeScope.Both
+        || (type == DocumentTypeScope.Candidate && scope == DocumentTemplateScope.Candidate)
+        || (type == DocumentTypeScope.Employee && scope == DocumentTemplateScope.Employee);
 }
 
 /// <summary>DATA_MODEL §3.9 <c>document_templates</c>: the checklist a vacante or a position asks for.</summary>

@@ -34,10 +34,10 @@ public sealed record BankDto(Guid Id, string Name, string SpeiCode, Registration
 }
 
 public sealed record DocumentTypeDto(Guid Id, string Code, string NameEs, bool HasExpiry, int? DefaultValidityDays,
-    int SortOrder, bool IsActive)
+    int SortOrder, bool IsActive, DocumentTypeScope Scope)
 {
     public static DocumentTypeDto From(DocumentType d) =>
-        new(d.Uid, d.Code, d.NameEs, d.HasExpiry, d.DefaultValidityDays, d.SortOrder, d.IsActive);
+        new(d.Uid, d.Code, d.NameEs, d.HasExpiry, d.DefaultValidityDays, d.SortOrder, d.IsActive, d.Scope);
 }
 
 public sealed record DocumentTemplateItemDto(Guid DocumentTypeId, bool IsRequired);
@@ -79,7 +79,7 @@ public sealed record BankRequest(string Name, string SpeiCode, RegistrationBank?
 
 /// <summary><see cref="Code"/> is only read on create; it is the stable key other modules refer to.</summary>
 public sealed record DocumentTypeRequest(string Code, string NameEs, bool HasExpiry, int? DefaultValidityDays,
-    int SortOrder, bool IsActive = true);
+    int SortOrder, bool IsActive = true, DocumentTypeScope Scope = DocumentTypeScope.Both);
 
 public sealed record DocumentTemplateRequest(string NameEs, DocumentTemplateScope Scope, bool IsDefault,
     IReadOnlyList<DocumentTemplateItemDto> Items);
@@ -154,6 +154,7 @@ internal sealed class DocumentTypeRequestValidator : AbstractValidator<DocumentT
             .WithMessage("La vigencia se indica en días, mayor a cero.");
         RuleFor(r => r.DefaultValidityDays).Null().When(r => !r.HasExpiry)
             .WithMessage("Solo un documento con vencimiento tiene vigencia.");
+        RuleFor(r => r.Scope).IsInEnum();
     }
 }
 

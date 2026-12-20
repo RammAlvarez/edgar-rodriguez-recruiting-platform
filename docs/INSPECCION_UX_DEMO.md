@@ -108,9 +108,9 @@ App texts are quoted verbatim in «».
 ### `/catalogos`
 - Tabs: «Zonas», «Puestos», «Niveles de estudio», «Prestaciones», «Bancos», «Tipos de documento», «Días festivos», «Plantillas de documentos». The tab bar scrolls at 1200 px (last tabs hidden behind an arrow).
 - (High, D101) **Payroll catalogs visible to a recruiting-only admin**: «Bancos» with «Clave SPEI», «Alta masiva», «Pagos masivos»; «Días festivos» with «Descanso obligatorio» and «Agregar festivos de ley 2026»; «Plantillas de documentos» lists «Empleado — expediente / Empleados»; «Tipos de documento» includes «CUENTA_BANCO · Estado de cuenta o carátula CLABE»; «Prestaciones» includes «IMSS». Gate these by the payroll grants.
-- (Medium) «Tipos de documento» shows a «Clave» column with internal codes («ACTA_NAC», «CUENTA_BANCO»). Hide or make it read-only/secondary.
+- (Medium) «Tipos de documento» shows a «Clave» column with internal codes («ACTA_NAC», «CUENTA_BANCO»). Hide or make it read-only/secondary. **Resuelto (2026-12-20, D135): the column is gone (the clave stays in the form); «Se pide a» instead.**
 - (Low) «Por omisión» (Prestaciones, Plantillas) is a calque; es-MX: «Predeterminada».
-- (Low) «Municipio / zona» list starts at «Abasolo», paginated 15 per page; add a search box.
+- (Low) «Municipio / zona» list starts at «Abasolo», paginated 15 per page; add a search box. **Resuelto (2026-12-20, D135): «Buscar zona».**
 
 ### Account, bell, profile
 - Welcome notification: «Revisa tu perfil en Mi cuenta.» but the menu item is «Mi perfil» and the button's label is «Cuenta». Use one name.

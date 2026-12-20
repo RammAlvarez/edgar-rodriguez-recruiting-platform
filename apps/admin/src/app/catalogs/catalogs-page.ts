@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
+import { MatFormField, MatLabel, MatPrefix } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSortModule } from '@angular/material/sort';
@@ -10,7 +12,8 @@ import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { MatTooltip } from '@angular/material/tooltip';
 import { apiMessage } from '@platform/api-client';
 import { confirm, openSidePanel, Pager, Session, type SortValue, UiPager } from '@platform/ui';
-import type { DocumentTemplateDto } from '../data/api-types';
+import { matchesSearch } from '@platform/shared';
+import type { CatalogsDto, DocumentTemplateDto } from '../data/api-types';
 import { CatalogsRepository } from '../data/repositories';
 import { CATALOGS, catalogsFor, type CatalogDef, hasPayrollGrant, isPayrollDocumentType, type Row } from './catalog-defs';
 import { CatalogPanel, type CatalogPanelData } from './catalog-panel';
@@ -23,7 +26,7 @@ import { TemplatePanel, type TemplatePanelData } from './template-panel';
  */
 @Component({
   selector: 'app-catalogs-page',
-  imports: [MatSortModule, UiPager, MatTabGroup, MatTab, MatTabContent, PrivacyNoticesTab, MatTableModule, MatButton, MatIconButton, MatIcon, MatProgressBar, MatTooltip],
+  imports: [MatFormField, MatLabel, MatPrefix, MatInput, MatSortModule, UiPager, MatTabGroup, MatTab, MatTabContent, PrivacyNoticesTab, MatTableModule, MatButton, MatIconButton, MatIcon, MatProgressBar, MatTooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -39,6 +42,13 @@ import { TemplatePanel, type TemplatePanelData } from './template-panel';
           @for (def of defs; track def.key) {
             <mat-tab [label]="def.label">
               <div class="tab-actions">
+                @if (def.searchable) {
+                  <mat-form-field subscriptSizing="dynamic" class="search">
+                    <mat-label>Buscar {{ def.singular }}</mat-label>
+                    <mat-icon matPrefix fontSet="material-symbols-outlined">search</mat-icon>
+                    <input matInput [value]="searches()[def.key] ?? ''" (input)="setSearch(def, $any($event.target).value)" autocomplete="off" />
+                  </mat-form-field>
+                }
                 @if (def.key === 'holidays') {
                   <button matButton="outlined" type="button" (click)="statutory()">
                     <mat-icon fontSet="material-symbols-outlined">event_available</mat-icon>Agregar festivos de ley {{ year }}
@@ -51,7 +61,7 @@ import { TemplatePanel, type TemplatePanelData } from './template-panel';
                 }
               </div>
               <div class="table-card">
-                <table mat-table matSort [matSortActive]="pagers[def.key].sort().active" [matSortDirection]="pagers[def.key].sort().direction" (matSortChange)="pagers[def.key].sortChange($event)" [dataSource]="pagers[def.key].slice(def.rows(c), rowValue)">
+                <table mat-table matSort [matSortActive]="pagers[def.key].sort().active" [matSortDirection]="pagers[def.key].sort().direction" (matSortChange)="pagers[def.key].sortChange($event)" [dataSource]="pagers[def.key].slice(rowsOf(def, c), rowValue)">
                   @for (col of def.columns; track col.key) {
                     <ng-container [matColumnDef]="col.key">
                       <th mat-header-cell [mat-sort-header]="col.key" *matHeaderCellDef [class.num]="col.numeric">{{ col.label }}</th>
@@ -78,7 +88,7 @@ import { TemplatePanel, type TemplatePanelData } from './template-panel';
                     <td [attr.colspan]="columnsOf(def).length">Sin registros. Los que agregues aparecerán aquí.</td>
                   </tr>
                 </table>
-                <ui-pager [pager]="pagers[def.key]" [total]="def.rows(c).length" />
+                <ui-pager [pager]="pagers[def.key]" [total]="rowsOf(def, c).length" />
               </div>
             </mat-tab>
           }
@@ -132,6 +142,9 @@ import { TemplatePanel, type TemplatePanelData } from './template-panel';
       justify-content: flex-end;
       gap: 8px;
       margin: 16px 0 8px;
+      .search {
+        margin-right: auto;
+      }
     }
     .actions {
       width: 48px;
@@ -158,6 +171,19 @@ export class CatalogsPage {
     default: (t) => t.isDefault,
   };
   readonly tab = signal(0);
+  /** Per searchable tab (Zonas): the query, matched with the shared normaliser (PLAN D131). */
+  readonly searches = signal<Record<string, string>>({});
+
+  setSearch(def: CatalogDef, value: string): void {
+    this.searches.update((s) => ({ ...s, [def.key]: value }));
+    this.pagers[def.key].index.set(0);
+  }
+
+  rowsOf(def: CatalogDef, c: CatalogsDto): readonly Row[] {
+    const q = this.searches()[def.key];
+    const first = def.columns[0]?.key;
+    return q && first ? def.rows(c).filter((r) => matchesSearch(q, { text: [String(r[first] ?? '')] })) : def.rows(c);
+  }
   readonly year = new Date().getFullYear();
   readonly templateColumns = ['name', 'scope', 'required', 'optional', 'default'];
   private readonly types = computed(() => this.catalogs.value()?.documentTypes ?? []);

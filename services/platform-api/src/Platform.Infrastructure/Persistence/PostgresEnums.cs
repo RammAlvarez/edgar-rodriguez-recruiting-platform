@@ -29,6 +29,7 @@ public static class PostgresEnums
         Of<DataAccessKind>("data_access_kind"),
         Of<RegistrationBank>("registration_bank"),
         Of<DocumentTemplateScope>("document_template_scope"),
+        Of<DocumentTypeScope>("document_type_scope"),
         Of<Gender>("gender"),
         Of<CandidateSource>("candidate_source"),
         Of<DocumentStatus>("document_status"),

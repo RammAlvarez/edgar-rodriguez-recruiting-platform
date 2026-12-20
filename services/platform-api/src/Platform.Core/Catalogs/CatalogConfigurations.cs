@@ -88,6 +88,7 @@ internal sealed class DocumentTypeConfiguration : IEntityTypeConfiguration<Docum
         b.HasStamps();
         b.HasIndex(x => x.Code).IsUnique();
         b.Property(x => x.IsActive).HasDefaultValue(true).HasSentinel(true);
+        b.Property(x => x.Scope).HasDefaultValue(DocumentTypeScope.Both).HasSentinel(DocumentTypeScope.Both);
     }
 }
 

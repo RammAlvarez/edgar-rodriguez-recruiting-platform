@@ -90,6 +90,7 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | `opening_priority` | `high`, `medium`, `low` |
 | `candidate_stage` | `new`, `contacted`, `interview`, `suitable`, `not_suitable`, `hired`, `discarded` |
 | `interview_outcome` | `pending`, `attended`, `no_show`, `cancelled` (PLAN D118, D119) |
+| `document_type_scope` | `both`, `candidate`, `employee` (PLAN D135) |
 | `opening_event_kind` | `created`, `edited`, `status_changed`, `recruiter_assigned`, `recruiter_removed`, `lead_changed`, `candidate_hired`, `hire_undone` (PLAN D133) |
 | `candidate_source` | `facebook`, `linkedin`, `whatsapp`, `referral`, `job_board`, `other` |
 | `employee_status` | `active`, `vacation`, `sick_leave`, `suspended`, `terminated` — current value, derived from `employee_status_periods` |
@@ -239,7 +240,7 @@ Seed: 002 Banamex, 012 BBVA, 014 Santander, 019 Banjército, 021 HSBC, 030 Bají
 ### 3.9 `document_types`, `document_templates`, `document_template_items`
 
 ```
-document_types(id, code UNIQUE, name_es, has_expiry bool, default_validity_days int NULL, sort_order, is_active)
+document_types(id, code UNIQUE, name_es (unique ignoring case and accents, checked by the API — D135), has_expiry bool, default_validity_days int NULL, sort_order, is_active, scope document_type_scope default both — a template lists only its scope's types and both, D135)
 document_templates(id, name_es UNIQUE (ignoring capitals), scope document_template_scope, is_default bool)   -- one default per scope (partial unique index)
 document_template_items(id, template_id FK, document_type_id FK, is_required bool, UNIQUE(template_id, document_type_id))
 ```

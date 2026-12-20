@@ -112,6 +112,55 @@ public sealed class CatalogTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task A_document_type_name_is_unique_ignoring_case_and_accents()
+    {
+        // PLAN D135 (audit A-5).
+        var admin = await AsOwner();
+        var copy = await admin.PostAsJsonAsync("/v1/catalogs/document-types",
+            new { code = "CSF", nameEs = "  constancia de SITUACIÓN fiscal ", hasExpiry = false, sortOrder = 5 });
+        Assert.Equal([Platform.Core.Catalogs.CatalogEndpoints.DuplicateDocumentTypeName], (await ErrorsOf(copy))["nameEs"]);
+
+        var created = await BodyOf(await admin.PostAsJsonAsync("/v1/catalogs/document-types",
+            new { code = "LICENCIA", nameEs = "Licencia de manejo", hasExpiry = true, sortOrder = 5 }));
+        var id = created.GetProperty("id").GetGuid();
+        Assert.Equal("both", created.GetProperty("scope").GetString());
+        var renamed = await admin.PutAsJsonAsync($"/v1/catalogs/document-types/{id}",
+            new { code = "LICENCIA", nameEs = "Acta de nacimiento", hasExpiry = true, sortOrder = 5 });
+        Assert.Equal([Platform.Core.Catalogs.CatalogEndpoints.DuplicateDocumentTypeName], (await ErrorsOf(renamed))["nameEs"]);
+        // Its own name is no duplicate.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/v1/catalogs/document-types/{id}",
+            new { code = "LICENCIA", nameEs = "LICENCIA DE MANEJO", hasExpiry = true, sortOrder = 6 })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Payroll_only_document_types_stay_out_of_candidate_templates()
+    {
+        // PLAN D135 (audit A-13): the seed marks the bank statement and the contract as employee documents.
+        var admin = await AsOwner();
+        var types = (await BodyOf(await admin.GetAsync("/v1/catalogs"))).GetProperty("documentTypes").EnumerateArray().ToList();
+        var bank = types.Single(d => d.GetProperty("code").GetString() == "CUENTA_BANCO");
+        var ine = types.Single(d => d.GetProperty("code").GetString() == "INE");
+        Assert.Equal("employee", bank.GetProperty("scope").GetString());
+        Assert.Equal("both", ine.GetProperty("scope").GetString());
+
+        var refused = await admin.PostAsJsonAsync("/v1/catalogs/document-templates", new
+        {
+            nameEs = "Candidato — con banco",
+            scope = "candidate",
+            isDefault = false,
+            items = new[] { new { documentTypeId = bank.GetProperty("id").GetString(), isRequired = true } },
+        });
+        Assert.Equal(["«Estado de cuenta o carátula CLABE» no se usa en plantillas de candidatos."], (await ErrorsOf(refused))["items"]);
+
+        // A type the candidate template uses cannot become employee-only.
+        var change = await admin.PutAsJsonAsync($"/v1/catalogs/document-types/{ine.GetProperty("id").GetString()}", new
+        {
+            code = "INE", nameEs = ine.GetProperty("nameEs").GetString(), hasExpiry = true, sortOrder = 10, scope = "employee",
+        });
+        Assert.Contains("Candidato — estándar", (await ErrorsOf(change))["scope"].Single(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Template_items_must_be_existing_document_types()
     {
         var response = await (await AsOwner()).PostAsJsonAsync("/v1/catalogs/document-templates", new

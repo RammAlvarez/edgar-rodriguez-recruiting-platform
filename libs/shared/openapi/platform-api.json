@@ -12139,7 +12139,8 @@
           "hasExpiry",
           "defaultValidityDays",
           "sortOrder",
-          "isActive"
+          "isActive",
+          "scope"
         ],
         "type": "object",
         "properties": {
@@ -12175,6 +12176,9 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/DocumentTypeScope"
           }
         }
       },
@@ -12217,8 +12221,18 @@
           "isActive": {
             "type": "boolean",
             "default": true
+          },
+          "scope": {
+            "$ref": "#/components/schemas/DocumentTypeScope"
           }
         }
+      },
+      "DocumentTypeScope": {
+        "enum": [
+          "both",
+          "candidate",
+          "employee"
+        ]
       },
       "DocumentUrlDto": {
         "required": [

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogActions, MatDialogContent, MatDialogRef, MatDialogTitle } from '@angular/material/dialog';
@@ -21,6 +22,11 @@ export interface TemplatePanelData {
 type Use = 'none' | 'optional' | 'required';
 
 /** A document checklist (SPEC §3.2): for each document type, not asked / optional / required. */
+/** The document types a template of `scope` may list (PLAN D135): its own scope and «Ambos». */
+export function typesForScope<T extends { scope: 'both' | 'candidate' | 'employee' }>(types: readonly T[], scope: 'candidate' | 'employee'): T[] {
+  return types.filter((t) => t.scope === 'both' || t.scope === scope);
+}
+
 @Component({
   selector: 'app-template-panel',
   imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatInput, MatSelect, MatOption, MatSlideToggle, MatButton],
@@ -47,7 +53,7 @@ type Use = 'none' | 'optional' | 'required';
         <mat-slide-toggle formControlName="isDefault">Plantilla predeterminada</mat-slide-toggle>
         <h3 class="section-title">Documentos</h3>
         <div [formGroup]="items" class="items">
-          @for (t of data.types; track t.id) {
+          @for (t of typesFor(scope()); track t.id) {
             <div class="item">
               <span>{{ t.nameEs }}</span>
               <mat-select [formControlName]="t.id" [attr.aria-label]="t.nameEs">
@@ -110,6 +116,12 @@ export class TemplatePanel {
     items: this.items,
   });
   readonly s = new PanelState(this.form);
+  readonly scope = toSignal(this.form.controls.scope.valueChanges, { initialValue: this.form.controls.scope.value });
+
+  /** PLAN D135 (audit A-13): only the types of the template's scope (or both) are offered. */
+  typesFor(scope: 'candidate' | 'employee') {
+    return typesForScope(this.data.types, scope);
+  }
 
   save(): Promise<void> {
     return this.s.run(async () => {
@@ -119,7 +131,7 @@ export class TemplatePanel {
         scope: v.scope,
         isDefault: v.isDefault,
         items: Object.entries(v.items)
-          .filter(([, use]) => use !== 'none')
+          .filter(([id, use]) => use !== 'none' && this.typesFor(v.scope).some((t) => t.id === id))
           .map(([documentTypeId, use]) => ({ documentTypeId, isRequired: use === 'required' })),
       });
       this.snack.open('Plantilla guardada', undefined, { duration: 4000 });

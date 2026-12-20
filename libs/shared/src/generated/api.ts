@@ -2992,6 +2992,7 @@ export type components = {
             /** Format: int32 */
             sortOrder: number | string;
             isActive: boolean;
+            scope: components["schemas"]["DocumentTypeScope"];
         };
         DocumentTypeRequest: {
             code: string;
@@ -3003,7 +3004,10 @@ export type components = {
             sortOrder: number | string;
             /** @default true */
             isActive: boolean;
+            scope?: components["schemas"]["DocumentTypeScope"];
         };
+        /** @enum {unknown} */
+        DocumentTypeScope: "both" | "candidate" | "employee";
         DocumentUrlDto: {
             url: string;
             /** Format: date-time */
@@ -4871,6 +4875,7 @@ export type DocumentTemplateRequest = components['schemas']['DocumentTemplateReq
 export type DocumentTemplateScope = components['schemas']['DocumentTemplateScope'];
 export type DocumentTypeDto = components['schemas']['DocumentTypeDto'];
 export type DocumentTypeRequest = components['schemas']['DocumentTypeRequest'];
+export type DocumentTypeScope = components['schemas']['DocumentTypeScope'];
 export type DocumentUrlDto = components['schemas']['DocumentUrlDto'];
 export type DuplicatePersonDto = components['schemas']['DuplicatePersonDto'];
 export type EducationLevelDto = components['schemas']['EducationLevelDto'];
