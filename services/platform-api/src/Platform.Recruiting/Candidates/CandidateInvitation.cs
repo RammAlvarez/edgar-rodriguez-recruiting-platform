@@ -8,6 +8,7 @@ using Platform.Core.Abstractions;
 using Platform.Core.Access;
 using Platform.Core.Http;
 using Platform.Core.People;
+using Platform.Core.Privacy;
 using Platform.Core.Users;
 using Platform.Recruiting.Openings;
 
@@ -69,6 +70,7 @@ public static partial class CandidateInvitation
     public static EmailMessage Build(string to, string firstNames, string opening, string? recruiter, string appUrl)
     {
         var subject = $"Tu postulación: {opening}";
+        var privacy = PrivacyNotices.PublicUrl(appUrl);
         var text = $"""
             Hola {firstNames}:
 
@@ -77,6 +79,9 @@ public static partial class CandidateInvitation
             Entra con este correo ({to}); te enviaremos un enlace para iniciar sesión, sin contraseña.
 
             {appUrl}
+
+            {PrivacyNotices.Simplified(PrivacyAudience.Candidate)}
+            {PrivacyNotices.SimplifiedLinkLabel} {privacy}
             """;
         static string e(string value) => WebUtility.HtmlEncode(value);
         var html = $"""
@@ -85,6 +90,8 @@ public static partial class CandidateInvitation
             En «Mi postulación» puedes completar tus datos, subir tus documentos desde el celular y ver cómo va tu proceso.</p>
             <p><a href="{e(appUrl)}">Abrir Mi postulación</a></p>
             <p style="color:#555">Entra con este correo ({e(to)}); te enviaremos un enlace para iniciar sesión, sin contraseña.</p>
+            <p style="color:#555;font-size:12px">{e(PrivacyNotices.Simplified(PrivacyAudience.Candidate))}
+            {e(PrivacyNotices.SimplifiedLinkLabel)} <a href="{e(privacy)}">{e(privacy)}</a>.</p>
             """;
         return new EmailMessage(to, subject, html, text);
     }

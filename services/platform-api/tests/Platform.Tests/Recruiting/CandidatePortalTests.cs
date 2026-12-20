@@ -267,18 +267,18 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
-    public async Task Accepting_the_privacy_notice_is_stamped_once()
+    public async Task Accepting_the_privacy_notice_stamps_the_person()
     {
+        // PLAN D128: the acceptance is a row per version; the profile keeps the latest acceptance time.
         await Arrange();
         var email = NewEmail();
         await Capture(email);
         var me = AsEmail(email);
         Assert.Equal(JsonValueKind.Null, (await BodyOf(await me.GetAsync("/v1/candidate-portal/profile"))).GetProperty("privacyNoticeAcceptedAt").ValueKind);
 
-        var first = (await BodyOf(await me.PostAsync("/v1/candidate-portal/privacy-notice", null))).GetProperty("privacyNoticeAcceptedAt").GetDateTimeOffset();
-        var again = (await BodyOf(await me.PostAsync("/v1/candidate-portal/privacy-notice", null))).GetProperty("privacyNoticeAcceptedAt").GetDateTimeOffset();
+        await me.PostAsJsonAsync("/v1/candidate-portal/privacy-notice", new { version = 1, dataUse = true, clientTransfer = true, talentPool = false });
 
-        Assert.Equal(first, again);
+        Assert.NotEqual(JsonValueKind.Null, (await BodyOf(await me.GetAsync("/v1/candidate-portal/profile"))).GetProperty("privacyNoticeAcceptedAt").ValueKind);
     }
 
     [Fact]
@@ -333,6 +333,10 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
         Assert.Contains("http://localhost:4301", sent.Text, StringComparison.Ordinal);
         Assert.Contains("Te registramos en el proceso de la vacante HEB – Auxiliar de limpieza. Te acompaña Mónica Soto.", sent.Text, StringComparison.Ordinal);
         Assert.Contains("Hola Rosa:", sent.Text, StringComparison.Ordinal);
+        // PLAN D130: the aviso simplificado and the public page of the full one.
+        Assert.Contains("Workforce Solutions es responsable de tus datos personales", sent.Text, StringComparison.Ordinal);
+        Assert.Contains("http://localhost:4301/aviso-de-privacidad", sent.Text, StringComparison.Ordinal);
+        Assert.Contains("href=\"http://localhost:4301/aviso-de-privacidad\"", sent.Html, StringComparison.Ordinal);
 
         var resent = await BodyOf(await _admin.PostAsync($"/v1/candidates/{candidateId}/invitation", null));
         Assert.True(resent.GetProperty("sent").GetBoolean());

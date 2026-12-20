@@ -7,6 +7,7 @@ using Platform.Core.Access;
 using Platform.Core.Http;
 using Platform.Core.People;
 using Platform.Core.Persistence;
+using Platform.Core.Privacy;
 using Platform.Core.Security;
 using Platform.Core.Users;
 using Platform.Recruiting.Candidates;
@@ -53,14 +54,29 @@ public static class CandidatePortalEndpoints
 
         // No bank account here (D101): a hired candidate is the client's employee, never paid through this platform.
 
-        g.MapPost("/privacy-notice", async (RequestContext ctx, DbContext db, IClock clock, CancellationToken ct) =>
+        // PLAN D128, D129: the current aviso and what the candidate accepted; accepting (or changing «Mis autorizaciones») adds a row.
+        g.MapGet("/privacy-notice", async (RequestContext ctx, DbContext db, CancellationToken ct) =>
+                await PrivacyNotices.StatusAsync(db, PrivacyAudience.Candidate, ctx.Candidate!.PersonId, null, ct) is { } status
+                    ? TypedResults.Ok(status)
+                    : ApiResults.NotFound(PrivacyNotices.NotFound))
+            .WithName("GetCandidatePrivacyStatus").Produces<PrivacyStatusDto>().ProducesProblem(StatusCodes.Status404NotFound)
+            .RequireAccess(AccessRule.Candidate);
+
+        g.MapPost("/privacy-notice", async (AcceptPrivacyNoticeRequest r, RequestContext ctx, DbContext db, IClock clock, CancellationToken ct) =>
             {
-                var person = await db.Set<Person>().SingleAsync(p => p.Uid == ctx.Candidate!.PersonId, ct);
-                person.PrivacyNoticeAcceptedAt ??= clock.UtcNow;
+                var personId = ctx.Candidate!.PersonId;
+                var now = clock.UtcNow;
+                if (await PrivacyNotices.AcceptAsync(db, PrivacyAudience.Candidate, personId, null, r, now, ct) is { } refused)
+                    return refused;
+                // Kept for the profile and the older readers: the latest acceptance (PLAN D128).
+                var person = await db.Set<Person>().SingleAsync(p => p.Uid == personId, ct);
+                person.PrivacyNoticeAcceptedAt = now;
                 await db.SaveChangesAsync(ct);
-                return TypedResults.Ok(CandidateProfileDto.From(person));
+                return TypedResults.Ok((await PrivacyNotices.StatusAsync(db, PrivacyAudience.Candidate, personId, null, ct))!);
             })
-            .WithName("AcceptPrivacyNotice").RequireAccess(AccessRule.Candidate).Invalidates(Tag);
+            .WithName("AcceptPrivacyNotice").Validate<AcceptPrivacyNoticeRequest>().Produces<PrivacyStatusDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
+            .RequireAccess(AccessRule.Candidate).Invalidates(Tag, PeopleEndpoints.Tag, CandidateEndpoints.Tag, ClientPortalEndpoints.Tag);
 
         g.MapGet("/applications", async (RequestContext ctx, DbContext db, IClock clock, CancellationToken ct) =>
                 TypedResults.Ok(await Applications(db, ctx.Candidate!.PersonId, clock, ct)))

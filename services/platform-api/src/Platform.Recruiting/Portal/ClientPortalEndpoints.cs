@@ -9,6 +9,7 @@ using Platform.Core.Catalogs;
 using Platform.Core.Http;
 using Platform.Core.Notifications;
 using Platform.Core.People;
+using Platform.Core.Privacy;
 using Platform.Core.Users;
 using Platform.Recruiting.Candidates;
 using Platform.Recruiting.Openings;
@@ -39,7 +40,9 @@ public sealed record ClientOpeningDto(
 /// <summary>
 /// A candidate as the client sees them (SPEC §4.6, DATA_MODEL §8): before Apto only initials, fuente, etapa and fecha de
 /// captura (<see cref="IsIdentified"/> false, the other fields null); at Apto or Contratado the full name, sueldo ofrecido
-/// (D20), fecha de entrevista and the % of required documents validated (PLAN D114) — never the documents.
+/// (D20), fecha de entrevista and the % of required documents validated (PLAN D114) — never the documents. From Apto on, only
+/// when the candidate authorized the transfer in the aviso de privacidad (PLAN D129); otherwise initials again and
+/// <see cref="PendingAuthorization"/> true («Pendiente de autorización del candidato»), with the fecha de ingreso of a hire.
 /// </summary>
 public sealed record ClientCandidateDto(
     Guid Id,
@@ -51,7 +54,8 @@ public sealed record ClientCandidateDto(
     decimal? OfferedSalary,
     DateTimeOffset? InterviewAt,
     decimal? DocumentsCompleteness,
-    DateOnly? HiredAt = null);
+    DateOnly? HiredAt = null,
+    bool PendingAuthorization = false);
 
 public sealed record ClientOpeningDetailDto(ClientOpeningDto Opening, IReadOnlyList<ClientCandidateDto> Candidates);
 
@@ -85,6 +89,26 @@ public static class ClientPortalEndpoints
     public static IEndpointRouteBuilder MapClientPortalEndpoints(this IEndpointRouteBuilder v1)
     {
         var g = v1.MapGroup("/client-portal").WithTags("Client portal");
+
+        // PLAN D128: the client's aviso de privacidad (with the confidentiality commitment over the candidates' data).
+        g.MapGet("/privacy-notice", async (RequestContext ctx, DbContext db, CancellationToken ct) =>
+                await PrivacyNotices.StatusAsync(db, PrivacyAudience.Client, null, ctx.RequiredPrincipal.UserId, ct) is { } status
+                    ? TypedResults.Ok(status)
+                    : ApiResults.NotFound(PrivacyNotices.NotFound))
+            .WithName("GetClientPrivacyStatus").Produces<PrivacyStatusDto>().ProducesProblem(StatusCodes.Status404NotFound)
+            .RequireAccess(Client);
+
+        g.MapPost("/privacy-notice", async (AcceptPrivacyNoticeRequest r, RequestContext ctx, DbContext db, IClock clock, CancellationToken ct) =>
+            {
+                var userId = ctx.RequiredPrincipal.UserId;
+                if (await PrivacyNotices.AcceptAsync(db, PrivacyAudience.Client, null, userId, r, clock.UtcNow, ct) is { } refused)
+                    return refused;
+                await db.SaveChangesAsync(ct);
+                return TypedResults.Ok((await PrivacyNotices.StatusAsync(db, PrivacyAudience.Client, null, userId, ct))!);
+            })
+            .WithName("AcceptClientPrivacyNotice").Validate<AcceptPrivacyNoticeRequest>().Produces<PrivacyStatusDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
+            .RequireAccess(Client).Invalidates(Tag);
 
         g.MapGet("/openings", async (DbContext db, RequestContext ctx, IClock clock, CancellationToken ct) =>
                 TypedResults.Ok(await Cards(db, Openings(db, ctx), clock, ct)))
@@ -205,7 +229,10 @@ public static class ClientPortalEndpoints
             .OrderByDescending(c => c.CapturedAt).ThenByDescending(c => c.Id)
             .Join(db.Set<Person>(), c => c.PersonId, p => p.Uid, (c, p) => new { c, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal })
             .ToListAsync(ct);
-        var identifiedIds = rows.Where(r => Identified.Contains(r.c.Stage)).Select(r => r.c.Uid).ToList();
+        // PLAN D129: from Apto on the name is shown only with the candidate's transfer consent in force.
+        var authorized = await PrivacyNotices.TransferAuthorizedAsync(db,
+            rows.Where(r => Identified.Contains(r.c.Stage)).Select(r => r.c.PersonId).Distinct().ToList(), ct);
+        var identifiedIds = rows.Where(r => Identified.Contains(r.c.Stage) && authorized.Contains(r.c.PersonId)).Select(r => r.c.Uid).ToList();
         var now = clock.UtcNow;
         // A cancelled interview is never shown to the client (PLAN D119), not even as the latest one held.
         var interviews = (await db.Set<Interview>().AsNoTracking()
@@ -219,6 +246,13 @@ public static class ClientPortalEndpoints
             {
                 candidates.Add(new ClientCandidateDto(r.c.Uid, false, Initials(r.FirstNames, r.LastNamePaternal), r.c.Source, r.c.Stage,
                     r.c.CapturedAt, null, null, null));
+                continue;
+            }
+            if (!authorized.Contains(r.c.PersonId))
+            {
+                // Selected but not authorized: initials and the stage; a hire keeps its fecha de ingreso (the client hired them).
+                candidates.Add(new ClientCandidateDto(r.c.Uid, false, Initials(r.FirstNames, r.LastNamePaternal), r.c.Source, r.c.Stage,
+                    r.c.CapturedAt, null, null, null, r.c.Stage == CandidateStage.Hired ? r.c.HiredAt : null, PendingAuthorization: true));
                 continue;
             }
             var name = PersonText.Prose(r.FirstNames, r.LastNamePaternal, r.LastNameMaternal);

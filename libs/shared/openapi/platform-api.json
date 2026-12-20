@@ -4961,18 +4961,86 @@
       }
     },
     "/v1/candidate-portal/privacy-notice": {
-      "post": {
+      "get": {
         "tags": [
           "Candidate portal"
         ],
-        "operationId": "AcceptPrivacyNotice",
+        "operationId": "GetCandidatePrivacyStatus",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CandidateProfileDto"
+                  "$ref": "#/components/schemas/PrivacyStatusDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Candidate portal"
+        ],
+        "operationId": "AcceptPrivacyNotice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptPrivacyNoticeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyStatusDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -5022,6 +5090,94 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/client-portal/privacy-notice": {
+      "get": {
+        "tags": [
+          "Client portal"
+        ],
+        "operationId": "GetClientPrivacyStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyStatusDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Client portal"
+        ],
+        "operationId": "AcceptClientPrivacyNotice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptPrivacyNoticeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyStatusDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9161,10 +9317,189 @@
           }
         }
       }
+    },
+    "/v1/privacy-notices/{audience}/current": {
+      "get": {
+        "tags": [
+          "Privacy notices"
+        ],
+        "operationId": "GetCurrentPrivacyNotice",
+        "parameters": [
+          {
+            "name": "audience",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyNoticeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privacy-notices/{audience}": {
+      "get": {
+        "tags": [
+          "Privacy notices"
+        ],
+        "operationId": "ListPrivacyNoticeVersions",
+        "parameters": [
+          {
+            "name": "audience",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PrivacyNoticeVersionDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Privacy notices"
+        ],
+        "operationId": "PublishPrivacyNotice",
+        "parameters": [
+          {
+            "name": "audience",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishPrivacyNoticeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyNoticeVersionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AcceptPrivacyNoticeRequest": {
+        "required": [
+          "version",
+          "dataUse",
+          "clientTransfer",
+          "talentPool"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "dataUse": {
+            "type": "boolean"
+          },
+          "clientTransfer": {
+            "type": "boolean"
+          },
+          "talentPool": {
+            "type": "boolean"
+          }
+        }
+      },
       "ActingForDto": {
         "required": [
           "id",
@@ -10028,7 +10363,8 @@
           "offeredSalary",
           "comments",
           "discardReason",
-          "displayName"
+          "displayName",
+          "clientTransferAuthorized"
         ],
         "type": "object",
         "properties": {
@@ -10139,6 +10475,9 @@
           },
           "displayName": {
             "type": "string"
+          },
+          "clientTransferAuthorized": {
+            "type": "boolean"
           }
         }
       },
@@ -10176,7 +10515,8 @@
           "capturedAt",
           "hiredAt",
           "daysInProcess",
-          "offeredSalary"
+          "offeredSalary",
+          "clientTransferAuthorized"
         ],
         "type": "object",
         "properties": {
@@ -10271,6 +10611,9 @@
               "string"
             ],
             "format": "decimal"
+          },
+          "clientTransferAuthorized": {
+            "type": "boolean"
           }
         }
       },
@@ -10875,6 +11218,10 @@
               "string"
             ],
             "format": "date"
+          },
+          "pendingAuthorization": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -16815,6 +17162,123 @@
           }
         }
       },
+      "PrivacyAudience": {
+        "enum": [
+          "candidate",
+          "client"
+        ]
+      },
+      "PrivacyNoticeDto": {
+        "required": [
+          "audience",
+          "version",
+          "publishedAt",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "audience": {
+            "$ref": "#/components/schemas/PrivacyAudience"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "body": {
+            "type": "string"
+          }
+        }
+      },
+      "PrivacyNoticeVersionDto": {
+        "required": [
+          "id",
+          "audience",
+          "version",
+          "publishedAt",
+          "publishedByName",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/PrivacyAudience"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "body": {
+            "type": "string"
+          }
+        }
+      },
+      "PrivacyStatusDto": {
+        "required": [
+          "current",
+          "accepted",
+          "acceptedVersion",
+          "acceptedAt",
+          "clientTransfer",
+          "talentPool"
+        ],
+        "type": "object",
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/PrivacyNoticeDto"
+          },
+          "accepted": {
+            "type": "boolean"
+          },
+          "acceptedVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "acceptedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "clientTransfer": {
+            "type": "boolean"
+          },
+          "talentPool": {
+            "type": "boolean"
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -16850,6 +17314,17 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "PublishPrivacyNoticeRequest": {
+        "required": [
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
           }
         }
       },
@@ -19092,6 +19567,9 @@
     },
     {
       "name": "Notifications"
+    },
+    {
+      "name": "Privacy notices"
     }
   ]
 }

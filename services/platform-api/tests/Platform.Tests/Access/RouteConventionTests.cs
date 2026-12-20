@@ -27,6 +27,15 @@ public sealed class RouteConventionTests(ApiFactory factory)
     }
 
     [Fact]
+    public void Only_the_public_privacy_notice_is_open_without_a_session()
+    {
+        // PLAN D130: an anonymous route is a deliberate exception, never a forgotten rule.
+        var open = V1Endpoints().Where(e => e.Metadata.GetMetadata<AccessRule>()?.AllowsAnonymous == true)
+            .Select(e => e.RoutePattern.RawText).ToList();
+        Assert.Equal(["/v1/privacy-notices/{audience}/current"], open);
+    }
+
+    [Fact]
     public void Every_mutating_v1_route_declares_invalidated_tags()
     {
         var mutating = V1Endpoints().Where(e => e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods

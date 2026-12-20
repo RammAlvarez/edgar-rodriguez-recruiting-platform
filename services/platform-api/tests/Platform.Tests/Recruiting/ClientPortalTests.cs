@@ -45,11 +45,15 @@ public sealed class ClientPortalTests(ApiFactory factory) : ApiTest(factory)
         return (await BodyOf(await _admin.PostAsJsonAsync("/v1/openings", json))).GetProperty("id").GetGuid();
     }
 
-    private async Task<(Guid Candidate, Guid Person)> Capture(Guid opening, string first = "Juan", string last = "Ramírez")
+    /// <summary>The candidate authorized the transfer in the aviso de privacidad (PLAN D129) unless <paramref name="consent"/> is false.</summary>
+    private async Task<(Guid Candidate, Guid Person)> Capture(Guid opening, string first = "Juan", string last = "Ramírez", bool consent = true)
     {
         var c = await BodyOf(await _admin.PostAsJsonAsync("/v1/candidates", CandidateTests.NewCandidate(opening,
             new { firstNames = first, lastNamePaternal = last, lastNameMaternal = "Soto", isForeign = false })));
-        return (c.GetProperty("id").GetGuid(), c.GetProperty("person").GetProperty("id").GetGuid());
+        var person = c.GetProperty("person").GetProperty("id").GetGuid();
+        if (consent)
+            await WithDb(db => db.AcceptCandidateNotice(person));
+        return (c.GetProperty("id").GetGuid(), person);
     }
 
     private Task<HttpResponseMessage> Move(Guid candidate, string stage, string? reason = null, string? hiredAt = null) =>

@@ -41,6 +41,16 @@ public sealed class AccessRuleTests
     }
 
     [Fact]
+    public async Task The_anonymous_rule_lets_a_visitor_through_and_signed_in_users_too()
+    {
+        // PLAN D130: only the public aviso de privacidad carries it.
+        Assert.Equal("next", await Run(AccessRule.Anonymous, null));
+        Assert.Equal("next", await Run(AccessRule.Anonymous, Principal(UserRole.Client)));
+        Assert.True(AccessRule.Anonymous.AllowsCandidate);
+        Assert.False(AccessRule.AnySignedInUser.AllowsAnonymous);
+    }
+
+    [Fact]
     public void Client_scope_is_null_for_an_all_clients_grant_and_the_set_otherwise()
     {
         var all = Principal(UserRole.Administrator, new Grant(PermissionModule.PayrollPrepayroll, null), new Grant(PermissionModule.PayrollPrepayroll, ClientA));

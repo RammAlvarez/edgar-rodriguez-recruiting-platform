@@ -70,6 +70,9 @@ public sealed class UserManagementTests(ApiFactory factory) : ApiTest(factory)
         Assert.Contains("http://localhost:4302", mail.Text, StringComparison.Ordinal);
         // D101: a client never hears of the payroll side.
         Assert.Equal("Tu acceso al Portal de clientes", mail.Subject);
+        // PLAN D130: the aviso simplificado links the portal's public aviso.
+        Assert.Contains("http://localhost:4302/aviso-de-privacidad", mail.Text, StringComparison.Ordinal);
+        Assert.Contains("Workforce Solutions es responsable de tus datos personales", mail.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("ómina", mail.Subject + mail.Text + mail.Html, StringComparison.OrdinalIgnoreCase);
     }
 

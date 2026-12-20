@@ -110,6 +110,9 @@ public sealed class DemoPathTests(ApiFactory factory) : ApiTest(factory)
         // 2. The candidate signs in with that email and uploads her INE from the Candidates app.
         var candidate = AsEmail(email);
         Assert.Equal("candidate", (await BodyOf(await candidate.PostAsync("/v1/me/sessions", null))).GetProperty("role").GetString());
+        // She accepts the aviso de privacidad and authorizes the company to see her data once selected (PLAN D129).
+        Assert.Equal(HttpStatusCode.OK, (await candidate.PostAsJsonAsync("/v1/candidate-portal/privacy-notice",
+            new { version = 1, dataUse = true, clientTransfer = true, talentPool = false })).StatusCode);
         var ine = (await BodyOf(await candidate.GetAsync("/v1/candidate-portal/documents"))).GetProperty("items").EnumerateArray()
             .Single(i => i.GetProperty("code").GetString() == "INE").GetProperty("documentTypeId").GetGuid();
         var presign = await BodyOf(await candidate.PostAsJsonAsync("/v1/files/presign-upload",

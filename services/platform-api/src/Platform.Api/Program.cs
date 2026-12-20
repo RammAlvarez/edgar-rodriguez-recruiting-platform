@@ -17,6 +17,7 @@ using Platform.Core.Clients;
 using Platform.Core.Http;
 using Platform.Core.Notifications;
 using Platform.Core.People;
+using Platform.Core.Privacy;
 using Platform.Core.Reports;
 using Platform.Core.Security;
 using Platform.Core.Users;
@@ -166,6 +167,7 @@ v1.MapPaymentEndpoints();
 v1.MapRegistrationEndpoints();
 v1.MapPayrollReportEndpoints();
 v1.MapNotificationEndpoints();
+v1.MapPrivacyNoticeEndpoints();
 
 app.MapInternalEndpoints(settings.InternalSecret);
 

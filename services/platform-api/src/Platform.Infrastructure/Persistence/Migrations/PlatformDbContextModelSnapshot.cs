@@ -11,6 +11,7 @@ using Platform.Core.Audit;
 using Platform.Core.Catalogs;
 using Platform.Core.Notifications;
 using Platform.Core.People;
+using Platform.Core.Privacy;
 using Platform.Core.Users;
 using Platform.Infrastructure.Persistence;
 using Platform.Payroll.Engine;
@@ -63,6 +64,7 @@ namespace Platform.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "period_status", new[] { "capturing", "in_review", "paid" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "period_type", new[] { "weekly", "biweekly" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "permission_module", new[] { "recruiting", "recruiting_reports", "payroll_prepayroll", "payroll_attendance", "payroll_incidents", "payroll_staff", "payroll_payment_files", "payroll_card_requests", "users" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "privacy_audience", new[] { "candidate", "client" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "registration_bank", new[] { "banorte", "banregio" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "user_role", new[] { "administrator", "recruiter", "client" });
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
@@ -2168,6 +2170,125 @@ namespace Platform.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_person_documents_rejection", "status <> 'rejected' OR rejection_reason IS NOT NULL");
 
                             t.HasCheckConstraint("ck_person_documents_size", "size_bytes > 0 AND size_bytes <= 10485760");
+                        });
+                });
+
+            modelBuilder.Entity("Platform.Core.Privacy.PrivacyNotice", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<PrivacyAudience>("Audience")
+                        .HasColumnType("platform.privacy_audience")
+                        .HasColumnName("audience");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("body");
+
+                    b.Property<DateTimeOffset>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<Guid?>("PublishedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("published_by");
+
+                    b.Property<Guid>("Uid")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_privacy_notices");
+
+                    b.HasAlternateKey("Uid")
+                        .HasName("ak_privacy_notices_uid");
+
+                    b.HasIndex("PublishedBy")
+                        .HasDatabaseName("ix_privacy_notices_published_by");
+
+                    b.HasIndex("Audience", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ix_privacy_notices_audience_version");
+
+                    b.ToTable("privacy_notices", "platform", t =>
+                        {
+                            t.HasCheckConstraint("ck_privacy_notices_version", "version >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("Platform.Core.Privacy.PrivacyNoticeAcceptance", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<bool>("ClientTransfer")
+                        .HasColumnType("boolean")
+                        .HasColumnName("client_transfer");
+
+                    b.Property<bool>("DataUse")
+                        .HasColumnType("boolean")
+                        .HasColumnName("data_use");
+
+                    b.Property<Guid>("NoticeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("notice_id");
+
+                    b.Property<Guid?>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
+                    b.Property<bool>("TalentPool")
+                        .HasColumnType("boolean")
+                        .HasColumnName("talent_pool");
+
+                    b.Property<Guid>("Uid")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_privacy_notice_acceptances");
+
+                    b.HasAlternateKey("Uid")
+                        .HasName("ak_privacy_notice_acceptances_uid");
+
+                    b.HasIndex("NoticeId")
+                        .HasDatabaseName("ix_privacy_notice_acceptances_notice_id");
+
+                    b.HasIndex("PersonId", "AcceptedAt")
+                        .HasDatabaseName("ix_privacy_notice_acceptances_person_id_accepted_at");
+
+                    b.HasIndex("UserId", "AcceptedAt")
+                        .HasDatabaseName("ix_privacy_notice_acceptances_user_id_accepted_at");
+
+                    b.ToTable("privacy_notice_acceptances", "platform", t =>
+                        {
+                            t.HasCheckConstraint("ck_privacy_notice_acceptances_data_use", "data_use");
+
+                            t.HasCheckConstraint("ck_privacy_notice_acceptances_one_holder", "num_nonnulls(person_id, user_id) = 1");
                         });
                 });
 
@@ -4803,6 +4924,41 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("Uid")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_person_documents_users_validated_by");
+                });
+
+            modelBuilder.Entity("Platform.Core.Privacy.PrivacyNotice", b =>
+                {
+                    b.HasOne("Platform.Core.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("PublishedBy")
+                        .HasPrincipalKey("Uid")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_privacy_notices_users_published_by");
+                });
+
+            modelBuilder.Entity("Platform.Core.Privacy.PrivacyNoticeAcceptance", b =>
+                {
+                    b.HasOne("Platform.Core.Privacy.PrivacyNotice", null)
+                        .WithMany()
+                        .HasForeignKey("NoticeId")
+                        .HasPrincipalKey("Uid")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_privacy_notice_acceptances_privacy_notice_notice_id");
+
+                    b.HasOne("Platform.Core.People.Person", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .HasPrincipalKey("Uid")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_privacy_notice_acceptances_people_person_id");
+
+                    b.HasOne("Platform.Core.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .HasPrincipalKey("Uid")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_privacy_notice_acceptances_users_user_id");
                 });
 
             modelBuilder.Entity("Platform.Core.Users.MfaRecoveryCode", b =>

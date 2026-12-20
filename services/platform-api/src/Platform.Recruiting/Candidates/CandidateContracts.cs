@@ -5,7 +5,10 @@ using Platform.Recruiting.Openings;
 
 namespace Platform.Recruiting.Candidates;
 
-/// <summary>A row of Candidatos / Mis candidatos and a Kanban card. The vacante is named "Cliente – Puesto" (SPEC D30).</summary>
+/// <summary>
+/// A row of Candidatos / Mis candidatos and a Kanban card. The vacante is named "Cliente – Puesto" (SPEC D30).
+/// <see cref="ClientTransferAuthorized"/>: the person's consent in force lets the client see their name at Apto (PLAN D129).
+/// </summary>
 public sealed record CandidateListItemDto(
     Guid Id,
     Guid PersonId,
@@ -24,7 +27,8 @@ public sealed record CandidateListItemDto(
     DateOnly CapturedAt,
     DateOnly? HiredAt,
     int DaysInProcess,
-    decimal? OfferedSalary);
+    decimal? OfferedSalary,
+    bool ClientTransferAuthorized);
 
 public sealed record CandidateDetailDto(
     Guid Id,
@@ -47,7 +51,8 @@ public sealed record CandidateDetailDto(
     decimal? OfferedSalary,
     string? Comments,
     string? DiscardReason,
-    string DisplayName);
+    string DisplayName,
+    bool ClientTransferAuthorized);
 
 /// <summary>
 /// «Nuevo candidato»: an existing person (<see cref="PersonId"/>) or a new one (<see cref="Person"/>, created in the same

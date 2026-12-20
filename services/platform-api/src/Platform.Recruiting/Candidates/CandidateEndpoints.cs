@@ -10,6 +10,7 @@ using Platform.Core.Clients;
 using Platform.Core.Http;
 using Platform.Core.People;
 using Platform.Core.Persistence;
+using Platform.Core.Privacy;
 using Platform.Core.Users;
 using Platform.Recruiting.Openings;
 
@@ -100,10 +101,11 @@ public static class CandidateEndpoints
             .AsNoTracking().Take(500).ToListAsync(ct);
         var names = await OpeningQueries.DisplayNames(db, rows.Select(r => r.c.JobOpeningId).Distinct().ToList(), ct);
         var today = clock.Today();
+        var authorized = await PrivacyNotices.TransferAuthorizedAsync(db, rows.Select(r => r.c.PersonId).Distinct().ToList(), ct);
         return rows.Select(r => new CandidateListItemDto(r.c.Uid, r.c.PersonId, r.FullName,
             PersonText.Prose(r.FirstNames, r.LastNamePaternal, r.LastNameMaternal), r.MobilePhone, r.c.JobOpeningId,
             names[r.c.JobOpeningId], r.Client, r.c.RecruiterId, r.Recruiter, r.c.Source, r.c.Stage, r.c.IsSuitable, r.c.IsHired,
-            r.c.CapturedAt, r.c.HiredAt, r.c.DaysInProcess(today), r.c.OfferedSalary)).ToList();
+            r.c.CapturedAt, r.c.HiredAt, r.c.DaysInProcess(today), r.c.OfferedSalary, authorized.Contains(r.c.PersonId))).ToList();
     }
 
     public static async Task<CandidateDetailDto?> Detail(DbContext db, RequestContext ctx, Guid id, IClock clock, CancellationToken ct)
@@ -120,7 +122,8 @@ public static class CandidateEndpoints
         var name = (await OpeningQueries.DisplayNames(db, [o.Uid], ct))[o.Uid];
         return new CandidateDetailDto(c.Uid, PersonDto.From(person), o.Uid, name, o.ClientId, client, o.Status, o.DocumentTemplateId,
             c.RecruiterId, recruiter, c.Source, c.Stage, c.IsSuitable, c.IsHired, c.CapturedAt, c.HiredAt, c.DaysInProcess(clock.Today()),
-            c.OfferedSalary, c.Comments, c.DiscardReason, PersonText.Prose(person.FirstNames, person.LastNamePaternal, person.LastNameMaternal));
+            c.OfferedSalary, c.Comments, c.DiscardReason, PersonText.Prose(person.FirstNames, person.LastNamePaternal, person.LastNameMaternal),
+            (await PrivacyNotices.TransferAuthorizedAsync(db, [c.PersonId], ct)).Count > 0);
     }
 
     private static async Task<IResult> Create(CreateCandidateRequest r, DbContext db, RequestContext ctx, IClock clock,

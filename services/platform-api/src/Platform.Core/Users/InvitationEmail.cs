@@ -1,5 +1,6 @@
 using System.Net;
 using Platform.Core.Abstractions;
+using Platform.Core.Privacy;
 
 namespace Platform.Core.Users;
 
@@ -28,6 +29,9 @@ public static class InvitationEmail
         var subject = user.Role == UserRole.Client
             ? "Tu acceso al Portal de clientes"
             : "Tu acceso a Workforce Solutions";
+        // PLAN D130: a Cliente user's invitation carries the aviso simplificado; `link` is the portal's URL for them.
+        var privacy = user.Role == UserRole.Client ? PrivacyNotices.PublicUrl(link) : null;
+        var privacyText = privacy is null ? "" : $"{PrivacyNotices.Simplified(PrivacyAudience.Client)}\n{PrivacyNotices.SimplifiedLinkLabel} {privacy}";
         var text = $"""
             Hola {user.DisplayName}:
 
@@ -37,6 +41,8 @@ public static class InvitationEmail
             {link}
 
             {note}
+
+            {privacyText}
             """;
         static string e(string value) => WebUtility.HtmlEncode(value);
         var html = $"""
@@ -44,6 +50,7 @@ public static class InvitationEmail
             <p>{e(inviter)} te dio acceso {e(product)}{roleHtml}.<br>{e(action)}</p>
             <p><a href="{e(link)}">{button}</a></p>
             <p style="color:#555">{e(note)}</p>
+            {(privacy is null ? "" : $"""<p style="color:#555;font-size:12px">{e(PrivacyNotices.Simplified(PrivacyAudience.Client))} {e(PrivacyNotices.SimplifiedLinkLabel)} <a href="{e(privacy)}">{e(privacy)}</a>.</p>""")}
             """;
         return new EmailMessage(user.Email, subject, html, text);
     }

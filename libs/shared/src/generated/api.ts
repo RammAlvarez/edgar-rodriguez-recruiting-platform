@@ -1209,7 +1209,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["GetCandidatePrivacyStatus"];
         put?: never;
         post: operations["AcceptPrivacyNotice"];
         delete?: never;
@@ -1244,6 +1244,22 @@ export type paths = {
         get: operations["GetCandidateDocuments"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/client-portal/privacy-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetClientPrivacyStatus"];
+        put?: never;
+        post: operations["AcceptClientPrivacyNotice"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2306,10 +2322,49 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/privacy-notices/{audience}/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCurrentPrivacyNotice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/privacy-notices/{audience}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListPrivacyNoticeVersions"];
+        put?: never;
+        post: operations["PublishPrivacyNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 };
 export type webhooks = Record<string, never>;
 export type components = {
     schemas: {
+        AcceptPrivacyNoticeRequest: {
+            /** Format: int32 */
+            version: number | string;
+            dataUse: boolean;
+            clientTransfer: boolean;
+            talentPool: boolean;
+        };
         ActingForDto: {
             /** Format: uuid */
             id: string;
@@ -2554,6 +2609,7 @@ export type components = {
             comments: null | string;
             discardReason: null | string;
             displayName: string;
+            clientTransferAuthorized: boolean;
         };
         CandidateInvitationResultDto: {
             sent: boolean;
@@ -2586,6 +2642,7 @@ export type components = {
             daysInProcess: number | string;
             /** Format: decimal */
             offeredSalary: Decimal | null;
+            clientTransferAuthorized: boolean;
         };
         CandidateProfileDto: {
             /** Format: uuid */
@@ -2716,6 +2773,8 @@ export type components = {
             documentsCompleteness: Decimal | null;
             /** Format: date */
             hiredAt?: DateKey | null;
+            /** @default false */
+            pendingAuthorization: boolean;
         };
         ClientCommentDto: {
             /** Format: uuid */
@@ -4155,6 +4214,37 @@ export type components = {
             /** Format: date-time */
             expiresAt: Date;
         };
+        /** @enum {unknown} */
+        PrivacyAudience: "candidate" | "client";
+        PrivacyNoticeDto: {
+            audience: components["schemas"]["PrivacyAudience"];
+            /** Format: int32 */
+            version: number | string;
+            /** Format: date-time */
+            publishedAt: Date;
+            body: string;
+        };
+        PrivacyNoticeVersionDto: {
+            /** Format: uuid */
+            id: string;
+            audience: components["schemas"]["PrivacyAudience"];
+            /** Format: int32 */
+            version: number | string;
+            /** Format: date-time */
+            publishedAt: Date;
+            publishedByName: null | string;
+            body: string;
+        };
+        PrivacyStatusDto: {
+            current: components["schemas"]["PrivacyNoticeDto"];
+            accepted: boolean;
+            /** Format: int32 */
+            acceptedVersion: null | number | string;
+            /** Format: date-time */
+            acceptedAt: Date | null;
+            clientTransfer: boolean;
+            talentPool: boolean;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -4162,6 +4252,9 @@ export type components = {
             status?: null | number | string;
             detail?: null | string;
             instance?: null | string;
+        };
+        PublishPrivacyNoticeRequest: {
+            body: string;
         };
         ReceiveCardRequest: {
             cardNumber: string;
@@ -4689,6 +4782,7 @@ export type components = {
     headers: never;
     pathItems: never;
 };
+export type AcceptPrivacyNoticeRequest = components['schemas']['AcceptPrivacyNoticeRequest'];
 export type ActingForDto = components['schemas']['ActingForDto'];
 export type AdjustLineRequest = components['schemas']['AdjustLineRequest'];
 export type ApplicationOutcome = components['schemas']['ApplicationOutcome'];
@@ -4873,7 +4967,12 @@ export type PrepayrollLineDetailDto = components['schemas']['PrepayrollLineDetai
 export type PrepayrollRowDto = components['schemas']['PrepayrollRowDto'];
 export type PresignUploadRequest = components['schemas']['PresignUploadRequest'];
 export type PresignUploadResponse = components['schemas']['PresignUploadResponse'];
+export type PrivacyAudience = components['schemas']['PrivacyAudience'];
+export type PrivacyNoticeDto = components['schemas']['PrivacyNoticeDto'];
+export type PrivacyNoticeVersionDto = components['schemas']['PrivacyNoticeVersionDto'];
+export type PrivacyStatusDto = components['schemas']['PrivacyStatusDto'];
 export type ProblemDetails = components['schemas']['ProblemDetails'];
+export type PublishPrivacyNoticeRequest = components['schemas']['PublishPrivacyNoticeRequest'];
 export type ReceiveCardRequest = components['schemas']['ReceiveCardRequest'];
 export type RecruiterAssignmentDto = components['schemas']['RecruiterAssignmentDto'];
 export type RecruiterDetailDto = components['schemas']['RecruiterDetailDto'];
@@ -8695,7 +8794,7 @@ export interface operations {
             };
         };
     };
-    AcceptPrivacyNotice: {
+    GetCandidatePrivacyStatus: {
         parameters: {
             query?: never;
             header?: never;
@@ -8710,7 +8809,67 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CandidateProfileDto"];
+                    "application/json": components["schemas"]["PrivacyStatusDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AcceptPrivacyNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptPrivacyNoticeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyStatusDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -8755,6 +8914,86 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetClientPrivacyStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyStatusDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AcceptClientPrivacyNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptPrivacyNoticeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyStatusDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11781,6 +12020,121 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GetCurrentPrivacyNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                audience: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyNoticeDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListPrivacyNoticeVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                audience: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyNoticeVersionDto"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublishPrivacyNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                audience: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishPrivacyNoticeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyNoticeVersionDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
         };
     };

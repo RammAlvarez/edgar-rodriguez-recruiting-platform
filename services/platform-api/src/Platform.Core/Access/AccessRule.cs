@@ -5,10 +5,19 @@ namespace Platform.Core.Access;
 /// <summary>
 /// Route metadata from the permission matrix (DATA_MODEL §8): which roles may call the route and, for
 /// Administradores, which delegated grant is required; <see cref="AllowsCandidate"/> lets a signed-in candidate (no users row,
-/// PLAN D77) through as well. Every <c>/v1</c> route must carry exactly one.
+/// PLAN D77) through as well; <see cref="AllowsAnonymous"/> lets anyone through, signed in or not (PLAN D130: only the public
+/// aviso de privacidad). Every <c>/v1</c> route must carry exactly one.
 /// </summary>
-public sealed record AccessRule(IReadOnlySet<UserRole> Roles, PermissionModule? Grant = null, bool AllowsCandidate = false)
+public sealed record AccessRule(IReadOnlySet<UserRole> Roles, PermissionModule? Grant = null, bool AllowsCandidate = false,
+    bool AllowsAnonymous = false)
 {
+    /// <summary>
+    /// Anyone, without a session (PLAN D130). Only for public reads that carry no personal data: today the current aviso de
+    /// privacidad. A request with a bad token is still refused by the authentication middleware.
+    /// </summary>
+    public static AccessRule Anonymous { get; } =
+        new(new HashSet<UserRole>(Enum.GetValues<UserRole>()), AllowsCandidate: true, AllowsAnonymous: true);
+
     /// <summary>Anyone signed in, candidates included (<c>/v1/me</c>).</summary>
     public static AccessRule AnySignedInUser { get; } =
         new(new HashSet<UserRole>(Enum.GetValues<UserRole>()), AllowsCandidate: true);

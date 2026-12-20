@@ -7,12 +7,15 @@ namespace Platform.Core.Access;
 
 /// <summary>
 /// Enforces the route's <see cref="AccessRule"/>. 401 without a principal, 403 with the user-facing message; a candidate passes
-/// only routes that allow candidates (their data scope is checked by the route).
+/// only routes that allow candidates (their data scope is checked by the route). An anonymous rule (PLAN D130) lets
+/// everyone through.
 /// </summary>
 public sealed class AccessEndpointFilter(AccessRule rule) : IEndpointFilter
 {
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
+        if (rule.AllowsAnonymous)
+            return await next(context);
         var ctx = context.HttpContext.RequestServices.GetRequiredService<RequestContext>();
         if (ctx.Candidate is not null)
             return rule.AllowsCandidate ? await next(context) : ApiResults.Forbidden(AccessMessages.RoleNotAllowed);
