@@ -158,7 +158,7 @@ the API log; email links come from the Auth emulator (S5). Jobs are fired by han
 
 ```
 curl -X POST -H "X-Internal-Secret: $INTERNAL_SECRET" http://localhost:5080/internal/jobs/<name>
-# attendance-lock · period-roll · status-roll · document-expiry · notifications-digest
+# attendance-lock · period-roll · status-roll · document-expiry · notifications-digest · interview-reminders
 ```
 
 A fresh database without touching the owner's `platform`: create `platform_<run>` in the Postgres container with

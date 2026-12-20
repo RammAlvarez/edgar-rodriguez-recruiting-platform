@@ -89,7 +89,7 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | `opening_status` | `open`, `in_progress`, `filled`, `cancelled`, `paused` |
 | `opening_priority` | `high`, `medium`, `low` |
 | `candidate_stage` | `new`, `contacted`, `interview`, `suitable`, `not_suitable`, `hired`, `discarded` |
-| `interview_outcome` | `pending`, `attended`, `no_show` |
+| `interview_outcome` | `pending`, `attended`, `no_show`, `cancelled` (PLAN D118, D119) |
 | `opening_event_kind` | `created`, `edited`, `status_changed`, `recruiter_assigned`, `recruiter_removed`, `lead_changed` |
 | `candidate_source` | `facebook`, `linkedin`, `whatsapp`, `referral`, `job_board`, `other` |
 | `employee_status` | `active`, `vacation`, `sick_leave`, `suspended`, `terminated` — current value, derived from `employee_status_periods` |
@@ -106,7 +106,7 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | `document_template_scope` | `candidate`, `employee` |
 | `payment_type` | `spei` (1), `tef` (2), `baz_transfer` (3) |
 | `manual_payment_method` | `cash`, `check`, `other` — how a line was paid outside the bank files (PLAN D94) |
-| `notification_kind` | `document_expiring`, `document_uploaded`, `opening_idle`, `attendance_missing`, `period_in_review`, `user_invited`, `opening_assigned` (D102), `client_comment` (D107: a client's comment in the Clients app, to the vacante's líder and apoyo) — as built; `comment_posted` was never added |
+| `notification_kind` | `document_expiring`, `document_uploaded`, `opening_idle`, `attendance_missing`, `period_in_review`, `user_invited`, `opening_assigned` (D102), `client_comment` (D107: a client's comment in the Clients app, to the vacante's líder and apoyo), `opening_status_changed` (D118: a vacante paused, cancelled or reopened, to its líder and apoyo) — as built; `comment_posted` was never added |
 
 ---
 
@@ -373,7 +373,7 @@ Never exposed to `client` or candidate scopes.
 
 ### 4.5 `interviews`
 
-`(id, candidate_id, scheduled_at timestamptz, interviewer_id FK users, location/text, outcome interview_outcome default 'pending', notes)`.
+`(id, candidate_id, scheduled_at timestamptz, interviewer_id FK users, location/text, outcome interview_outcome default 'pending', notes, reminder_sent_at timestamptz null)`. `cancelled` is set by staff or when the vacante is cancelled (PLAN D118); `reminder_sent_at` marks the day-before email of job `interview-reminders` and is cleared when `scheduled_at` changes (D119).
 
 ### 4.6 `opening_comments`
 

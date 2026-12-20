@@ -101,6 +101,7 @@ edgar-rodriguez-recruiting-platform/
 | `status-roll` | daily 02:05 | returns expired vacation / sick-leave / suspension periods to `active` |
 | `document-expiry` | daily 03:00 | marks expired documents, queues 30/7-day reminders |
 | `notifications-digest` | daily 08:00 | sends pending email notifications through `EmailSender` |
+| `interview-reminders` | daily 10:00 | emails each candidate whose «Pendiente» interview is tomorrow (Monterrey), once per date (`interviews.reminder_sent_at`, PLAN D119) |
 
 - Time zones: each payroll group has an IANA zone; "today", lock times and `yyyy-MM-dd` date keys are computed in that zone on the server.
 - Composition over inheritance: audit stamps, soft delete, pagination, authorization and storage are small injected services or static helpers; no base service/repository/entity classes, no generic repositories.

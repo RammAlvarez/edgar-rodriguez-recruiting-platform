@@ -112,7 +112,10 @@ vacantes sin llamarme.
   cliente.
 - ☐ Alternativa: desde el cliente, *Vacantes → Nueva vacante* abre el mismo formulario con el cliente ya fijo.
 - ☐ *Más → Duplicar vacante* crea una copia para otro pedido del mismo cliente; *Más → Pausar* / *Cancelar* la
-  detienen (el cliente la ve con ese estatus). Una vacante *Cubierta* no se pausa ni se cancela.
+  detienen con un motivo que el cliente ve («En pausa · Motivo: …»). El diálogo dice qué pasa con los candidatos en
+  proceso y las entrevistas pendientes: en pausa el candidato lee «La vacante está en pausa por ahora…», sin correo; al
+  cancelar se cancelan sus entrevistas y cada candidato en proceso recibe un correo breve. *Reabrir* pide confirmación.
+  Mónica y el apoyo reciben un aviso en la campana. Una vacante *Cubierta* no se pausa ni se cancela.
 
 ### HU-A7 · Asignar la vacante al reclutador
 **Como** Administrador, **quiero** asignar la vacante a una reclutadora como líder, **para que** sea responsable de
@@ -213,6 +216,10 @@ datos ni pedirle sus documentos otra vez.
 - ☐ Perfil del candidato → *Entrevistas* → programo fecha, lugar y entrevistador. La lista de entrevistadores es solo
   el equipo de reclutamiento.
 - ☐ El candidato recibe el correo «Tu entrevista: …» con fecha, hora y lugar, y la ve en *Mi postulación*.
+- ☐ Si cambio la fecha, la hora o el lugar, le llega «Cambió tu entrevista: …»; si la marco *Cancelada*, «Se canceló tu
+  entrevista: …». El día anterior le llega un recordatorio.
+- ☐ Si la misma persona ya tiene otra entrevista a menos de una hora, se guarda igual y aparece «Ojo: … ya tiene una
+  entrevista el … (vacante)».
 - ☐ Después de la entrevista, *Marcar resultado* (Asistió / No se presentó) la cierra.
 - ☐ En **Notas** escribo una nota con título y lista (Título / Subtítulo, negritas, listas, enlace).
 - ☐ La nota aparece arriba, con mi nombre y fecha. Es interna: ni el cliente ni el candidato la ven.

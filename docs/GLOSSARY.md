@@ -26,6 +26,11 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Te acompaña (Mi postulación) | `recruiterName` / `recruiterPhone` / `recruiterEmail` | The candidate's recruiter (D112). |
 | Celular (Mi perfil, usuario) | `users.phone` | Staff phone shown to clients and candidates (D104). |
 | Recibida · Contactado · Entrevista · Seleccionado · Contratado / Concluido | `ApplicationStep` + `ApplicationOutcome` | The candidate's tracker; *Seleccionado* = Apto, *Concluido* = closed without a reason (D77). |
+| En pausa (Mi postulación, portal del cliente) | `ApplicationOutcome.Paused`, `OpeningStatus.Paused` | The candidate reads «La vacante está en pausa por ahora…» with no interview; staff still say «Pausada» (D118). |
+| Motivo (de la pausa o cancelación, portal del cliente) | `statusReason` | The reason staff typed, shown to the client while the vacante is paused or cancelled (D118). |
+| Resultado de la entrevista: Pendiente · Asistió · No se presentó · Cancelada | `InterviewOutcome`: `Pending` · `Attended` · `NoShow` · `Cancelled` | «Cancelada» emails the candidate a notice (D119). |
+| Recordatorio de entrevista | job `interview-reminders`, `reminder_sent_at` | The day-before email (D119). |
+| «Ojo: … ya tiene una entrevista …» | `InterviewDto.clash` (`InterviewClashDto`) | Another pending interview of the person within an hour (D120). |
 | Fecha de ingreso | `hiredAt` | Shown to the client and the candidate after a hire (D105). |
 | Buscar persona ya capturada | existing `personId` on «Nuevo candidato» | Reuses a person of the registry for another vacante. |
 | Marcar resultado | `InterviewOutcome` (`pending` · `attended` · `no_show`) | Closes an interview. |

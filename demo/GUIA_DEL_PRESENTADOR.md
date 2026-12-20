@@ -187,9 +187,10 @@ recontrato con la fecha correcta y la vacante vuelve a quedar Cubierta.»
 que haga queda a mi nombre, aun si recargo la página. Solo veo sus vacantes y candidatos. Una nota que escriba dice
 "(cubriendo a Mónica Soto)". Con Salir regreso a mi vista completa.»
 
-**Qué sigue (30 segundos, sin pantalla).** «Lo que vieron ya incluye los correos al candidato en cada paso, el celular de la
-reclutadora para el cliente y el candidato, y los reportes. Lo siguiente que proponemos: recordatorios de entrevista por
-WhatsApp, motivos de rechazo estructurados y el periodo de garantía de cada contratación.»
+**Qué sigue (30 segundos, sin pantalla).** «Lo que vieron ya incluye los correos al candidato en cada paso (también si se
+reprograma o se cancela su entrevista, y un recordatorio el día anterior), el celular de la reclutadora para el cliente y el
+candidato, y los reportes. Lo siguiente que proponemos: que el candidato confirme su asistencia, recordatorios por WhatsApp,
+motivos de rechazo estructurados y el periodo de garantía de cada contratación.»
 
 ---
 

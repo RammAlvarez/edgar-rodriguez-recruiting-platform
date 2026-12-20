@@ -148,7 +148,7 @@ Zonas (municipios de Nuevo León + custom), Puestos, Bancos (with clave SPEI: 01
 
 ### 3.5 Notifications
 
-In-app bell + **email only** (Resend via API); no WhatsApp in v1. Triggers: document expiring in 30/7 days, candidate uploaded a document, vacante assigned to a recruiter (PLAN D102), vacante without activity for N days, attendance not captured by cut-off, period ready to close, user invited.
+In-app bell + **email only** (Resend via API); no WhatsApp in v1. Triggers: document expiring in 30/7 days, candidate uploaded a document, vacante assigned to a recruiter (PLAN D102), vacante paused, cancelled or reopened (to its líder and apoyo, D118), vacante without activity for N days, attendance not captured by cut-off, period ready to close, user invited.
 
 ---
 
@@ -182,7 +182,7 @@ Mirrors `BD_VACANTES` 1:1 so the owner recognizes his own system.
 | Reclutador líder | FK user (role Reclutador); extra recruiters can be assigned. The portals call them «Responsable» / «Te acompaña» and show their celular (PLAN D104, D112) |
 | Observaciones | text, history kept as timeline notes |
 
-Views: list with filters (cliente, estatus, reclutador, prioridad, zona), detail with pipeline summary (count per etapa), candidates tab, documents template tab, activity timeline. Actions: assign recruiter, change status (reason required for Pausada/Cancelada), duplicate vacante, share with client (toggle visibility in the Clients app).
+Views: list with filters (cliente, estatus, reclutador, prioridad, zona), detail with pipeline summary (count per etapa), candidates tab, documents template tab, activity timeline. Actions: assign recruiter, change status (reason required for Pausada/Cancelada; the client sees it; each confirmation says what happens to the candidates in process and the pending interviews, and «Reabrir» asks too — PLAN D118), duplicate vacante, share with client (toggle visibility in the Clients app). **Pausada:** candidates in process read «La vacante está en pausa por ahora. Te avisaremos si se reanuda.» with no interview, no email. **Cancelada:** upcoming interviews are cancelled, stages kept, and each candidate in process gets one short email without the reason. Each change rings the líder and apoyo (D118).
 
 ### 4.2 Candidatos
 
@@ -212,7 +212,7 @@ Views: Kanban by etapa per vacante (drag & drop), table with filters, candidate 
 |---|---|---|
 | Nuevo | captured, not yet contacted | invitation email to Candidates app (if email) |
 | Contactado | first contact done | — |
-| Entrevista | interview scheduled/held; date, interviewer (the recruiting team: Reclutadores and Administradores with `recruiting`, D102), outcome notes | visible to client portal as "en entrevista" |
+| Entrevista | interview scheduled/held; date, interviewer (the recruiting team: Reclutadores and Administradores with `recruiting`, D102), outcome (Pendiente / Asistió / No se presentó / Cancelada), notes | visible to client portal as "en entrevista"; the candidate is emailed when it is scheduled, moved or cancelled, and reminded the day before (PLAN D107, D119); another interview of the same person within an hour is warned on save, never refused (D120) |
 | Apto | approved for presentation to client | `apto = Sí`; client portal now shows full name and summary |
 | No apto | rejected after interview | `apto = No`; reason required |
 | Contratado | hired | `contratado = Sí`, fecha de ingreso required; the dialog warns how many required documents are still missing, never blocks (D102); vacante counter +1; the end of the process — the hire is the client's employee (D101) |
@@ -234,7 +234,7 @@ Same `clients` entity as the core; this screen adds the recruiting angle: vacant
 
 Per client, read-only:
 
-- **Mis vacantes**: cards with estatus, solicitadas vs contratadas, días abierta, reclutador líder (name + phone), count of candidates per etapa.
+- **Mis vacantes**: cards with estatus («En pausa», «Cancelada» with the motivo staff gave, PLAN D118), solicitadas vs contratadas, días abierta, reclutador líder (name + phone), count of candidates per etapa.
 - **Vacante detail**: candidate list. Before *Apto*: initials + fuente + etapa + fecha de captura only. From *Apto* on: full name, sueldo ofrecido, fecha de entrevista, «Documentos validados: N %» (PLAN D114; never the documents themselves). The vacante card never shows the internal Sexo/Edad fields.
 - **Comentarios**: a thread per vacante between the client and the recruiter (optional, cheap, high perceived value).
 - No exports, no personal documents, no salaries of other candidates.
@@ -429,7 +429,7 @@ Create/invite users, assign role (Administrador / Reclutador / Cliente), link Cl
 
 ## 7. Candidates app
 
-Passwordless. First visit: the aviso de privacidad (PLAN D77, P8); then the candidate completes the profile the recruiter started (name, phone, address, CURP, RFC, NSS — never a bank account: a hire is the client's employee, PLAN D101/D102), uploads the documents required by the vacante's template (camera on mobile), and sees: estado de mi postulación (stage, in friendly words), documentos pendientes / en revisión / validados / rechazados (with reason) / vencidos (PLAN D114), reclutador de contacto. Nothing else. Spanish only, mobile-first.
+Passwordless. First visit: the aviso de privacidad (PLAN D77, P8); then the candidate completes the profile the recruiter started (name, phone, address, CURP, RFC, NSS — never a bank account: a hire is the client's employee, PLAN D101/D102), uploads the documents required by the vacante's template (camera on mobile), and sees: estado de mi postulación (stage, in friendly words; «en pausa» while the vacante is paused, PLAN D118), documentos pendientes / en revisión / validados / rechazados (with reason) / vencidos (PLAN D114), reclutador de contacto. Nothing else. Spanish only, mobile-first.
 
 ---
 
