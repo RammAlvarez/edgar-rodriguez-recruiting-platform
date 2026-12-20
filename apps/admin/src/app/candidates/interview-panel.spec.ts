@@ -3,8 +3,17 @@ import { clashMessage, interviewerOptions } from './interview-panel';
 
 describe('clashMessage (PLAN D120)', () => {
   it('names the person, the other interview in Monterrey time and its vacante', () => {
-    expect(clashMessage('Diana López', { scheduledAt: new Date('2026-12-22T16:00:00Z'), openingName: 'HEB – Cajero' })).toBe(
-      'Ojo: Diana López ya tiene una entrevista el 22/12/2026 10:00 (HEB – Cajero).',
+    expect(
+      clashMessage('Diana López', { scheduledAt: new Date('2026-12-22T16:00:00Z'), openingName: 'HEB – Cajero', recruiterName: null }),
+    ).toBe('Ojo: Diana López ya tiene una entrevista el 22/12/2026 10:00 (HEB – Cajero).');
+  });
+
+  it('names the other recruiter, not the vacante, when the vacante is outside the caller’s scope (PLAN D124)', () => {
+    expect(
+      clashMessage('Diana López', { scheduledAt: new Date('2026-12-22T16:00:00Z'), openingName: null, recruiterName: 'Paola Ruiz' }),
+    ).toBe('Ojo: Diana López ya tiene una entrevista el 22/12/2026 10:00 con otra persona del equipo (Paola Ruiz).');
+    expect(clashMessage('Diana López', { scheduledAt: new Date('2026-12-22T16:00:00Z'), openingName: null, recruiterName: null })).toBe(
+      'Ojo: Diana López ya tiene una entrevista el 22/12/2026 10:00 con otra vacante.',
     );
   });
 });

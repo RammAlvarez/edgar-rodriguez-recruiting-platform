@@ -19,9 +19,15 @@ export interface InterviewPanelData {
   readonly interview: InterviewDto | null;
 }
 
-/** PLAN D120: the same person has another pending interview within an hour. Saved anyway; the recruiter decides. */
+/**
+ * PLAN D120: the same person has another pending interview within an hour. Saved anyway; the recruiter decides. PLAN D124: a
+ * vacante outside the caller's scope is not named; the API sends that application's recruiter instead (or nobody).
+ */
 export function clashMessage(name: string, clash: NonNullable<InterviewDto['clash']>): string {
-  return `Ojo: ${name} ya tiene una entrevista el ${formatTimestamp(new Date(clash.scheduledAt))} (${clash.openingName}).`;
+  const head = `Ojo: ${name} ya tiene una entrevista el ${formatTimestamp(new Date(clash.scheduledAt))}`;
+  if (clash.openingName) return `${head} (${clash.openingName}).`;
+  if (clash.recruiterName) return `${head} con otra persona del equipo (${clash.recruiterName}).`;
+  return `${head} con otra vacante.`;
 }
 
 /**

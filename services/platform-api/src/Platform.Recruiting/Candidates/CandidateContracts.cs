@@ -89,8 +89,12 @@ public sealed record NoteRequest(string ContentHtml, string? ContentJson);
 public sealed record InterviewDto(Guid Id, DateTimeOffset ScheduledAt, Guid? InterviewerId, string? InterviewerName, string? Location,
     InterviewOutcome Outcome, string? Notes, InterviewClashDto? Clash = null);
 
-/// <summary>Another pending interview of the same person within an hour: when, and on which vacante (PLAN D120).</summary>
-public sealed record InterviewClashDto(DateTimeOffset ScheduledAt, string OpeningName);
+/// <summary>
+/// Another pending interview of the same person within an hour (PLAN D120, D124): when, and on which vacante when that vacante is in
+/// the caller's scope (<see cref="OpeningName"/>); otherwise the vacante stays hidden and <see cref="RecruiterName"/> names the
+/// application's recruiter, else that vacante's líder (null when nobody can be named).
+/// </summary>
+public sealed record InterviewClashDto(DateTimeOffset ScheduledAt, string? OpeningName, string? RecruiterName);
 
 public sealed record InterviewRequest(DateTimeOffset ScheduledAt, Guid? InterviewerId, string? Location, InterviewOutcome Outcome,
     string? Notes);

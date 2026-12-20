@@ -33,7 +33,7 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Motivo (de la pausa o cancelación, portal del cliente) | `statusReason` | The reason staff typed, shown to the client while the vacante is paused or cancelled (D118). |
 | Resultado de la entrevista: Pendiente · Asistió · No se presentó · Cancelada | `InterviewOutcome`: `Pending` · `Attended` · `NoShow` · `Cancelled` | «Cancelada» emails the candidate a notice (D119). |
 | Recordatorio de entrevista | job `interview-reminders`, `reminder_sent_at` | The day-before email (D119). |
-| «Ojo: … ya tiene una entrevista …» | `InterviewDto.clash` (`InterviewClashDto`) | Another pending interview of the person within an hour (D120). |
+| «Ojo: … ya tiene una entrevista …» | `InterviewDto.clash` (`InterviewClashDto`) | Another pending interview of the person within an hour (D120); `openingName` when the vacante is in the caller's scope, else `recruiterName` («con otra persona del equipo (…)», D124). |
 | Fecha de ingreso | `hiredAt` | Shown to the client and the candidate after a hire (D105). |
 | Buscar persona ya capturada | existing `personId` on «Nuevo candidato» | Reuses a person of the registry for another vacante. |
 | Marcar resultado | `InterviewOutcome` (`pending` · `attended` · `no_show`) | Closes an interview. |
@@ -42,6 +42,7 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Define tu contraseña | `/entrar/contrasena?codigo=…` | The staff invitation's page in the admin app (D113). |
 | Pendiente · Entregado (staff) / En revisión (candidato) · Validado · Rechazado · Vencido | `DocumentStatus`: none · `delivered` · `validated` · `rejected` · `expired` | *Vencido* is read from `expiresAt`, not stored; it counts as missing (D114, D115). |
 | Documentos validados: N % | `completeness` / `documentsCompleteness` | Required documents validated and not expired (D114). |
+| Documentos (Personal) | `EmployeeListItemDto.documentsCompleteness` ← `delivered_completeness` | Nómina → Personal: required documents delivered or validated, no expiry check (D123). |
 | N entregados · N validados | `requiredDocuments()` (`@platform/ui/document-status`) | Staff checklist summary (D114). |
 | Vigente hasta / Fecha de emisión | `expiresAt` / `issuedAt` on `ValidateDocumentRequest` | Asked at «Validar»; *Fecha de emisión* for a fixed validity (`validityDays`) (D115). |
 | Validado por … · fecha | `reviewedByName` · `validatedAt` | Staff only (D116). |

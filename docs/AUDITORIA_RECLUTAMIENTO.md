@@ -742,18 +742,20 @@ Pass 2 re-ran the five High findings on a fresh **fin** restore, with a new vaca
 8. **After the hire.** Does the owner want start confirmation and a guarantee period per client, given D101? Who
    collects the documents still missing after a hire, if anyone? (R-20, R-22)
 9. **Typed data vs documents.** Does a typed and validated CURP or NSS satisfy the «CURP» and «Número de Seguro Social
-   (IMSS)» rows, or is the official proof always required? (R-19)
+   (IMSS)» rows, or is the official proof always required? (R-19) — **Answered: the official proof is always required; a
+   typed CURP or NSS is only format-checked (PLAN D125).**
 10. **Reason catalogs.** Which fixed reasons for No apto, Descartado and document rejection does the owner use today in
     his Excel? (R-8)
 11. **Privacy of the registry.** May any recruiter see the full CURP of any person in the registry search, or only
-    their own candidates'? (R-2 evidence)
+    their own candidates'? (R-2 evidence) — **Answered: the full CURP, to any recruiter, no masking (PLAN D126).**
 12. **Metrics.** Is «días de proceso» meant to end at the hire decision or at the start date? (R-16)
 13. **Closing the loop with the candidate (pass 3).** May the platform send a short, neutral email when an application
     closes (Descartado, No apto, vacante cancelada), and a notice when a vacante is paused? (E-4, E-12; D107)
 14. **A recruiter who leaves (pass 3).** When a recruiter is deactivated, who inherits her vacantes and candidates by
     default: the Administrador who deactivates her, the apoyo, or a person chosen each time? (E-3) — **Answered: a person
     chosen each time, the only apoyo preselected (PLAN D122).**
-15. **WhatsApp (pass 3).** Is templated two-way WhatsApp, out of v1 in the SPEC, the next channel after email? (§11.3)
+15. **WhatsApp (pass 3).** Is templated two-way WhatsApp, out of v1 in the SPEC, the next channel after email? (§11.3) —
+    **Answered: no; only `wa.me` and `tel:` links (PLAN D127).**
 
 ---
 
@@ -1576,7 +1578,7 @@ and findings with a single fix share a row.
 | 3 | E-3 | Deactivating a recruiter leaves her as líder, as the candidates' contact and as the bell recipient, and blocks cover mode | Confirmation that lists her work and reassigns líder and candidates; cover mode stays available | Cand, Cli, Adm | M | Yes: §6 Q14 · **Done (D122): one replacement for all of her work, chosen each time (the only apoyo preselected); cover mode read-only. Open: a different líder per vacante, and her bell items already sent stay hers** |
 | 4 | E-4 | Pause, cancel and reopen tell the candidate the wrong thing («Te seleccionamos» on a paused vacante; «concluyó» then undone); open candidates and interviews are left as they were; recruiters get no bell | Status-specific candidate copy; on cancel, close candidates and interviews in one step; reopen with confirmation; bells to líder and apoyo; reason shown to the client | Cand, Cli, Rec | M | Yes: §6 Q13, D107 · **Done (D118): on cancel the interviews are cancelled but the stages kept (so a reopen restores them); open: a reason catalog for the client and a notice to candidates when a paused vacante resumes** |
 | 5 | R-1, R-27, E-11 | «Apto» reveals the name to the client in one drag, even before the candidate has seen the aviso; declining the aviso ends in silence; the aviso is unversioned, with no transfer consent and no ARCO channel | «Presentar al cliente» confirmation with an optional summary; aviso status on the profile and a warning when pending; versioned aviso with a separate consent to share with the client, and an ARCO email; explain «Salir» | Cand, Cli, Rec | M | Yes: §6 Q1, legal review |
-| 6 | A-3, C-3, R-19 | «Documentos N %» counts uploads nobody reviewed, and the client reads it as quality (75 % with a blank PDF) | Show «validados» to the client; two numbers in admin («4 entregados · 1 validado»); the hire warning lists «faltan» and «sin revisar»; preview beside Validar / Rechazar | Cli, Rec | M | No · **Done (D114), except the preview** |
+| 6 | A-3, C-3, R-19 | «Documentos N %» counts uploads nobody reviewed, and the client reads it as quality (75 % with a blank PDF) | Show «validados» to the client; two numbers in admin («4 entregados · 1 validado»); the hire warning lists «faltan» and «sin revisar»; preview beside Validar / Rechazar | Cli, Rec | M | No · **Done (D114), except the preview; Nómina → Personal back to delivered or validated (D123)** |
 | 7 | A-1, A-2 | Expiry dates are never captured; fixed validity counts from the upload date, so nothing ever expires | Ask «Vigente hasta» or «Fecha de emisión» at upload or at «Validar»; show «Vencido»; an expired document counts as missing | Cli, Adm | M | No · **Done (D115)** |
 | 8 | R-5, E-6 | A reschedule leaves the candidate with the old time in her only email; overlapping interviews of one person go unnoticed | Email on reschedule and cancel; reminder the day before; «Confirmo asistencia / No puedo ir»; warning on a time clash across applications | Cand, Cli, Rec | M | Yes: D107 extension · **Done (D119, D120), except «Confirmo asistencia / No puedo ir» and the «No se presentó» metric** |
 | 9 | A-6, E-7 | A validated document can be replaced silently by the candidate, or overturned by a second recruiter from a stale page | Confirm before replacing a validated file and keep it until the new one is reviewed; 409 on a stale decision; «validado por … · fecha» on the row; bell to the overturned reviewer | Rec, Cli | M | No · **Done (D116), except the bell to the overturned reviewer** |
@@ -1600,7 +1602,7 @@ and findings with a single fix share a row.
 | 22 | R-15, E-15 | The Kanban and tables do not fit 1280 px (accidental Apto drops); the Kanban is mouse-only | Narrower columns, a «Cerrados» drop zone, sticky first column; a «Mover a…» menu on each card; aria labels | Rec | M | No |
 | 23 | R-12, R-16, A-16 | Attribution and metrics are wrong: unowned candidates (Valeria's hire counts for nobody), «Presentados» means captured, «días de proceso» runs to the start date | Unowned candidates go to the líder; «Capturados» vs «Presentados (Apto)»; time-to-hire ends at Contratado; «en esta etapa N d» on cards | Adm, Rec | M | Yes: §6 Q7, Q12 |
 | 24 | R-13, R-14, R-25 (email hint) | Side effects are invisible (emails, document decisions); «Reenviar invitación» when none was sent, shown on closed applications | Toasts end with «Le enviamos un correo a …»; «Historial» logs emails and document decisions; «Enviar / Reenviar» by state; hint under «Correo» | Rec | S | No |
-| 25 | R-20, R-21 | No way to nudge missing documents; phones are not actionable | «Recordar documentos pendientes» email; `tel:` and `wa.me` links next to every phone | Rec, Cand | S | No (wa.me is only a link; templated WhatsApp is §6 Q15) |
+| 25 | R-20, R-21 | No way to nudge missing documents; phones are not actionable | «Recordar documentos pendientes» email; `tel:` and `wa.me` links next to every phone | Rec, Cand | S | No (wa.me is only a link; no templated WhatsApp, §6 Q15 answered: D127) |
 | 26 | R-22, C-5, A-12 | Nothing after the hire: no start confirmation or guarantee, leftover candidates, the client unaware of missing documents, start date defaulting to today | «Ingreso confirmado / No se presentó» after the date; optional guarantee per client; «Cerrar a los demás» on *Cubierta*; pending document names on the portal card; empty, required start date | Cli, Rec | L | Yes: §6 Q8, D105 |
 | 27 | E-12 | A closed process ends in silence and still asks for documents | Short closing email without the internal reason; hide uploads with no open application; talent-pool consent | Cand | S | Yes: §6 Q13, D107 |
 | 28 | A-17 | Deactivating a client leaves its portal users and open vacantes untouched, with no warning | Confirmation with the consequences; offer to pause the vacantes and suspend portal access | Adm, Cli | S | Yes |
@@ -1617,7 +1619,7 @@ and findings with a single fix share a row.
 | 34 | E-13 | Dead-end empty states for a recruiter with nothing | Next-step copy; disable «Nuevo candidato» with a hint | Rec, Adm | S | No |
 | 35 | E-14 | Candidate app at 390 px (stepper labels, overlapping hint); stale until reload | Compact stepper; refetch on focus | Cand | S | No |
 | 36 | E-16 | Links in notes are hard to make | Autolink, add `https://`, error message | Rec | S | No |
-| 37 | C-6 | No job order from the portal | Short request form that creates an «Abierta» vacante for the admin to complete | Cli, Adm | L | Yes |
+| 37 | C-6 | No job order from the portal | Short request form that creates an «Abierta» vacante for the admin to complete | Cli, Adm | L | Yes · **Dropped by the owner (2026-12-20)** |
 | 38 | A-18 | Actions shown that the API then refuses («Invitar al portal» for Carla) | Hide without the grant, or explain who can | Adm | S | No |
 | 39 | R-25 (rest) | Capture lacks «Referido por» and a salary prefilled from the vacante | Conditional «Referido por»; prefill «Sueldo ofrecido» | Rec | S | No |
 

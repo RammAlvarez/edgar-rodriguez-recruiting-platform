@@ -3234,7 +3234,8 @@ export type components = {
         InterviewClashDto: {
             /** Format: date-time */
             scheduledAt: Date;
-            openingName: string;
+            openingName: null | string;
+            recruiterName: null | string;
         };
         InterviewDto: {
             /** Format: uuid */

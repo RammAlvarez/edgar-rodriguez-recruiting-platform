@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Platform.Api.Internal;
 using Platform.Core.Users;
 using Platform.Recruiting.Candidates;
+using Platform.Recruiting.Openings;
 using Platform.Tests.Support;
 
 namespace Platform.Tests.Recruiting;
@@ -284,5 +285,72 @@ public sealed class InterviewNoticeTests(ApiFactory factory) : ApiTest(factory)
         // The list does not carry the warning.
         Assert.All((await BodyOf(await _admin.GetAsync($"/v1/candidates/{other}/interviews"))).EnumerateArray(),
             i => Assert.Equal(JsonValueKind.Null, i.GetProperty("clash").ValueKind));
+    }
+
+    [Fact]
+    public async Task A_clash_on_a_vacante_outside_the_callers_scope_names_the_other_recruiter_not_the_vacante()
+    {
+        // PLAN D124 (amends D120): a recruiter sees the other vacante's name only when she is líder or apoyo there.
+        await Arrange();
+        var laura = await WithDb(db => db.AddUser(UserRole.Recruiter, "Laura Treviño"));
+        var paola = await WithDb(db => db.AddUser(UserRole.Recruiter, "Paola Ruiz"));
+        var edgar = await WithDb(db => db.AddUser(UserRole.Administrator, "Edgar",
+            grants: PermissionModules.All.Select(m => new UserPermission { Module = m })));
+        var cajero = await IdOf(await _admin.PostAsJsonAsync("/v1/openings", OpeningTests.NewOpening(_heb, laura.Uid, "Cajero")));
+        var (heb, person) = await Capture(NewEmail());
+        var (mine, _) = await Capture(null, cajero, person);
+        await Schedule(heb, "2027-01-13T16:00:00Z");
+        await WithDb(db => db.Set<Candidate>().Where(c => c.Uid == heb).ExecuteUpdateAsync(u => u.SetProperty(c => c.RecruiterId, paola.Uid)));
+
+        // The first save creates her interview; the next ones edit it (a second one of hers would be the nearest clash).
+        Guid? saved = null;
+        async Task<JsonElement> Clash(HttpClient http)
+        {
+            var response = saved is { } id
+                ? await http.PutAsJsonAsync($"/v1/candidates/{mine}/interviews/{id}", Body("2027-01-13T16:30:00Z"))
+                : await http.PostAsJsonAsync($"/v1/candidates/{mine}/interviews", Body("2027-01-13T16:30:00Z"));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var body = await BodyOf(response);
+            saved = body.GetProperty("id").GetGuid();
+            return body.GetProperty("clash");
+        }
+
+        var lauraHttp = Client(laura.AuthUid);
+        // Out of her scope: the application's recruiter, never the vacante; the same in cover mode.
+        foreach (var http in new[] { lauraHttp, Client(edgar.AuthUid, actingFor: laura.Uid.ToString()) })
+        {
+            var clash = await Clash(http);
+            Assert.Equal(new DateTimeOffset(2027, 1, 13, 16, 0, 0, TimeSpan.Zero), clash.GetProperty("scheduledAt").GetDateTimeOffset());
+            Assert.Equal(JsonValueKind.Null, clash.GetProperty("openingName").ValueKind);
+            Assert.Equal("Paola Ruiz", clash.GetProperty("recruiterName").GetString());
+        }
+
+        // No recruiter on the application: that vacante's líder; nobody at all: no name.
+        await WithDb(db => db.Set<Candidate>().Where(c => c.Uid == heb).ExecuteUpdateAsync(u => u.SetProperty(c => c.RecruiterId, (Guid?)null)));
+        Assert.Equal("Mónica Soto", (await Clash(lauraHttp)).GetProperty("recruiterName").GetString());
+
+        // An Administrador outside cover mode sees every vacante.
+        var asAdmin = await Clash(Client(edgar.AuthUid));
+        Assert.Equal(OpeningName, asAdmin.GetProperty("openingName").GetString());
+        Assert.Equal(JsonValueKind.Null, asAdmin.GetProperty("recruiterName").ValueKind);
+
+        // Once she is apoyo there, the vacante is hers to see.
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/openings/{_opening}/recruiters",
+            new { userIds = new[] { laura.Uid }, role = "support" })).StatusCode);
+        var inScope = await Clash(lauraHttp);
+        Assert.Equal(OpeningName, inScope.GetProperty("openingName").GetString());
+        Assert.Equal(JsonValueKind.Null, inScope.GetProperty("recruiterName").ValueKind);
+
+        await WithDb(db => db.Set<JobOpeningRecruiter>().Where(r => r.JobOpeningId == _opening)
+            .ExecuteDeleteAsync());
+        var nobody = await Clash(lauraHttp);
+        Assert.Equal(JsonValueKind.Null, nobody.GetProperty("openingName").ValueKind);
+        Assert.Equal(JsonValueKind.Null, nobody.GetProperty("recruiterName").ValueKind);
+    }
+
+    private static async Task<Guid> IdOf(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await BodyOf(response)).GetProperty("id").GetGuid();
     }
 }

@@ -13000,7 +13000,8 @@
       "InterviewClashDto": {
         "required": [
           "scheduledAt",
-          "openingName"
+          "openingName",
+          "recruiterName"
         ],
         "type": "object",
         "properties": {
@@ -13009,7 +13010,16 @@
             "format": "date-time"
           },
           "openingName": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recruiterName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

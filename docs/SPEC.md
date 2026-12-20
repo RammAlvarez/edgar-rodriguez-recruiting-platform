@@ -136,7 +136,7 @@ Per-person checklist driven by a configurable **document template** per vacante 
 | `FOTO` | Fotografía | — |
 | `CONTRATO` | Contrato firmado (staff only) | — |
 
-Each document instance: file (PDF/JPG/PNG, ≤ 10 MB), status (`pendiente` / `entregado` / `validado` / `rechazado` / `vencido`), fecha de emisión and fecha de vencimiento, who validated and when, rejection reason. A **completeness %** per person is derived from the template and counts only *validated*, unexpired documents (PLAN D114); staff also see «N entregados · N validados». For a type that expires, «Validar» asks «Vigente hasta» or, for a fixed validity, «Fecha de emisión» (expiry = issue + the type's days); past that date the document is *vencido* and counts as missing (D115). A decision on a document someone else decided meanwhile is refused (D116), and the rejection toast says whether the candidate was emailed (D117). Candidates upload from the Candidates app (replacing a validated file asks first, D116); recruiters/admins can upload on their behalf and validate.
+Each document instance: file (PDF/JPG/PNG, ≤ 10 MB), status (`pendiente` / `entregado` / `validado` / `rechazado` / `vencido`), fecha de emisión and fecha de vencimiento, who validated and when, rejection reason. A **completeness %** per person is derived from the template and counts only *validated*, unexpired documents (PLAN D114) — except Nómina → Personal, whose «Documentos» % and «Documentos incompletos» count *delivered or validated* documents with no expiry check (D123); a typed CURP or NSS is only format-checked and never satisfies a document row: the official proof is always required (D125); staff also see «N entregados · N validados». For a type that expires, «Validar» asks «Vigente hasta» or, for a fixed validity, «Fecha de emisión» (expiry = issue + the type's days); past that date the document is *vencido* and counts as missing (D115). A decision on a document someone else decided meanwhile is refused (D116), and the rejection toast says whether the candidate was emailed (D117). Candidates upload from the Candidates app (replacing a validated file asks first, D116); recruiters/admins can upload on their behalf and validate.
 
 ### 3.3 Clients (`clients`)
 
@@ -150,7 +150,7 @@ Zonas (municipios de Nuevo León + custom), Puestos, Bancos (with clave SPEI: 01
 
 ### 3.5 Notifications
 
-In-app bell + **email only** (Resend via API); no WhatsApp in v1. Triggers: document expiring in 30/7 days, candidate uploaded a document, vacante assigned to a recruiter (PLAN D102), vacante paused, cancelled or reopened (to its líder and apoyo, D118), vacante without activity for N days, attendance not captured by cut-off, period ready to close, user invited.
+In-app bell + **email only** (Resend via API); no WhatsApp in v1, and no two-way WhatsApp planned: phones get `tel:` and `wa.me` links only (PLAN D127). Triggers: document expiring in 30/7 days, candidate uploaded a document, vacante assigned to a recruiter (PLAN D102), vacante paused, cancelled or reopened (to its líder and apoyo, D118), vacante without activity for N days, attendance not captured by cut-off, period ready to close, user invited.
 
 ---
 
@@ -194,7 +194,7 @@ Mirrors `BD_CANDIDATOS`. A **candidate** is a *person applying to a vacante* (on
 |---|---|
 | Nombre visible | the person's name; the Excel's `CAN-0001` is imported as `legacy_code` and never displayed |
 | Fecha de captura | default today |
-| Persona | from people registry (search by name/CURP/phone; create inline) |
+| Persona | from people registry (search by name/CURP/phone; create inline; any recruiter sees the full CURP in the results, no masking — D126) |
 | Vacante | FK, chosen from a dropdown listing *Cliente – Puesto* (open/in-process only, searchable) → cliente, puesto and reclutador are inherited (read-only) |
 | Fuente | Facebook / LinkedIn / WhatsApp / Referido / Bolsa de trabajo / Otro |
 | Etapa | **Nuevo → Contactado → Entrevista → Apto / No apto → Contratado / Descartado** (see 4.3) |
@@ -214,7 +214,7 @@ Views: Kanban by etapa per vacante (drag & drop), table with filters, candidate 
 |---|---|---|
 | Nuevo | captured, not yet contacted | invitation email to Candidates app (if email) |
 | Contactado | first contact done | — |
-| Entrevista | interview scheduled/held; date, interviewer (the recruiting team: Reclutadores and Administradores with `recruiting`, D102), outcome (Pendiente / Asistió / No se presentó / Cancelada), notes | visible to client portal as "en entrevista"; the candidate is emailed when it is scheduled, moved or cancelled, and reminded the day before (PLAN D107, D119); another interview of the same person within an hour is warned on save, never refused (D120) |
+| Entrevista | interview scheduled/held; date, interviewer (the recruiting team: Reclutadores and Administradores with `recruiting`, D102), outcome (Pendiente / Asistió / No se presentó / Cancelada), notes | visible to client portal as "en entrevista"; the candidate is emailed when it is scheduled, moved or cancelled, and reminded the day before (PLAN D107, D119); another interview of the same person within an hour is warned on save, never refused (D120); the warning names the other vacante only when it is in the caller's scope, otherwise the other recruiter (D124) |
 | Apto | approved for presentation to client | `apto = Sí`; client portal now shows full name and summary |
 | No apto | rejected after interview | `apto = No`; reason required |
 | Contratado | hired | `contratado = Sí`, fecha de ingreso required; the dialog warns how many required documents are still missing, never blocks (D102); vacante counter +1; the end of the process — the hire is the client's employee (D101) |
@@ -288,7 +288,7 @@ An **employee** is a person working for one of the owner's clients (ECOVIA valid
 | Flags | extranjero, observaciones (pensión alimenticia is not recorded — D16 revised, D50) |
 | Documents | shared vault, template "Empleado" |
 
-Views: list (filters: cliente, puesto, estatus, documentos incompletos) — the row's only quick action is **Solicitar tarjeta**, shown when the employee has no payment account and no pending card request (a pending request shows as a "Tarjeta solicitada · Banorte" pill instead); *Baja* is never a quick action. Detail with tabs *Datos / Cuentas de pago / Documentos / Asistencia / Incidencias / Pagos*.
+Views: list (filters: cliente, puesto, estatus, documentos incompletos — delivered or validated, PLAN D123) — the row's only quick action is **Solicitar tarjeta**, shown when the employee has no payment account and no pending card request (a pending request shows as a "Tarjeta solicitada · Banorte" pill instead); *Baja* is never a quick action. Detail with tabs *Datos / Cuentas de pago / Documentos / Asistencia / Incidencias / Pagos*.
 
 **Estatus.** The detail header shows the status pill next to the employee's name, with the period dates when applicable ("Vacaciones · 14/10/2026 – 20/10/2026"), and an edit button that opens the *Cambiar estatus* panel with: **Vacaciones** (fecha inicio, fecha fin — required), **Incapacidad** (fecha inicio, fecha fin estimada — editable later; folio IMSS optional, no medical detail), **Suspensión** (fecha inicio, fecha fin, motivo), **Baja** (fecha, motivo from catalog, confirmation — irreversible except by *Reingreso*, which creates a new employment), **Reactivar** (ends the current period early). A period creates the matching attendance records for its dates (`vacation` / `sick_leave` / `leave_unpaid`) so the prenómina grid reflects it without supervisor input; when the end date passes, the status returns to *Activo* automatically (scheduler). Status history is kept in the database (audit, Rotación report) but not shown in the detail. Actions: alta, cambio de cliente/puesto (history kept), "Solicitar tarjeta" (Banorte / Banregio) → adds the employee to the *Tarjetas por solicitar* queue in Prenómina (5.5, 5.7). Tab *Cuentas de pago* (5.8) in the employee detail holds all payment accounts and their titulares.
 

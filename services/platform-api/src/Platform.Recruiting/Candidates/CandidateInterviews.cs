@@ -44,7 +44,7 @@ internal static class CandidateInterviews
                 // PLAN D107: the candidate hears of an upcoming interview (not of one recorded after the fact).
                 if (interview.Outcome == InterviewOutcome.Pending && interview.ScheduledAt > clock.UtcNow)
                     await CandidateEmails.InterviewAsync(db, email, links, logs, id, interview.ScheduledAt, interview.Location, ct);
-                return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct), await ClashAsync(db, interview, ct)));
+                return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct), await ClashAsync(db, ctx, interview, ct)));
             })
             .WithName("CreateInterview").Validate<InterviewRequest>().Produces<InterviewDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).Invalidates(CandidateEndpoints.Tag).RequireAccess(RecruitingScope.Staff);
@@ -68,7 +68,7 @@ internal static class CandidateInterviews
                 await db.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
                 await TellCandidateAsync(db, email, links, logs, clock.UtcNow, interview, before, ct);
-                return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct), await ClashAsync(db, interview, ct)));
+                return TypedResults.Ok(Dto(interview, await UserNames.Of(db, [interview.InterviewerId], ct), await ClashAsync(db, ctx, interview, ct)));
             })
             .WithName("UpdateInterview").Validate<InterviewRequest>().Produces<InterviewDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).Invalidates(CandidateEndpoints.Tag).RequireAccess(RecruitingScope.Staff);
@@ -102,9 +102,11 @@ internal static class CandidateInterviews
 
     /// <summary>
     /// PLAN D120: the person's nearest other pending interview within <see cref="ClashWindow"/>, on any of their applications
-    /// (the same one included). Only a warning: the interview is saved anyway.
+    /// (the same one included). Only a warning: the interview is saved anyway. PLAN D124: the other vacante is named only when it
+    /// is in the caller's scope (<see cref="RecruitingScope.Openings"/>); otherwise the warning names the recruiter of that
+    /// application, else that vacante's líder.
     /// </summary>
-    private static async Task<InterviewClashDto?> ClashAsync(DbContext db, Interview i, CancellationToken ct)
+    private static async Task<InterviewClashDto?> ClashAsync(DbContext db, RequestContext ctx, Interview i, CancellationToken ct)
     {
         if (i.Outcome != InterviewOutcome.Pending)
             return null;
@@ -114,12 +116,19 @@ internal static class CandidateInterviews
         var others = await db.Set<Interview>().AsNoTracking()
             .Where(x => x.Uid != i.Uid && x.Outcome == InterviewOutcome.Pending && x.ScheduledAt >= from && x.ScheduledAt <= to)
             .Join(db.Set<Candidate>().Where(c => person.Contains(c.PersonId)), x => x.CandidateId, c => c.Uid,
-                (x, c) => new { x.ScheduledAt, c.JobOpeningId })
+                (x, c) => new { x.ScheduledAt, c.JobOpeningId, c.RecruiterId })
             .ToListAsync(ct);
         if (others.MinBy(x => (x.ScheduledAt - i.ScheduledAt).Duration()) is not { } nearest)
             return null;
-        var opening = (await OpeningQueries.DisplayNames(db, [nearest.JobOpeningId], ct)).GetValueOrDefault(nearest.JobOpeningId) ?? "";
-        return new InterviewClashDto(nearest.ScheduledAt, opening);
+        if (await RecruitingScope.Openings(db, ctx).AnyAsync(o => o.Uid == nearest.JobOpeningId, ct))
+        {
+            var opening = (await OpeningQueries.DisplayNames(db, [nearest.JobOpeningId], ct)).GetValueOrDefault(nearest.JobOpeningId) ?? "";
+            return new InterviewClashDto(nearest.ScheduledAt, opening, null);
+        }
+        var recruiter = nearest.RecruiterId ?? await db.Set<JobOpeningRecruiter>()
+            .Where(r => r.JobOpeningId == nearest.JobOpeningId && r.IsLead).Select(r => (Guid?)r.UserId).FirstOrDefaultAsync(ct);
+        var name = recruiter is { } who ? (await UserNames.Of(db, [who], ct)).GetValueOrDefault(who) : null;
+        return new InterviewClashDto(nearest.ScheduledAt, null, name);
     }
 
     /// <summary>

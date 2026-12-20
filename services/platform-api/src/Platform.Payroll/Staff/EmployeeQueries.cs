@@ -81,11 +81,15 @@ public static class EmployeeQueries
     public static StatusPeriodDto? Dto(EmployeeStatusPeriod? p) =>
         p is null ? null : new StatusPeriodDto(p.Uid, p.Status, p.StartDate, p.EndDate, p.Reason, p.Reference);
 
+    /// <summary>
+    /// Nómina counts delivered or validated documents, with no expiry check (PLAN D123, the D66 rule); Reclutamiento's
+    /// <c>completeness</c> counts only validated, unexpired ones (D114).
+    /// </summary>
     private static async Task<Dictionary<Guid, decimal>> Completeness(DbContext db, List<Guid> people, Guid? template, CancellationToken ct) =>
         template is not { } t || people.Count == 0
             ? []
             : await db.Database.SqlQuery<CompletenessRow>(
-                    $"SELECT person_id, completeness FROM platform.person_document_completeness WHERE template_id = {t} AND person_id = ANY({people.ToArray()})")
+                    $"SELECT person_id, delivered_completeness AS completeness FROM platform.person_document_completeness WHERE template_id = {t} AND person_id = ANY({people.ToArray()})")
                 .ToDictionaryAsync(r => r.PersonId, r => r.Completeness, ct);
 
     private sealed record CompletenessRow(Guid PersonId, decimal Completeness);
