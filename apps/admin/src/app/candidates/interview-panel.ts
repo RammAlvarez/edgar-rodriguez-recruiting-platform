@@ -250,7 +250,7 @@ export class InterviewPanel {
   readonly outcomeHint = computed(() =>
     this.allowed('attended')
       ? '«Cancelada» le avisa al candidato por correo'
-      : 'Asistió y No se presentó se marcan después de la hora de la entrevista',
+      : 'El resultado se marca después de la entrevista',
   );
 
   cancel(): void {
