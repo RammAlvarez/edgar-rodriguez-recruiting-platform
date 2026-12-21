@@ -140,7 +140,7 @@ public sealed class ClientPortalTests(ApiFactory factory) : ApiTest(factory)
         var before = await PortalCandidate(candidate);
         Assert.False(before.GetProperty("isIdentified").GetBoolean());
         Assert.Equal("J. R.", before.GetProperty("name").GetString());
-        Assert.Equal("facebook", before.GetProperty("source").GetString());
+        Assert.False(before.TryGetProperty("source", out _)); // PLAN D154: the fuente is internal
         Assert.Equal(JsonValueKind.Null, before.GetProperty("offeredSalary").ValueKind);
         Assert.Equal(JsonValueKind.Null, before.GetProperty("documentsCompleteness").ValueKind);
         var raw = await (await _heb.GetAsync($"/v1/client-portal/openings/{_opening}")).Content.ReadAsStringAsync();
@@ -178,6 +178,45 @@ public sealed class ClientPortalTests(ApiFactory factory) : ApiTest(factory)
         Assert.False(discarded.GetProperty("isIdentified").GetBoolean());
         Assert.DoesNotContain("El cliente lo rechazó",
             await (await _heb.GetAsync($"/v1/client-portal/openings/{_opening}")).Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_recruiters_summary_reaches_the_client_only_with_the_name()
+    {
+        await Arrange();
+        var (candidate, _) = await Capture(_opening);
+        const string summary = "3 años como cajero; disponible para turno mixto.";
+        var saved = await _admin.PutAsJsonAsync($"/v1/candidates/{candidate}/client-summary", new { summary });
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        Assert.Equal(summary, (await BodyOf(saved)).GetProperty("clientSummary").GetString());
+
+        // PLAN D154: before Apto the client sees initials and no summary.
+        Assert.Equal(JsonValueKind.Null, (await PortalCandidate(candidate)).GetProperty("summary").ValueKind);
+        await Move(candidate, "suitable");
+        Assert.Equal(summary, (await PortalCandidate(candidate)).GetProperty("summary").GetString());
+
+        // Empty clears it; over 500 characters is refused.
+        await _admin.PutAsJsonAsync($"/v1/candidates/{candidate}/client-summary", new { summary = "  " });
+        Assert.Equal(JsonValueKind.Null, (await PortalCandidate(candidate)).GetProperty("summary").ValueKind);
+        var tooLong = await _admin.PutAsJsonAsync($"/v1/candidates/{candidate}/client-summary", new { summary = new string('a', 501) });
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+
+        // A recruiter outside the vacante does not see the candidate (404, review round 2).
+        var pricila = await WithDb(db => db.AddUser(UserRole.Recruiter, "Pricila de León"));
+        Assert.Equal(HttpStatusCode.NotFound, (await Client(pricila.AuthUid).PutAsJsonAsync($"/v1/candidates/{candidate}/client-summary",
+            new { summary = "x" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_summary_of_a_candidate_who_did_not_authorize_the_transfer_stays_internal()
+    {
+        await Arrange();
+        var (candidate, _) = await Capture(_opening, consent: false);
+        await _admin.PutAsJsonAsync($"/v1/candidates/{candidate}/client-summary", new { summary = "Experiencia en limpieza industrial." });
+        await Move(candidate, "suitable");
+        var row = await PortalCandidate(candidate);
+        Assert.True(row.GetProperty("pendingAuthorization").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("summary").ValueKind);
     }
 
     [Fact]

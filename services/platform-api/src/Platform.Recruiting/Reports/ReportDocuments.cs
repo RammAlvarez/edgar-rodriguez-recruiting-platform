@@ -34,16 +34,7 @@ public static class ReportDocuments
         _ => "Descartado",
     };
 
-    public static string Source(CandidateSource? source) => source switch
-    {
-        CandidateSource.Facebook => "Facebook",
-        CandidateSource.Linkedin => "LinkedIn",
-        CandidateSource.Whatsapp => "WhatsApp",
-        CandidateSource.Referral => "Referido",
-        CandidateSource.JobBoard => "Bolsa de trabajo",
-        CandidateSource.Other => "Otro",
-        _ => "Sin fuente",
-    };
+    public static string Source(string? source) => source ?? "Sin fuente";
 
     public static string Priority(OpeningPriority priority) => priority switch
     {

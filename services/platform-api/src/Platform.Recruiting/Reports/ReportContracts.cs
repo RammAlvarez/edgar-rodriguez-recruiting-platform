@@ -84,7 +84,7 @@ public sealed record StageFunnelReportDto(ReportFiltersDto Filters, IReadOnlyLis
 /// reached Apto, <see cref="Conversion"/> = contratados ÷ presentados, <see cref="AvgDaysToHire"/> from capture to the move to
 /// Contratado, <see cref="AvgDaysToStart"/> from capture to the fecha de ingreso.
 /// </summary>
-public sealed record SourceRowDto(CandidateSource? Source, int Candidates, int Presented, int Hired, decimal? Conversion, decimal? AvgDaysToHire,
+public sealed record SourceRowDto(string? Source, int Candidates, int Presented, int Hired, decimal? Conversion, decimal? AvgDaysToHire,
     decimal? AvgDaysToStart);
 
 public sealed record SourcesReportDto(ReportFiltersDto Filters, IReadOnlyList<SourceRowDto> Sources);

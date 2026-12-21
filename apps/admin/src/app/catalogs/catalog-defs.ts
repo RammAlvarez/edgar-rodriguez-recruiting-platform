@@ -69,6 +69,11 @@ export function reasonUse(r: Row): string {
   return r['isOther'] ? 'Pide escribir el motivo' : r['isSystem'] ? 'Lo usa la plataforma' : '';
 }
 
+/** PLAN D153: «Referido» asks who referred; «Otro» asks which fuente. */
+export function sourceUse(r: Row): string {
+  return r['isOther'] ? 'Pide escribir la fuente' : r['isReferral'] ? 'Pide «Referido por»' : '';
+}
+
 /** One reason catalog tab (PLAN D147): the rows of its kind; the kind travels as a hidden field. */
 function reasonCatalog(key: string, kind: ReasonKind, label: string): CatalogDef {
   return {
@@ -236,6 +241,25 @@ export const CATALOGS: readonly CatalogDef[] = [
   reasonCatalog('discardedReasons', 'discarded', 'Motivos de Descartado'),
   reasonCatalog('documentRejectionReasons', 'document_rejection', 'Motivos de rechazo de documento'),
   reasonCatalog('clientDeclineReasons', 'client_decline', 'Motivos de «No me interesa» (cliente)'),
+  // PLAN D153 (UX inspection R7): what «Fuente» offers at capture; «Referido» and «Otro» are the platform's own.
+  {
+    key: 'sources',
+    label: 'Fuentes de reclutamiento',
+    path: 'sources',
+    singular: 'fuente',
+    rows: (c) => c.sources as unknown as Row[],
+    columns: [
+      { key: 'nameEs', label: 'Fuente' },
+      { key: 'sortOrder', label: 'Orden', numeric: true },
+      { key: 'isSystem', label: 'Uso', format: sourceUse },
+    ],
+    fields: [
+      { key: 'nameEs', label: 'Nombre', type: 'text', required: true, systemFixed: true },
+      { key: 'sortOrder', label: 'Orden', type: 'number', required: true, default: 1 },
+      { ...active, systemFixed: true },
+    ],
+    hasActive: true,
+  },
   {
     key: 'holidays',
     label: 'Días festivos',

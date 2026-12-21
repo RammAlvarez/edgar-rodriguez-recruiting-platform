@@ -207,6 +207,78 @@ public sealed class NotificationTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task Deciding_a_document_reads_its_upload_notice_and_a_motivo_may_carry_a_note()
+    {
+        await ArrangeRecruiting();
+        var (_, person, email) = await Capture();
+        var types = await DocumentTypes();
+        var me = await AsCandidate(email);
+        await Upload(me, person, types["CURP"]);
+        Assert.Null(Assert.Single(await Of(_monica.Uid)).ReadAt);
+        var curp = await WithDb(db => db.Set<PersonDocument>().Where(d => d.PersonId == person).Select(d => d.Uid).SingleAsync());
+        var expired = (await BodyOf(await _owner.GetAsync("/v1/catalogs"))).GetProperty("reasons").EnumerateArray()
+            .Single(r => r.GetProperty("kind").GetString() == "document_rejection" && r.GetProperty("nameEs").GetString() == "Vencido")
+            .GetProperty("id").GetGuid();
+
+        // PLAN D155 (UX inspection R22, R24): the person reads «Vencido: …»; the bell's «subió CURP» is done.
+        var rejected = await _owner.PostAsJsonAsync($"/v1/documents/{curp}/reject",
+            new { reasonId = expired, reason = (string?)null, note = "tiene más de 3 meses", seenStatus = "delivered" });
+        Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
+        Assert.Contains("notifications", rejected.Headers.GetValues("X-Invalidates").Single().Split(','));
+        Assert.Equal("Vencido: tiene más de 3 meses", (await BodyOf(rejected)).GetProperty("rejectionReason").GetString());
+        Assert.NotNull(Assert.Single(await Of(_monica.Uid)).ReadAt);
+
+        // The new file is news again until someone validates it.
+        await Upload(me, person, types["CURP"]);
+        var again = (await Of(_monica.Uid)).Last();
+        Assert.Null(again.ReadAt);
+        var second = await WithDb(db => db.Set<PersonDocument>().Where(d => d.PersonId == person).OrderByDescending(d => d.Id).Select(d => d.Uid).FirstAsync());
+        Assert.Equal(HttpStatusCode.OK, (await _owner.PostAsJsonAsync($"/v1/documents/{second}/validate",
+            new { seenStatus = "delivered", issuedAt = (string?)null, expiresAt = (string?)null })).StatusCode);
+        Assert.All(await Of(_monica.Uid), n => Assert.NotNull(n.ReadAt));
+    }
+
+    [Fact]
+    public async Task A_visible_reply_reads_the_client_comment_notices_of_that_vacante()
+    {
+        await ArrangeRecruiting();
+        var laura = await WithDb(db => db.AddUser(UserRole.Client, "Laura (HEB)", clientId: _heb));
+        await WithDb(db => db.AcceptClientNotice(laura.Uid));
+        var heb = Client(laura.AuthUid);
+        Assert.Equal(HttpStatusCode.OK, (await heb.PostAsJsonAsync($"/v1/client-portal/openings/{_opening}/comments", new { body = "¿Cómo vamos?" })).StatusCode);
+        Assert.Null(Assert.Single(await Of(_monica.Uid)).ReadAt);
+
+        // An internal note answers nobody; a reply the client sees does (PLAN D155, UX inspection R24).
+        await _owner.PostAsJsonAsync($"/v1/openings/{_opening}/comments", new { body = "Revisar con Mónica", visibleToClient = false });
+        Assert.Null(Assert.Single(await Of(_monica.Uid)).ReadAt);
+        // A reply «Sobre» a candidate answers only the comments about that candidate (review rounds 1–2).
+        var (other, _, _) = await Capture();
+        await _owner.PostAsJsonAsync($"/v1/openings/{_opening}/comments", new { body = "Rosa ya hizo entrevista.", visibleToClient = true, candidateId = other });
+        Assert.Null(Assert.Single(await Of(_monica.Uid)).ReadAt);
+        var reply = await _owner.PostAsJsonAsync($"/v1/openings/{_opening}/comments", new { body = "Mañana le presentamos a dos.", visibleToClient = true });
+        Assert.Contains("notifications", reply.Headers.GetValues("X-Invalidates").Single().Split(','));
+        Assert.NotNull(Assert.Single(await Of(_monica.Uid)).ReadAt);
+    }
+
+    [Fact]
+    public async Task A_reply_about_a_candidate_reads_the_clients_comment_about_that_candidate()
+    {
+        await ArrangeRecruiting();
+        var laura = await WithDb(db => db.AddUser(UserRole.Client, "Laura (HEB)", clientId: _heb));
+        await WithDb(db => db.AcceptClientNotice(laura.Uid));
+        var heb = Client(laura.AuthUid);
+        var (rosa, person, _) = await Capture();
+        await WithDb(db => db.AcceptCandidateNotice(person));
+        Assert.Equal(HttpStatusCode.OK, (await _owner.PostAsJsonAsync($"/v1/candidates/{rosa}/stage", new { stage = "suitable" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await heb.PostAsJsonAsync($"/v1/client-portal/openings/{_opening}/comments",
+            new { body = "¿Rosa puede el lunes?", candidateId = rosa })).StatusCode);
+        Assert.Null(Assert.Single(await Of(_monica.Uid), n => n.Kind == NotificationKind.ClientComment).ReadAt);
+
+        await _owner.PostAsJsonAsync($"/v1/openings/{_opening}/comments", new { body = "Sí, a las 10.", visibleToClient = true, candidateId = rosa });
+        Assert.NotNull(Assert.Single(await Of(_monica.Uid), n => n.Kind == NotificationKind.ClientComment).ReadAt);
+    }
+
+    [Fact]
     public async Task In_cover_mode_the_bell_is_the_covered_recruiters_and_read_only()
     {
         await ArrangeRecruiting();

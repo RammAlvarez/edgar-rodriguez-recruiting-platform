@@ -32,7 +32,8 @@ import { DaysPipe } from '../data/days';
       @if (clients.error(); as e) {
         <p class="form-alert" role="alert">{{ e.message }}</p>
       }
-      <div class="table-card">
+      <!-- UX inspection A2 (PLAN D156): the first column stays in view; the razón social is on the client's page. -->
+      <div class="table-card sticky-first">
         <table mat-table matSort [matSortActive]="pager.sort().active" [matSortDirection]="pager.sort().direction" (matSortChange)="pager.sortChange($event)" [dataSource]="paged()">
           <ng-container matColumnDef="name">
             <th mat-header-cell mat-sort-header="name" *matHeaderCellDef>Cliente</th>
@@ -83,7 +84,7 @@ export class ClientsPage {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   readonly clients = inject(ClientsRepository).list('recruiting');
-  readonly columns = ['name', 'legal', 'zone', 'contact', 'open', 'filled', 'avgDays', 'status'];
+  readonly columns = ['name', 'zone', 'contact', 'open', 'filled', 'avgDays', 'status'];
   private readonly openings = inject(OpeningsRepository).list();
   /** Per client: open / in-process vacantes, filled ones, and the average días abierta of the filled ones (truncated). */
   private readonly byClient = computed(() => {

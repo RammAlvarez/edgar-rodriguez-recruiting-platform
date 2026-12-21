@@ -57,6 +57,7 @@ export function officialProofNote(code: string, status: string | null | undefine
   if ((code !== 'CURP' && code !== 'NSS') || status === 'validated') return null;
   const what = code === 'CURP' ? 'la CURP' : 'el NSS';
   return audience === 'candidate'
-    ? `Aunque ya escribiste ${what} en Mi perfil, sube el documento oficial.`
+    ? // UX inspection C4 (PLAN D156): true whether or not the candidate typed it in Mi perfil.
+      `Escribir ${what} en Mi perfil no basta: sube el documento oficial.`
     : `${what === 'la CURP' ? 'La CURP capturada' : 'El NSS capturado'} no sustituye el documento oficial.`;
 }

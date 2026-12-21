@@ -28,6 +28,8 @@ export class DocumentReview {
     let dates: { issuedAt?: string; expiresAt?: string } = {};
     if (item.hasExpiry) {
       const fixed = item.validityDays != null;
+      // UX inspection R21: the document beside the date, so the reviewer reads it there; without its link the date is still asked.
+      const preview = await this.people.url(d.id, false).then((r) => r.url, () => null);
       const value = await prompt(this.dialog, {
         title: `Validar ${item.nameEs}`,
         body: fixed
@@ -37,6 +39,8 @@ export class DocumentReview {
         confirm: 'Validar',
         kind: 'date',
         initial: (fixed ? d.issuedAt : d.status === 'expired' ? null : d.expiresAt) ?? '',
+        preview,
+        yearShortcut: !fixed,
       });
       if (value === null) return;
       dates = fixed ? { issuedAt: value } : { expiresAt: value };
@@ -64,10 +68,12 @@ export class DocumentReview {
       destructive: true,
       maxLength: 300,
       hint: 'La persona lo verá.',
+      noteLabel: 'Comentario para la persona',
+      noteMaxLength: 150,
     });
     if (!choice) return;
     await this.run(
-      () => this.people.reject(d, choice.reason, choice.reasonId),
+      () => this.people.reject(d, choice.reason, choice.reasonId, choice.note ?? null),
       (r) =>
         !toCandidate
           ? 'Documento rechazado'

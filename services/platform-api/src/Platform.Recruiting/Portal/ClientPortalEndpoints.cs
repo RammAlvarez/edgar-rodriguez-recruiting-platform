@@ -43,8 +43,8 @@ public sealed record ClientOpeningDto(
     int NewReplies = 0);
 
 /// <summary>
-/// A candidate as the client sees them (SPEC §4.6, DATA_MODEL §8): before Apto only initials, fuente, etapa and fecha de
-/// captura (<see cref="IsIdentified"/> false, the other fields null); at Apto or Contratado the full name, sueldo ofrecido
+/// A candidate as the client sees them (SPEC §4.6, DATA_MODEL §8): before Apto only initials, etapa and fecha de captura (the
+/// fuente is internal since PLAN D154) (<see cref="IsIdentified"/> false, the other fields null); at Apto or Contratado the full name, sueldo ofrecido
 /// (D20), fecha de entrevista and the % of required documents validated (PLAN D114) — never the documents. From Apto on, only
 /// when the candidate authorized the transfer in the aviso de privacidad (PLAN D129); otherwise initials again and
 /// <see cref="PendingAuthorization"/> true («Pendiente de autorización del candidato»), with the fecha de ingreso of a hire.
@@ -52,12 +52,12 @@ public sealed record ClientOpeningDto(
 /// Apto on a vacante not cancelled may be answered (PLAN D145). <see cref="IsNew"/>: presented since the user's last visit (D146).
 /// <see cref="MissingDocuments"/>: for an identified hire, the names of the template's required documents not yet delivered
 /// (pending, rejected or expired) — names only, never the files nor the reasons (PLAN D150, audit C-5).
+/// <see cref="Summary"/>: the recruiter's «Resumen para el cliente» of an identified candidate (PLAN D154).
 /// </summary>
 public sealed record ClientCandidateDto(
     Guid Id,
     bool IsIdentified,
     string Name,
-    CandidateSource? Source,
     CandidateStage Stage,
     DateOnly CapturedAt,
     decimal? OfferedSalary,
@@ -68,7 +68,8 @@ public sealed record ClientCandidateDto(
     ClientResponseDto? Response = null,
     bool CanRespond = false,
     bool IsNew = false,
-    IReadOnlyList<string>? MissingDocuments = null);
+    IReadOnlyList<string>? MissingDocuments = null,
+    string? Summary = null);
 
 /// <summary>
 /// «Datos de la vacante» in the portal (audit C-4, PLAN D144): the client-safe terms of their own job order — puesto, vacantes
@@ -407,14 +408,14 @@ public static class ClientPortalEndpoints
         {
             if (!Identified.Contains(r.c.Stage))
             {
-                candidates.Add(new ClientCandidateDto(r.c.Uid, false, Initials(r.FirstNames, r.LastNamePaternal), r.c.Source, r.c.Stage,
+                candidates.Add(new ClientCandidateDto(r.c.Uid, false, Initials(r.FirstNames, r.LastNamePaternal), r.c.Stage,
                     r.c.CapturedAt, null, null, null));
                 continue;
             }
             if (!authorized.Contains(r.c.PersonId))
             {
                 // Selected but not authorized: initials and the stage; a hire keeps its fecha de ingreso (the client hired them).
-                candidates.Add(new ClientCandidateDto(r.c.Uid, false, Initials(r.FirstNames, r.LastNamePaternal), r.c.Source, r.c.Stage,
+                candidates.Add(new ClientCandidateDto(r.c.Uid, false, Initials(r.FirstNames, r.LastNamePaternal), r.c.Stage,
                     r.c.CapturedAt, null, null, null, r.c.Stage == CandidateStage.Hired ? r.c.HiredAt : null, PendingAuthorization: true));
                 continue;
             }
@@ -426,9 +427,9 @@ public static class ClientPortalEndpoints
                     ? list.Items.Where(i => i.InTemplate && i.IsRequired
                         && i.Current?.Status is not (DocumentStatus.Delivered or DocumentStatus.Validated)).Select(i => i.NameEs).ToList()
                     : [];
-                candidates.Add(new ClientCandidateDto(r.c.Uid, true, name, r.c.Source, r.c.Stage, r.c.CapturedAt, r.c.OfferedSalary,
+                candidates.Add(new ClientCandidateDto(r.c.Uid, true, name, r.c.Stage, r.c.CapturedAt, r.c.OfferedSalary,
                     null, null, r.c.HiredAt, Response: responses[r.c.Uid].FirstOrDefault(), IsNew: fresh.Contains(r.c.Uid),
-                    MissingDocuments: missing));
+                    MissingDocuments: missing, Summary: r.c.ClientSummary));
                 continue;
             }
             // The next pending interview, otherwise the latest one held (never a cancelled one: filtered above).
@@ -436,9 +437,9 @@ public static class ClientPortalEndpoints
             var interview = mine.Where(i => i.ScheduledAt >= now && i.Outcome == InterviewOutcome.Pending).MinBy(i => i.ScheduledAt)
                 ?? mine.MaxBy(i => i.ScheduledAt);
             var completeness = templateId is { } t ? await DocumentEndpoints.Completeness(db, r.c.PersonId, t, ct) : (decimal?)null;
-            candidates.Add(new ClientCandidateDto(r.c.Uid, true, name, r.c.Source, r.c.Stage, r.c.CapturedAt, r.c.OfferedSalary,
+            candidates.Add(new ClientCandidateDto(r.c.Uid, true, name, r.c.Stage, r.c.CapturedAt, r.c.OfferedSalary,
                 interview?.ScheduledAt, completeness, Response: responses[r.c.Uid].FirstOrDefault(), CanRespond: !cancelled,
-                IsNew: fresh.Contains(r.c.Uid)));
+                IsNew: fresh.Contains(r.c.Uid), Summary: r.c.ClientSummary));
         }
         var reasons = (await Reasons.ActiveAsync(db, ReasonKind.ClientDecline, ct)).Select(x => x.NameEs).ToList();
         return TypedResults.Ok(new ClientOpeningDetailDto(card, candidates, terms, reasons));

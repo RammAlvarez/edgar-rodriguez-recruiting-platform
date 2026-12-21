@@ -148,7 +148,15 @@ correos reales a los que tengan acceso. Sugerencia: con Gmail, `sunombre+candida
 
    ![Catálogos: Motivos de No apto](guia/img/03b-catalogos-motivos.png)
 
-5. ☐ **Avisos de privacidad** → elija **Candidatos** o **Clientes**. Arriba: *Versión vigente*, quién y cuándo la
+5. ☐ **Fuentes de reclutamiento** → la lista que ofrece «Fuente» al capturar un candidato: Facebook, LinkedIn,
+   WhatsApp, **Referido** (pide «Referido por»), Bolsa de trabajo, Indeed / OCC (en línea), Volanteo, Feria de empleo,
+   Llegó a la oficina y **Otro** (pide «¿Cuál?»). Agregue «Radio» → aparece al capturar. Apague una fuente que ya no
+   usen → deja de ofrecerse, pero los candidatos que la tienen la conservan. *Referido* y *Otro* no se renombran ni se
+   apagan.
+
+   ![Catálogos: Fuentes de reclutamiento](guia/img/03d-catalogos-fuentes.png)
+
+6. ☐ **Avisos de privacidad** → elija **Candidatos** o **Clientes**. Arriba: *Versión vigente*, quién y cuándo la
    publicó, y la etiqueta **«Faltan datos por completar»** mientras el texto tenga datos entre corchetes (razón social,
    domicilio, correo de privacidad…). Reemplace los corchetes con los datos reales → **«Vista previa»** → **«Publicar
    nueva versión»** → confirme «¿Publicar la versión 2?» → «Versión 2 publicada». Una versión publicada no se edita:
@@ -249,8 +257,8 @@ flowchart TD
 
 *Reclutamiento → Clientes*
 
-1. ☐ **«Nuevo cliente»** → se abre un panel a la derecha. Capture nombre corto, razón social, RFC, contacto principal,
-   correo y celular → **Guardar** → «Cliente creado». El contacto principal se crea con el cliente.
+1. ☐ **«Nuevo cliente»** → se abre un panel a la derecha. Capture nombre corto (se guarda en mayúsculas), razón social, RFC,
+   contacto principal, correo y celular → **Guardar** → «Cliente creado». El contacto principal se crea con el cliente.
 
    ![Panel «Nuevo cliente»](guia/img/10b-nuevo-cliente.png)
 
@@ -279,8 +287,9 @@ flowchart TD
 
    ![Panel «Nueva vacante»](guia/img/11b-nueva-vacante.png)
 
-2. ☐ La vacante aparece en la lista de *Vacantes* con la etiqueta **«Visible»** (u «Oculta») junto al puesto, y en la
-   pestaña *Vacantes* del cliente. Su nombre es «CLIENTE – Puesto»; una segunda vacante del mismo cliente y puesto se
+2. ☐ La vacante aparece en la lista de *Vacantes* (columnas: cliente, puesto, prioridad, estatus, **Contratados «0 de
+   2»**, días abierta y líder; la tabla cabe a 1366 px) y en la pestaña *Vacantes* del cliente. Solo una vacante
+   **oculta** al cliente lleva la etiqueta **«Oculta»** junto al puesto. Su nombre es «CLIENTE – Puesto»; una segunda vacante del mismo cliente y puesto se
    distingue con « · #2» (solo para el equipo).
 3. ☐ Abra la vacante: arriba, su estatus y la etiqueta **«Visible para el cliente · N usuarios»** (u «Oculta al
    cliente»), sus datos (solicitadas, contratados, candidatos, días abierta, sueldo) y los botones **Asignar
@@ -319,6 +328,8 @@ flowchart TD
 
    ![Asignar reclutador desde la vacante](guia/img/15b-asignar-reclutador.png)
 
+   > En *Vacantes asignadas*, el menú **⋮** de cada fila tiene **Hacer líder** y **Quitar de la vacante**.
+
 4. ☐ **«Ver como reclutador»** → entra a **su Mi día**; la barra de arriba dice «Viendo como … · estás cubriendo su
    trabajo; lo que hagas queda registrado a tu nombre». El menú se reduce a *Mi día*, *Mis vacantes* y *Mis
    candidatos*; su campana se ve como «Avisos de … · Solo lectura». Una nota escrita aquí dice «(cubriendo a …)» →
@@ -331,15 +342,18 @@ flowchart TD
 **Quién:** el reclutador (o el dueño con «Ver como reclutador»).
 
 1. ☐ **Mi día** es su pantalla de inicio. Muestra, con su número: **¿Se presentó?** (cuando aplica), **Entrevistas de
-   hoy y mañana**, **Entrevistas sin resultado**, **Documentos por revisar**, **Comentarios del cliente sin
+   hoy y mañana** (el entrevistador solo aparece si es otra persona), **Entrevistas sin resultado**, **Documentos por revisar**, **Comentarios del cliente sin
    responder**, **Respuestas del cliente**, **Candidatos detenidos** (5 días o más sin cambio de etapa) y **Pendientes
    de autorización**. Cada fila abre el candidato o la vacante en la pestaña correcta.
+   Una entrevista que ya pasó trae los botones **«Asistió»** y **«No se presentó»** en la misma fila: el resultado se
+   guarda ahí y se propone el siguiente paso (Apto / No apto, o Reprogramar / Descartar), sin abrir el perfil.
 
    ![Mi día](guia/img/05b-mi-dia.png)
 
 2. ☐ La campana 🔔 agrupa los avisos por día: asignaciones, documentos subidos («… volvió a subir … (antes
    rechazado)»), perfiles completos, comentarios y respuestas del cliente. Haga clic en «… subió Identificación
-   oficial» → se abre el perfil en la pestaña **Documentos**.
+   oficial» → se abre el perfil en la pestaña **Documentos**. Al validar o rechazar ese documento, el aviso queda
+   leído para todos; al responder al cliente (comentario visible), sus comentarios en esa vacante también.
 
    ![Campana con avisos](guia/img/05c-campana.png)
 
@@ -351,10 +365,14 @@ flowchart TD
 
 *Vacante → pestaña Pipeline*
 
-1. ☐ **«Nuevo candidato»** → **Buscar persona ya capturada** (al menos 3 caracteres de nombre, CURP o celular) para
-   reutilizar a una persona, o **Crear nueva persona** con el correo de candidato. Elija fuente y sueldo ofrecido →
-   **Guardar**. La tarjeta aparece en **Nuevo**, la vacante pasa a *En proceso* y el aviso dice a qué correo se le
-   escribió («Tu postulación: …»).
+1. ☐ **«Nuevo candidato»** → escriba en **Buscar persona ya capturada** (al menos 3 caracteres de nombre, CURP o
+   celular) para reutilizar a una persona. Si no existe, la lista ofrece **«No encontramos a nadie con «…». Crear nueva
+   persona»**, que abre la captura con el nombre (o CURP, o celular) ya escrito; capture el correo de candidato. Elija
+   la **fuente** de la lista («Otro» pide «¿Cuál?», «Referido» pide «Referido por») y el sueldo ofrecido → **Guardar**.
+   La tarjeta aparece en **Nuevo**, la vacante pasa a *En proceso* y el aviso dice a qué correo se le escribió («Tu
+   postulación: …»). Para capturar varios seguidos use **«Guardar y capturar otro»**: el panel se queda abierto con la
+   misma vacante, fuente y sueldo. Si falta un dato, el panel lleva el cursor a ese campo; **Cancelar** con datos
+   escritos pregunta antes de descartarlos.
 
    ![Panel «Nuevo candidato»](guia/img/12b-nuevo-candidato.png)
 
@@ -376,7 +394,9 @@ flowchart TD
 
 4. ☐ Suelte la tarjeta en **Entrevista** (o *Mover a Entrevista*) → se abre **«Programar entrevista»** con usted como
    entrevistador y el sitio del cliente como *Lugar*. *Entrevistador* puede ser alguien del equipo o **«Con el
-   cliente»**, con el *Contacto del cliente* que entrevista. Capture fecha y hora → **Guardar** → al candidato le llega
+   cliente»**, con el *Contacto del cliente* que entrevista. El título dice con quién es («Programar entrevista de …»).
+   Elija la **Fecha** y la **Hora** (lista cada 30 minutos, de 7:00 a 21:30); las **Notas internas** solo las ve el
+   equipo → **Guardar** → al candidato le llega
    «Tu entrevista: …». Si cierra el panel sin guardar, avisa «… quedó en Entrevista sin entrevista programada.» con
    **Programar**.
 
@@ -388,7 +408,8 @@ flowchart TD
 
    ![Motivo de la lista al mover a No apto](guia/img/12c-motivo.png)
 
-6. ☐ **«Ver perfil»** → a la izquierda, datos personales (celular y correo son enlaces) y **Notas**; a la derecha, las
+6. ☐ **«Ver perfil»** → a la izquierda, datos personales (celular y correo son enlaces; la fuente con lo que se escribió
+   en «Otro»), la tarjeta **«Resumen para el cliente»** y **Notas internas**; a la derecha, las
    pestañas **Documentos**, **Entrevistas** e **Historial**. La etapa se cambia también con el botón de arriba a la
    derecha.
 
@@ -397,13 +418,19 @@ flowchart TD
 7. ☐ Pestaña **Entrevistas** → la entrevista programada. **Editar** la fecha, la hora o el lugar envía «Cambió tu
    entrevista: …»; marcarla *Cancelada*, «Se canceló tu entrevista: …». El día anterior le llega un recordatorio. Si
    la persona ya tiene otra entrevista a menos de una hora, se guarda con el aviso «Ojo: … ya tiene una entrevista el
-   …». El resultado (*Asistió* / *No se presentó*) se marca **después** de la hora y propone el siguiente paso.
+   …». Las notas internas de la entrevista aparecen en la fila. Pasada la hora, la fila trae **«Asistió»** / **«No se
+   presentó»**: el resultado se guarda al momento y propone el siguiente paso.
 
    ![Entrevistas del candidato](guia/img/13b-entrevistas.png)
 
 8. ☐ Escriba una **nota** con un título y una lista → **Guardar nota** → aparece arriba con su nombre y fecha. Las
    notas son internas: ni el cliente ni el candidato las ven.
-9. ☐ Pestaña **Historial** → cada cambio de etapa con fecha, autor y motivo, y los correos que se le enviaron.
+9. ☐ Tarjeta **«Resumen para el cliente»** → **Escribir** → unas líneas de experiencia y disponibilidad («2 años como
+   auxiliar de limpieza; disponible para el turno matutino») → **Guardar** → «Resumen guardado». El cliente lo lee
+   junto al nombre solo cuando el candidato es *Apto* y autorizó compartir sus datos.
+
+   ![Resumen para el cliente](guia/img/13c-resumen-cliente.png)
+10. ☐ Pestaña **Historial** → cada cambio de etapa con fecha, autor y motivo, y los correos que se le enviaron.
 
 ### 4.6 App Candidatos
 
@@ -445,7 +472,8 @@ flowchart TD
 
 6. ☐ **Mis documentos:** una lista por cada postulación abierta. **«Subir foto o PDF»** en INE (PDF) y comprobante de
    domicilio (JPG; en el celular, con la cámara) → quedan **En revisión**. El porcentaje cuenta solo los documentos
-   **validados**. Escribir la CURP o el NSS en *Mi perfil* no sustituye el documento oficial.
+   **validados**. Las filas de CURP y NSS dicen «Escribir la CURP en *Mi perfil* no basta: sube el documento
+   oficial.»
 
    ![Mis documentos](guia/img/21-candidato-documentos.png)
 
@@ -457,7 +485,7 @@ flowchart TD
    la primera vez acepte el **aviso de privacidad** y el compromiso de confidencialidad sobre los candidatos (casilla
    obligatoria) → **Mis vacantes** muestra solo las vacantes visibles: estatus, contratados de solicitados, días
    abierta, **Responsable** (nombre y celular del reclutador líder), candidatos por etapa y las novedades desde su
-   última visita («N candidatos nuevos», «N mensajes nuevos»).
+   última visita («N candidatos sin revisar», «N mensajes nuevos»). Una vacante cubierta dice «Cubierta en N días».
 
    ![Mis vacantes en el portal del cliente](guia/img/30a-cliente-vacantes.png)
 
@@ -466,9 +494,10 @@ flowchart TD
 
    ![Datos de la vacante en el portal](guia/img/30c-cliente-datos-vacante.png)
 
-3. ☐ **Candidatos:** antes de *Apto* solo iniciales, fuente, etapa y fecha de captura. Desde *Apto*, **si el candidato
-   autorizó compartir sus datos** (candidato1): nombre completo, sueldo ofrecido, entrevista y «Documentos validados:
-   N %». **Sin esa autorización** (candidato2): sigue con sus iniciales y «Pendiente de autorización del candidato».
+3. ☐ **Candidatos:** antes de *Apto* solo iniciales, etapa y fecha de captura (la fuente es interna). Los que llegaron
+   desde su última visita dicen **«Sin revisar»**. Desde *Apto*, **si el candidato autorizó compartir sus datos**
+   (candidato1): nombre completo, el **resumen del reclutador**, sueldo ofrecido, la entrevista con el reclutador
+   («Entrevistado por el reclutador el …» cuando ya pasó) y «Documentos validados: N %». **Sin esa autorización** (candidato2): sigue con sus iniciales y «Pendiente de autorización del candidato».
 
    ![Vacante en el portal del cliente](guia/img/30-cliente-vacante.png)
 
@@ -495,10 +524,14 @@ flowchart TD
 ### 4.8 Documentos, Apto y contratación
 
 1. ☐ El perfil del candidato muestra la CURP, RFC, NSS, domicilio y fecha de nacimiento que capturó en 4.6.
-2. ☐ Pestaña **Documentos**: «N entregados · N validados» y el porcentaje (solo validados). **Validar** la INE pide
-   «Vigente hasta» → *Validado*, con «Validado por … · fecha». **Rechazar** pide un **motivo de la lista**
-   («Ilegible», «Incompleto», «Vencido»…; «Otro» con texto) → «Documento rechazado. Se envió correo al candidato.»; el
-   candidato recibe «Revisa tu documento: …», ve el motivo y puede volver a subirlo.
+2. ☐ Pestaña **Documentos**: «N entregados · N validados» y el porcentaje (solo validados). **Validar** la INE muestra el
+   documento junto a «Vigente hasta»; si la credencial solo trae el año, escríbalo en **«¿Solo trae el año?»** (2031 →
+   31/12/2031) → *Validado*, con «Validado por … · fecha». **Rechazar** pide un **motivo de la lista** («Ilegible»,
+   «Incompleto», «Vencido»…; «Otro» con texto) y acepta un **«Comentario para la persona»** opcional («Ilegible: la foto
+   salió borrosa») → «Documento rechazado. Se envió correo al candidato.»; el candidato recibe «Revisa tu documento:
+   …», ve el motivo y puede volver a subirlo.
+
+   ![Validar con el documento a la vista](guia/img/13e-validar-documento.png)
 3. ☐ **«Correo al candidato» → «Recordar documentos pendientes»** le envía la lista de lo que falta. (La otra opción
    reenvía la invitación a Mi postulación.)
 
@@ -555,9 +588,10 @@ flowchart TD
 
 1. ☐ **Rendimiento por reclutador** → cada reclutador y sus vacantes con **Capturados**, **Presentados (Apto)**,
    **Contratados**, **Conversión** (contratados entre presentados: un capturado que nunca llegó a *Apto* no la baja) y
-   **Días para cubrir**. Filtre por cliente, reclutador y periodo (Este mes, Trimestre, Año en curso o fechas).
+   **Días para cubrir**. Cada vacante dice si el reclutador es **Líder** o **Apoyo** (como apoyo, sus números son solo
+   los candidatos que él capturó) y la tabla cierra con **Total del periodo**. Filtre por cliente, reclutador y periodo (Este mes, Trimestre, Año en curso o fechas).
 2. ☐ Revise también **Resumen de reclutamiento** (compara con el periodo anterior), **Vacantes abiertas y
-   envejecimiento**, **Embudo por etapa**, **Fuentes de reclutamiento** y **Vacantes por cliente**.
+   envejecimiento**, **Embudo por etapa**, **Fuentes de reclutamiento** (una fila por fuente del catálogo) y **Vacantes por cliente**.
 3. ☐ **«Exportar Excel»** / **«Exportar PDF»** descargan el reporte.
 
 ![Reportes de reclutamiento](guia/img/14-reportes.png)
@@ -741,7 +775,7 @@ Por cada problema envíen:
 |---|---|---|---|
 | 3.1 | Entrar | ☐ OK ☐ Falla | |
 | 3.2 | Mi perfil y verificación en dos pasos | ☐ OK ☐ Falla | |
-| 3.3 | Catálogos (motivos, avisos de privacidad) | ☐ OK ☐ Falla | |
+| 3.3 | Catálogos (motivos, fuentes, avisos de privacidad) | ☐ OK ☐ Falla | |
 | 3.4 | Usuarios y permisos | ☐ OK ☐ Falla | |
 | 4.1 | Cliente | ☐ OK ☐ Falla | |
 | 4.2 | Vacante | ☐ OK ☐ Falla | |

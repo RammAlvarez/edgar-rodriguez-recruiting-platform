@@ -39,7 +39,8 @@ const rfc = z
         <mat-form-field>
           <mat-label>Nombre corto</mat-label>
           <input matInput formControlName="shortName" autocomplete="off" />
-          <mat-hint>Como lo llamas a diario, por ejemplo «Bodegas del Norte»</mat-hint>
+          <!-- UX inspection A1 (PLAN D156): the API keeps it in capitals; said here so it is no surprise. -->
+          <mat-hint>Como lo llamas a diario, por ejemplo «Bodegas del Norte». Se guarda en mayúsculas</mat-hint>
           <mat-error>{{ s.msg('shortName') }}</mat-error>
         </mat-form-field>
         <mat-form-field>

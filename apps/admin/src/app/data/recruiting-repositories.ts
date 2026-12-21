@@ -185,6 +185,11 @@ export class CandidatesRepository {
     );
   }
 
+  /** «Resumen para el cliente» (PLAN D154): empty clears it. */
+  setClientSummary(id: string, summary: string | null): Promise<CandidateDetailDto> {
+    return this.api.put(`/v1/candidates/${id}/client-summary`, { summary });
+  }
+
   /** «Reenviar invitación» to the Candidates app (PLAN D77). */
   invite(id: string): Promise<CandidateInvitationResultDto> {
     return this.api.post(`/v1/candidates/${id}/invitation`);
@@ -237,6 +242,11 @@ export class CandidatesRepository {
   }
 
   /** A one-off read of the interviews (a move to Entrevista checks for an upcoming one, PLAN D142). */
+  /** One candidate, once (not live): Mi día's «Asistió» needs its stage (UX inspection T3). */
+  get(id: string): Promise<CandidateDetailDto> {
+    return this.api.get(`/v1/candidates/${id}`);
+  }
+
   listInterviews(id: string): Promise<InterviewDto[]> {
     return this.api.get(`/v1/candidates/${id}/interviews`);
   }
@@ -383,10 +393,12 @@ export class PeopleRepository {
     document: Pick<PersonDocumentDto, 'id' | 'status'>,
     reason: string | null,
     reasonId: string | null = null,
+    note: string | null = null,
   ): Promise<PersonDocumentDto> {
     return this.api.post(`/v1/documents/${document.id}/reject`, {
       reason,
       reasonId,
+      note,
       seenStatus: document.status,
     });
   }

@@ -112,9 +112,11 @@ import { providePlatformSelect } from '@platform/ui/select-config';
             <th mat-header-cell mat-sort-header="position" *matHeaderCellDef>Puesto</th>
             <td mat-cell *matCellDef="let o">
               {{ positionOf(o) }}
-              <!-- PLAN D144: whether the client sees it in the portal. -->
-              @let v = visibility(o);
-              <span class="pill small" [class]="v.tone" [matTooltip]="v.tooltip">{{ v.label }}</span>
+              <!-- PLAN D144: whether the client sees it in the portal; only «Oculta» is said in the list (UX inspection R12). -->
+              @if (o.visibleToClient === false) {
+                @let v = visibility(o);
+                <span class="pill small" [class]="v.tone" [matTooltip]="v.tooltip">{{ v.label }}</span>
+              }
             </td>
           </ng-container>
           <ng-container matColumnDef="zone">
@@ -128,6 +130,11 @@ import { providePlatformSelect } from '@platform/ui/select-config';
           <ng-container matColumnDef="hired">
             <th mat-header-cell mat-sort-header="hired" *matHeaderCellDef class="num">Contratados</th>
             <td mat-cell *matCellDef="let o" class="num">{{ o.hired }}</td>
+          </ng-container>
+          <!-- UX inspection R12: «1 de 3» in one column instead of Solicitadas and Contratados. -->
+          <ng-container matColumnDef="progress">
+            <th mat-header-cell mat-sort-header="progress" *matHeaderCellDef>Contratados</th>
+            <td mat-cell *matCellDef="let o" class="nowrap">{{ o.hired }} de {{ o.headcountRequested }}</td>
           </ng-container>
           <ng-container matColumnDef="priority">
             <th mat-header-cell mat-sort-header="priority" *matHeaderCellDef>Prioridad</th>
@@ -187,9 +194,10 @@ export class OpeningsPage {
   readonly status = signal<OpeningStatus | 'active' | null>(this.workspace ? 'active' : null);
   readonly recruiter = signal<string | null>(null);
 
+  /** UX inspection R12 (PLAN D156): what fits at 1366 px; the zona is still searched by the box. */
   readonly columns = this.workspace
-    ? ['client', 'position', 'role', 'status', 'requested', 'hired', 'activity', 'priority', 'days', 'zone']
-    : ['client', 'position', 'zone', 'requested', 'hired', 'priority', 'status', 'days', 'lead'];
+    ? ['client', 'position', 'priority', 'status', 'progress', 'days', 'activity', 'role']
+    : ['client', 'position', 'priority', 'status', 'progress', 'days', 'lead'];
   readonly clientOptions = computed(() => [...new Set((this.openings.value() ?? []).map((o) => o.clientName))].sort());
   readonly recruiterOptions = computed(() =>
     [...new Set((this.openings.value() ?? []).map((o) => o.leadRecruiterName).filter((n): n is string => !!n))].sort(),
@@ -222,6 +230,7 @@ export class OpeningsPage {
     zone: (o) => o.zoneName,
     requested: (o) => o.headcountRequested,
     hired: (o) => o.hired,
+    progress: (o) => Number(o.headcountRequested) - Number(o.hired),
     priority: (o) => o.priority === 'high' ? 0 : o.priority === 'medium' ? 1 : 2,
     status: (o) => this.statusOf(o).label,
     days: (o) => o.daysOpen,

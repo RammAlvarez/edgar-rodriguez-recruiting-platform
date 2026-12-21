@@ -25,6 +25,7 @@ internal sealed class PersonConfiguration : IEntityTypeConfiguration<Person>
         b.Property(p => p.Gender).HasDefaultValue(Gender.Unspecified).HasSentinel(Gender.Unspecified);
         b.Property(p => p.IsForeign).HasDefaultValue(false).HasSentinel(false);
         b.Property(p => p.Email).HasColumnType("citext");
+        b.Property(p => p.Source).HasMaxLength(80);
         // Optimistic concurrency on the system column xmin (PLAN D121): no column is added.
         b.Property(p => p.Version).IsRowVersion();
         // Soft-deleted people keep their CURP/RFC: a new capture finds them and the UI offers to restore instead.

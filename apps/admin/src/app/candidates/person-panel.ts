@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import {
@@ -19,7 +19,8 @@ import { pairwise, startWith } from 'rxjs';
 import { API_CLIENT, zodValidator } from '@platform/ui';
 import { z } from 'zod';
 import type { PersonDto, PersonRequest } from '../data/api-types';
-import { GENDER, SOURCES, type CandidateSource, type Gender } from '../data/recruiting-labels';
+import { GENDER, type Gender } from '../data/recruiting-labels';
+import { CatalogsRepository } from '../data/repositories';
 import { PanelState } from '../clients/panel-base';
 import { providePlatformSelect } from '@platform/ui/select-config';
 
@@ -105,8 +106,8 @@ const digits = (n: number, message: string) =>
           <mat-label>Fuente</mat-label>
           <mat-select formControlName="source">
             <mat-option [value]="null">—</mat-option>
-            @for (src of sources; track src.value) {
-              <mat-option [value]="src.value">{{ src.label }}</mat-option>
+            @for (src of sources(); track src) {
+              <mat-option [value]="src">{{ src }}</mat-option>
             }
           </mat-select>
           <mat-error>{{ s.msg('source') }}</mat-error>
@@ -144,7 +145,12 @@ export class PersonPanel {
     value,
     label: GENDER[value],
   }));
-  readonly sources = SOURCES;
+  private readonly catalogs = inject(CatalogsRepository).catalogs();
+  /** PLAN D153: the active «Fuentes de reclutamiento» by name, plus the person's own if it left the list. */
+  readonly sources = computed(() => {
+    const names = (this.catalogs.value()?.sources ?? []).filter((x) => x.isActive).map((x) => x.nameEs);
+    return this.p.source && !names.includes(this.p.source) ? [...names, this.p.source] : names;
+  });
   readonly identity: readonly {
     name: string;
     label: string;
@@ -200,7 +206,7 @@ export class PersonPanel {
     ],
     municipality: [this.p.municipality ?? ''],
     state: [this.p.state ?? ''],
-    source: [(this.p.source ?? null) as CandidateSource | null],
+    source: [(this.p.source ?? null) as string | null],
     notes: [this.p.notes ?? ''],
   });
 

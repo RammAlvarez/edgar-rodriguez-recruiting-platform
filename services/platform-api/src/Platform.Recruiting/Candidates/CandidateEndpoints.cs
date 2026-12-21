@@ -48,6 +48,10 @@ public static class CandidateEndpoints
             .RequireAccess(RecruitingScope.Staff);
         g.MapPut("/{id:guid}", Update).WithName("UpdateCandidate").Validate<UpdateCandidateRequest>().Produces<CandidateDetailDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).Invalidates(Touches).RequireAccess(RecruitingScope.Staff);
+        // PLAN D154 (UX inspection CL2): what the client reads about the candidate, next to the name.
+        g.MapPut("/{id:guid}/client-summary", ClientSummary).WithName("SetCandidateClientSummary").Validate<ClientSummaryRequest>()
+            .Produces<CandidateDetailDto>().ProducesProblem(StatusCodes.Status404NotFound).Invalidates(Touches)
+            .RequireAccess(RecruitingScope.Staff);
         g.MapPost("/{id:guid}/stage", MoveStage).WithName("MoveCandidateStage").Validate<MoveStageRequest>()
             .Produces<MoveStageResultDto>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
             .Invalidates(Touches).RequireAccess(RecruitingScope.Staff);
@@ -142,7 +146,8 @@ public static class CandidateEndpoints
             c.RecruiterId, recruiter, c.Source, c.Stage, c.IsSuitable, c.IsHired, c.CapturedAt, c.HiredAt, c.DaysInProcess(clock.Today()),
             c.OfferedSalary, c.Comments, c.DiscardReason, PersonText.Prose(person.FirstNames, person.LastNamePaternal, person.LastNameMaternal),
             (await PrivacyNotices.TransferAuthorizedAsync(db, [c.PersonId], ct)).Count > 0, c.ReferredBy, invited, null,
-            (await Portal.ClientResponses.OfAsync(db, [c.Uid], ct))[c.Uid].ToList(), c.StartConfirmedAt, c.HireDecidedOn);
+            (await Portal.ClientResponses.OfAsync(db, [c.Uid], ct))[c.Uid].ToList(), c.StartConfirmedAt, c.HireDecidedOn, c.SourceDetail,
+            c.ClientSummary);
     }
 
     private static async Task<IResult> Create(CreateCandidateRequest r, DbContext db, RequestContext ctx, IClock clock,
@@ -152,6 +157,11 @@ public static class CandidateEndpoints
             return ApiResults.NotFound(RecruitingScope.OpeningNotFound);
         if (!OpeningRules.Active.Contains(opening.Status))
             return ApiResults.Conflict(CandidateMessages.OpeningClosed(opening.Status));
+
+        // PLAN D153: the fuente as the catalog names it («Otro» with its text), or the text an import sends.
+        var (source, sourceProblem) = await RecruitingSources.ResolveAsync(db, r.SourceId, r.Source, r.SourceDetail, ct);
+        if (sourceProblem is not null)
+            return sourceProblem;
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         Guid personId;
@@ -165,7 +175,8 @@ public static class CandidateEndpoints
         {
             var person = new Person { FirstNames = "", LastNamePaternal = "" };
             PeopleEndpoints.Apply(person, r.Person!);
-            person.Source ??= r.Source;
+            person.Source = await RecruitingSources.CanonicalAsync(db, person.Source, ct);
+            person.Source ??= source?.Name;
             if (await PeopleEndpoints.DuplicateConflict(db, person, ct) is { } conflict)
                 return conflict;
             db.Add(person);
@@ -182,10 +193,11 @@ public static class CandidateEndpoints
             // D72: the covered recruiter in cover mode, the Reclutador herself, otherwise the vacante's líder.
             RecruiterId = ctx.ActingFor?.UserId
                 ?? (ctx.RequiredPrincipal.Role == UserRole.Recruiter ? ctx.RequiredPrincipal.UserId : opening.LeadRecruiterId),
-            Source = r.Source,
+            Source = source?.Name,
+            SourceDetail = source?.Detail,
             OfferedSalary = r.OfferedSalary,
             Comments = r.Comments.Clean(),
-            ReferredBy = r.Source == CandidateSource.Referral ? r.ReferredBy.Clean() : null,
+            ReferredBy = source?.IsReferral == true ? r.ReferredBy.Clean() : null,
         };
         db.Add(candidate);
         db.Add(StageChange(ctx, clock, candidate, null, CandidateStage.New, null));
@@ -211,10 +223,26 @@ public static class CandidateEndpoints
     {
         if (await RecruitingScope.Candidates(db, ctx).SingleOrDefaultAsync(c => c.Uid == id, ct) is not { } c)
             return ApiResults.NotFound(RecruitingScope.CandidateNotFound);
-        c.Source = r.Source;
+        var (source, problem) = await RecruitingSources.ResolveAsync(db, r.SourceId, r.Source, r.SourceDetail, ct);
+        if (problem is not null)
+            return problem;
+        // PLAN D153: without a fuente in the request the application keeps the one it has (it may be a row deactivated since).
+        if (source is not null)
+            (c.Source, c.SourceDetail) = (source.Name, source.Detail);
         c.OfferedSalary = r.OfferedSalary;
         c.Comments = r.Comments.Clean();
-        c.ReferredBy = r.Source == CandidateSource.Referral ? r.ReferredBy.Clean() : null;
+        c.ReferredBy = (source?.IsReferral ?? string.Equals(c.Source, "Referido", StringComparison.OrdinalIgnoreCase))
+            ? r.ReferredBy.Clean() : null;
+        await db.SaveChangesAsync(ct);
+        return TypedResults.Ok(await Detail(db, ctx, id, clock, ct));
+    }
+
+    private static async Task<IResult> ClientSummary(Guid id, ClientSummaryRequest r, DbContext db, RequestContext ctx, IClock clock,
+        CancellationToken ct)
+    {
+        if (await RecruitingScope.Candidates(db, ctx).SingleOrDefaultAsync(c => c.Uid == id, ct) is not { } c)
+            return ApiResults.NotFound(RecruitingScope.CandidateNotFound);
+        c.ClientSummary = r.Summary.Clean();
         await db.SaveChangesAsync(ct);
         return TypedResults.Ok(await Detail(db, ctx, id, clock, ct));
     }

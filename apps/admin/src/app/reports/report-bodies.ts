@@ -12,7 +12,7 @@ import type {
   SummaryMetricsDto,
   SummaryReportDto,
 } from '../data/api-types';
-import { PRIORITY, SOURCE, STAGE } from '../data/recruiting-labels';
+import { PRIORITY, STAGE } from '../data/recruiting-labels';
 import { daysText, daysValue } from '../data/days';
 import { count, delta, percent } from './report-format';
 
@@ -50,6 +50,28 @@ const TABLE_STYLES = `
   }
 `;
 
+/**
+ * UX inspection A14 (PLAN D156): capturados, presentados and contratados of every row, and contratados ÷ presentados truncated
+ * to whole points like the API's (D42).
+ */
+export function performanceTotals(r: Pick<RecruiterPerformanceReportDto, 'recruiters'>): {
+  captured: number;
+  presented: number;
+  hired: number;
+  conversion: string | null;
+} {
+  let captured = 0;
+  let presented = 0;
+  let hired = 0;
+  for (const g of r.recruiters)
+    for (const o of g.openings) {
+      captured += Number(o.captured);
+      presented += Number(o.presented);
+      hired += Number(o.hired);
+    }
+  return { captured, presented, hired, conversion: presented ? String(Math.trunc((hired / presented) * 100) / 100) : null };
+}
+
 /** Days read «Menos de 1 día» under one day, never «0» or «0.0» (UX inspection 2026-12-19). */
 const FORMAT = { percent, average: daysValue, count, days: daysValue, daysText };
 
@@ -63,14 +85,15 @@ const FORMAT = { percent, average: daysValue, count, days: daysValue, daysText }
       <table>
         <thead>
           <tr>
-            <th>Reclutador / vacante</th><th>Cliente</th><th>Puesto</th><th>Fecha de asignación</th><th class="num">Capturados</th>
+            <!-- UX inspection A14 (PLAN D156): the vacante already names cliente and puesto (the export keeps both columns). -->
+            <th>Reclutador / vacante</th><th>Asignada</th><th class="num">Capturados</th>
             <th class="num">Presentados (Apto)</th><th class="num">Contratados</th><th class="num">Conversión</th><th class="num">Días para cubrir</th>
           </tr>
         </thead>
         <tbody>
           @for (g of data().recruiters; track g.recruiterId) {
             <tr class="group">
-              <th scope="rowgroup" colspan="3" class="recruiter">
+              <th scope="rowgroup" class="recruiter">
                 <span class="muted kind">Reclutador</span>{{ g.recruiterName }}
               </th>
               <td colspan="6">
@@ -84,11 +107,13 @@ const FORMAT = { percent, average: daysValue, count, days: daysValue, daysText }
               </td>
             </tr>
             @for (o of g.openings; track o.openingId) {
-              <tr class="clickable" (click)="open(o.openingId)">
-                <td class="opening">{{ o.openingName }}</td>
-                <td>{{ o.clientName }}</td>
-                <td>{{ o.positionName }}</td>
-                <td class="nowrap">{{ o.assignedAt | dateKey }}@if (o.isLead) { <span class="muted"> · líder</span> }</td>
+              <tr class="clickable" [class.support]="!o.isLead" (click)="open(o.openingId)">
+                <td class="opening">
+                  {{ o.openingName }}
+                  <!-- UX inspection A14: a vacante where she only supports reads as such, not as poor results. -->
+                  <span class="pill small" [class.primary]="o.isLead">{{ o.isLead ? 'Líder' : 'Apoyo' }}</span>
+                </td>
+                <td class="nowrap">{{ o.assignedAt | dateKey }}</td>
                 <td class="num">{{ o.captured }}</td>
                 <td class="num">{{ o.presented }}</td>
                 <td class="num">{{ o.hired }}</td>
@@ -97,7 +122,18 @@ const FORMAT = { percent, average: daysValue, count, days: daysValue, daysText }
               </tr>
             }
           } @empty {
-            <tr class="empty-row"><td colspan="9">Sin vacantes asignadas en el rango.</td></tr>
+            <tr class="empty-row"><td colspan="7">Sin vacantes asignadas en el rango.</td></tr>
+          }
+          @if (data().recruiters.length) {
+            @let t = totals();
+            <tr class="total">
+              <th scope="row" colspan="2">Total del periodo</th>
+              <td class="num">{{ t.captured }}</td>
+              <td class="num">{{ t.presented }}</td>
+              <td class="num">{{ t.hired }}</td>
+              <td class="num">{{ f.percent(t.conversion) }}</td>
+              <td class="num"></td>
+            </tr>
           }
         </tbody>
       </table>
@@ -105,7 +141,9 @@ const FORMAT = { percent, average: daysValue, count, days: daysValue, daysText }
   `,
   styles: [
     TABLE_STYLES,
-    `.facts { display: flex; flex-wrap: wrap; gap: 4px 24px; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
+    `tr.support td { color: var(--mat-sys-on-surface-variant); }
+     .pill.small { margin-left: 6px; }
+     .facts { display: flex; flex-wrap: wrap; gap: 4px 24px; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
      .facts strong { color: var(--mat-sys-on-surface); }
      tr.group th.recruiter { background: var(--mat-sys-surface-container); color: var(--mat-sys-on-surface); font: var(--mat-sys-label-large); }
      .kind { display: block; font: var(--mat-sys-label-small); }
@@ -115,6 +153,8 @@ const FORMAT = { percent, average: daysValue, count, days: daysValue, daysText }
 export class RecruiterPerformanceBody {
   readonly data = input.required<RecruiterPerformanceReportDto>();
   readonly f = FORMAT;
+  /** UX inspection A14: the period's sums (each application counts once: for the recruiter who owns it). */
+  readonly totals = computed(() => performanceTotals(this.data()));
   private readonly router = inject(Router);
 
   open(id: string): void {
@@ -379,7 +419,7 @@ export class StageFunnelBody {
         <tbody>
           @for (s of data().sources; track s.source) {
             <tr>
-              <td>{{ s.source ? source[s.source] : 'Sin fuente' }}</td>
+              <td>{{ s.source ?? 'Sin fuente' }}</td>
               <td class="num">{{ s.candidates }}</td>
               <td class="num">{{ s.presented }}</td>
               <td class="num">{{ s.hired }}</td>
@@ -407,7 +447,6 @@ export class StageFunnelBody {
 })
 export class SourcesBody {
   readonly data = input.required<SourcesReportDto>();
-  readonly source = SOURCE;
   readonly f = FORMAT;
 
   width(conversion: string | null): number {

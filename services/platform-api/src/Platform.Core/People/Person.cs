@@ -10,7 +10,10 @@ public enum Gender
     Unspecified,
 }
 
-/// <summary>Postgres enum <c>candidate_source</c>: how a person first reached the agency.</summary>
+/// <summary>
+/// The former Postgres enum <c>candidate_source</c>. Since PLAN D153 «Fuente» is the catalog <c>recruiting_sources</c> and the
+/// columns hold its name; the type stays only because the migrations that created those columns refer to it.
+/// </summary>
 public enum CandidateSource
 {
     Facebook,
@@ -64,7 +67,8 @@ public sealed class Person : IStamped, ISoftDeletable
     public string? PostalCode { get; set; }
     public string? Municipality { get; set; }
     public string? State { get; set; }
-    public CandidateSource? Source { get; set; }
+    /// <summary>How the person first reached the agency: a name of «Fuentes de reclutamiento» (PLAN D153), kept as text.</summary>
+    public string? Source { get; set; }
     public string? Notes { get; set; }
     /// <summary>When the person accepted the aviso de privacidad in the Candidates app (ARCHITECTURE §6, PLAN D77).</summary>
     public DateTimeOffset? PrivacyNoticeAcceptedAt { get; set; }

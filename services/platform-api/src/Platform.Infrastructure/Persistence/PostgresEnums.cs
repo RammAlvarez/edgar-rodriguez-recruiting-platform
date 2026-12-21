@@ -32,7 +32,6 @@ public static class PostgresEnums
         Of<DocumentTypeScope>("document_type_scope"),
         Of<ReasonKind>("reason_kind"),
         Of<Gender>("gender"),
-        Of<CandidateSource>("candidate_source"),
         Of<DocumentStatus>("document_status"),
         Of<OpeningStatus>("opening_status"),
         Of<OpeningPriority>("opening_priority"),

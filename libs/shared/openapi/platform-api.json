@@ -1949,6 +1949,127 @@
         }
       }
     },
+    "/v1/catalogs/sources": {
+      "post": {
+        "tags": [
+          "Catalogs"
+        ],
+        "operationId": "CreateRecruitingSource",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecruitingSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecruitingSourceDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/catalogs/sources/{id}": {
+      "put": {
+        "tags": [
+          "Catalogs"
+        ],
+        "operationId": "UpdateRecruitingSource",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecruitingSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecruitingSourceDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/clients": {
       "get": {
         "tags": [
@@ -4505,6 +4626,67 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateCandidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/candidates/{id}/client-summary": {
+      "put": {
+        "tags": [
+          "Candidates"
+        ],
+        "operationId": "SetCandidateClientSummary",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientSummaryRequest"
               }
             }
           },
@@ -11195,13 +11377,9 @@
             ]
           },
           "source": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CandidateSource"
-              }
+            "type": [
+              "null",
+              "string"
             ]
           },
           "stage": {
@@ -11302,6 +11480,18 @@
               "string"
             ],
             "format": "date"
+          },
+          "sourceDetail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clientSummary": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11416,13 +11606,9 @@
             ]
           },
           "source": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CandidateSource"
-              }
+            "type": [
+              "null",
+              "string"
             ]
           },
           "stage": {
@@ -11783,17 +11969,6 @@
           }
         }
       },
-      "CandidateSource": {
-        "enum": [
-          "facebook",
-          "linkedin",
-          "whatsapp",
-          "referral",
-          "job_board",
-          "other",
-          null
-        ]
-      },
       "CandidateStage": {
         "enum": [
           "new",
@@ -11942,7 +12117,8 @@
           "banks",
           "documentTypes",
           "documentTemplates",
-          "reasons"
+          "reasons",
+          "sources"
         ],
         "type": "object",
         "properties": {
@@ -11998,6 +12174,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ReasonDto"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecruitingSourceDto"
             }
           }
         }
@@ -12059,7 +12241,6 @@
           "id",
           "isIdentified",
           "name",
-          "source",
           "stage",
           "capturedAt",
           "offeredSalary",
@@ -12077,16 +12258,6 @@
           },
           "name": {
             "type": "string"
-          },
-          "source": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CandidateSource"
-              }
-            ]
           },
           "stage": {
             "$ref": "#/components/schemas/CandidateStage"
@@ -12155,6 +12326,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -12917,6 +13094,20 @@
           }
         }
       },
+      "ClientSummaryRequest": {
+        "required": [
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CloseRemainingResultDto": {
         "required": [
           "closed",
@@ -13115,13 +13306,9 @@
             "format": "uuid"
           },
           "source": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CandidateSource"
-              }
+            "type": [
+              "null",
+              "string"
             ]
           },
           "offeredSalary": {
@@ -13146,6 +13333,19 @@
             "format": "date"
           },
           "referredBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "sourceDetail": {
             "type": [
               "null",
               "string"
@@ -18369,13 +18569,9 @@
             ]
           },
           "source": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CandidateSource"
-              }
+            "type": [
+              "null",
+              "string"
             ]
           },
           "notes": {
@@ -18524,13 +18720,9 @@
             ]
           },
           "source": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CandidateSource"
-              }
+            "type": [
+              "null",
+              "string"
             ]
           },
           "notes": {
@@ -19741,6 +19933,71 @@
           "client_openings"
         ]
       },
+      "RecruitingSourceDto": {
+        "required": [
+          "id",
+          "nameEs",
+          "sortOrder",
+          "isActive",
+          "isReferral",
+          "isOther",
+          "isSystem"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nameEs": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "isReferral": {
+            "type": "boolean"
+          },
+          "isOther": {
+            "type": "boolean"
+          },
+          "isSystem": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RecruitingSourceRequest": {
+        "required": [
+          "nameEs",
+          "sortOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "nameEs": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
       "RegistrationBank": {
         "enum": [
           "banorte",
@@ -20036,6 +20293,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -20450,13 +20713,9 @@
         "type": "object",
         "properties": {
           "source": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CandidateSource"
-              }
+            "type": [
+              "null",
+              "string"
             ]
           },
           "candidates": {
@@ -21030,13 +21289,9 @@
         "type": "object",
         "properties": {
           "source": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/CandidateSource"
-              }
+            "type": [
+              "null",
+              "string"
             ]
           },
           "offeredSalary": {
@@ -21054,6 +21309,19 @@
             ]
           },
           "referredBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "sourceDetail": {
             "type": [
               "null",
               "string"

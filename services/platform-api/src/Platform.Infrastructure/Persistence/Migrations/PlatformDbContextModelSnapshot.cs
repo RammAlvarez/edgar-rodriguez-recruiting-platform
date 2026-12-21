@@ -42,7 +42,6 @@ namespace Platform.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "audit_action", new[] { "insert", "update", "delete", "unlock", "export", "login" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "bank_account_type", new[] { "own_account", "debit_card", "clabe" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "batch_status", new[] { "generated", "uploaded_to_bank", "completed", "cancelled" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "candidate_source", new[] { "facebook", "linkedin", "whatsapp", "referral", "job_board", "other" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "candidate_stage", new[] { "new", "contacted", "interview", "suitable", "not_suitable", "hired", "discarded" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "card_request_status", new[] { "queued", "in_batch", "uploaded", "received", "cancelled" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "client_response_kind", new[] { "interested", "interview_requested", "not_interested" });
@@ -1443,6 +1442,82 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Platform.Core.Catalogs.RecruitingSource", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("NameEs")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name_es");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<Guid>("Uid")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_recruiting_sources");
+
+                    b.HasAlternateKey("Uid")
+                        .HasName("ak_recruiting_sources_uid");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_recruiting_sources_code")
+                        .HasFilter("code IS NOT NULL");
+
+                    b.HasIndex("NameEs")
+                        .IsUnique()
+                        .HasDatabaseName("ix_recruiting_sources_name_es");
+
+                    b.ToTable("recruiting_sources", "platform", t =>
+                        {
+                            t.HasCheckConstraint("ck_recruiting_sources_code", "code IS NULL OR code ~ '^[A-Z][A-Z0-9_]*$'");
+                        });
+                });
+
             modelBuilder.Entity("Platform.Core.Catalogs.Zone", b =>
                 {
                     b.Property<long>("Id")
@@ -1946,8 +2021,9 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasColumnName("search_key")
                         .HasComputedColumnSql("translate(lower(first_names || ' ' || last_name_paternal || ' ' || COALESCE(last_name_maternal, '')), 'ÁÉÍÓÚÜÑÀÈÌÒÙáéíóúüñàèìòù', 'aeiouunaeiouaeiouunaeiou')", true);
 
-                    b.Property<CandidateSource?>("Source")
-                        .HasColumnType("platform.candidate_source")
+                    b.Property<string>("Source")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
                         .HasColumnName("source");
 
                     b.Property<string>("State")
@@ -4041,6 +4117,11 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasColumnName("captured_at")
                         .HasDefaultValueSql("current_date");
 
+                    b.Property<string>("ClientSummary")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("client_summary");
+
                     b.Property<string>("Comments")
                         .HasColumnType("text")
                         .HasColumnName("comments");
@@ -4106,9 +4187,15 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("referred_by");
 
-                    b.Property<CandidateSource?>("Source")
-                        .HasColumnType("platform.candidate_source")
+                    b.Property<string>("Source")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
                         .HasColumnName("source");
+
+                    b.Property<string>("SourceDetail")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("source_detail");
 
                     b.Property<CandidateStage>("Stage")
                         .ValueGeneratedOnAdd()

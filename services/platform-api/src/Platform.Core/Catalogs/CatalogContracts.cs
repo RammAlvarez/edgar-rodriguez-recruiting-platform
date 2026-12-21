@@ -68,7 +68,8 @@ public sealed record CatalogsDto(
     IReadOnlyList<BankDto> Banks,
     IReadOnlyList<DocumentTypeDto> DocumentTypes,
     IReadOnlyList<DocumentTemplateDto> DocumentTemplates,
-    IReadOnlyList<ReasonDto> Reasons);
+    IReadOnlyList<ReasonDto> Reasons,
+    IReadOnlyList<RecruitingSourceDto> Sources);
 
 public sealed record ZoneRequest(string NameEs, string State, bool IsActive = true);
 

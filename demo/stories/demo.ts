@@ -328,7 +328,13 @@ export async function arrastrar(card: Locator, columna: Locator): Promise<void> 
 }
 
 export async function pestana(page: Page, nombre: string | RegExp): Promise<void> {
-  await click(page.getByRole('tab', { name: nombre }));
+  const tab = page.getByRole('tab', { name: nombre });
+  // A long tab bar (Catálogos, 13 tabs) pages by moving its labels with CSS; Playwright's scroll-into-view also scrolls the
+  // label container and leaves the tab under the side menu. A DOM click selects it, and the tab bar then brings it into view.
+  await tab.waitFor();
+  if (STEP_MS) await page.waitForTimeout(STEP_MS);
+  await tab.evaluate((e) => (e as HTMLElement).click());
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
 }
 
 /** Goes to an absolute URL, unless the window is there already. */
@@ -346,7 +352,10 @@ export async function cerrarTodo(page: Page): Promise<void> {
     // Only dialogs and menus: a toast is an overlay too, and Escape with the focus in the side menu would close the menu.
     const open = await page.locator('mat-dialog-container:visible, .mat-mdc-menu-panel:visible, .mat-mdc-select-panel:visible, .mat-mdc-autocomplete-panel:visible').count();
     if (!open) return;
-    await page.keyboard.press('Escape');
+    // A side panel with typed data asks «¿Descartar los cambios?» when it closes: what the last story left is dropped.
+    const descartar = page.getByRole('dialog', { name: '¿Descartar los cambios?' }).getByRole('button', { name: 'Descartar' });
+    if (await descartar.isVisible()) await descartar.click();
+    else await page.keyboard.press('Escape');
     // Let the closing animation end before counting again (an overlay still closing must not take a second Escape).
     await page.waitForTimeout(450);
   }

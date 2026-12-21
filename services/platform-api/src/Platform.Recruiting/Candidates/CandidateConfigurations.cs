@@ -30,6 +30,9 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         b.Property(c => c.Stage).HasDefaultValue(CandidateStage.New).HasSentinel(CandidateStage.New);
         b.Property(c => c.IsHired).HasDefaultValue(false).HasSentinel(false);
         b.Property(c => c.OfferedSalary).HasPrecision(12, 2);
+        b.Property(c => c.Source).HasMaxLength(80);
+        b.Property(c => c.SourceDetail).HasMaxLength(200);
+        b.Property(c => c.ClientSummary).HasMaxLength(500);
         b.HasOne<Person>().WithMany().HasForeignKey(c => c.PersonId).HasPrincipalKey(p => p.Uid).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<JobOpening>().WithMany().HasForeignKey(c => c.JobOpeningId).HasPrincipalKey(o => o.Uid).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<User>().WithMany().HasForeignKey(c => c.RecruiterId).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);

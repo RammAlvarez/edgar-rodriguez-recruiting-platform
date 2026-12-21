@@ -247,10 +247,13 @@ test('HU-A7 · Asignar la vacante al reclutador', async ({ page }) => {
   await click(panel(page).getByRole('button', { name: /^Asignar \(1\)/ }));
   await aviso(page, '1 vacante asignada');
 
-  await paso(page, 'La vacante aparece en Vacantes asignadas, con las acciones Hacer líder / Quitar');
+  await paso(page, 'La vacante aparece en Vacantes asignadas; el menú ⋮ de la fila tiene «Quitar de la vacante»');
   const asignada = page.locator('tr').filter({ hasText: VACANTE.nombre });
   await expect(asignada).toContainText('Líder');
-  await expect(asignada.getByRole('button', { name: 'Quitar' })).toBeVisible();
+  // PLAN D156 (UX inspection A12): the row's actions are in a menu.
+  await click(asignada.getByRole('button', { name: /^Acciones de / }));
+  await expect(page.getByRole('menuitem', { name: 'Quitar de la vacante' })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   await paso(page, 'La actividad de la vacante registra la asignación (Mónica la verá en su campana: HU-R2)');
   await menu(page, 'Vacantes');

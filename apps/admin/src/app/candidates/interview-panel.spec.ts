@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clashMessage, interviewerLabel, interviewerOptions, resultAllowed } from './interview-panel';
+import { clashMessage, interviewerLabel, interviewerOptions, resultAllowed, scheduledFrom, timeOptions } from './interview-panel';
 
 describe('clashMessage (PLAN D120)', () => {
   it('names the person, the other interview in Monterrey time and its vacante', () => {
@@ -59,5 +59,21 @@ describe('interviewerLabel (PLAN D142)', () => {
     expect(interviewerLabel({ withClient: true, clientContactName: null, interviewerName: null })).toBe('Con el cliente');
     expect(interviewerLabel({ withClient: false, clientContactName: null, interviewerName: 'Mónica Soto' })).toBe('Mónica Soto');
     expect(interviewerLabel({ withClient: false, clientContactName: null, interviewerName: null })).toBe('Sin entrevistador');
+  });
+});
+
+describe('fecha y hora (UX inspection T4)', () => {
+  it('offers every half hour and keeps a stored time off the list', () => {
+    const list = timeOptions();
+    expect(list[0]).toBe('07:00');
+    expect(list.at(-1)).toBe('21:30');
+    expect(list).toHaveLength(30);
+    expect(timeOptions('10:15')).toContain('10:15');
+  });
+
+  it('joins the date and the hour, and refuses an incomplete one', () => {
+    expect(scheduledFrom('2026-12-21', '10:30')?.getHours()).toBe(10);
+    expect(scheduledFrom('2026-12-21', null)).toBeNull();
+    expect(scheduledFrom('202612-21', '10:30')).toBeNull();
   });
 });

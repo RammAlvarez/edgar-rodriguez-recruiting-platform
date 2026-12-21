@@ -45,7 +45,16 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Respuestas del cliente (Mi día) | `MyDayDto.clientResponses` | Answers on an Apto nobody acted on yet (D145). |
 | No le interesó al cliente (Motivos de pérdida) | `StageFunnelReportDto.clientDeclines` | The client's «No me interesa» by motivo in the Embudo (D145). |
 | Resumen diario (cliente) · Recibir resumen diario | job `client-digest` (`ClientDigestJob`, `ClientDigest`), `users.client_daily_digest`, `users.client_digest_through`, `/v1/client-portal/preferences` | The client's daily email with news of their vacantes; opt-out in the account menu (D146). |
-| N candidatos nuevos · N mensajes nuevos · Nuevo (portal) | `ClientOpeningDto.newCandidates` / `newReplies`, `ClientCandidateDto.isNew`, `client_opening_visits` | Since the user last opened the vacante (D146). |
+| N candidatos sin revisar · N mensajes nuevos · Sin revisar (portal) | `ClientOpeningDto.newCandidates` / `newReplies`, `ClientCandidateDto.isNew`, `client_opening_visits`, `newsBadges` | Since the user last opened the vacante (D146); «sin revisar», not «nuevo», since D156. |
+| Fuentes de reclutamiento (Catálogos) · Fuente · ¿Cuál? (Otro) · Referido | `recruiting_sources` (`RecruitingSource`, `RecruitingSourceDto`, `RecruitingSources`), `/v1/catalogs/sources`, `sourceId`, `sourceDetail`, `candidates.source` / `source_detail` | The fuente is a catalog row stored by its name; «Otro» asks what it was, «Referido» asks «Referido por» (D153). |
+| Resumen para el cliente | `candidates.client_summary`, `PUT /v1/candidates/{id}/client-summary`, `ClientCandidateDto.summary` | What the client reads next to an identified candidate's name (D154). |
+| Guardar y capturar otro | `CandidatePanel.save(true)` | Keeps the vacante, fuente and sueldo for the next capture (D155). |
+| No encontramos a nadie con «…». Crear nueva persona | `prefillFromSearch`, `CandidatePanel.createFromSearch` | A search with no match opens the capture with what was typed (D155). |
+| Asistió · No se presentó (Mi día, Entrevistas) | `InterviewFlow.recordResult` | The result of a past interview in place (D155). |
+| Fecha · Hora (entrevista) | `timeOptions`, `scheduledFrom` | Separate fields; the hour every 30 minutes (D155). |
+| ¿Solo trae el año? (Validar) | `PromptData.yearShortcut`, `endOfYear` | Fills «Vigente hasta» with 31/12 of that year (D155). |
+| Comentario para la persona (Rechazar) | `RejectDocumentRequest.note`, `ReasonData.noteLabel` | Read after the motivo: «Vencido: tiene más de 3 meses» (D155). |
+| Cubierta en N días · Entrevista con el reclutador · Entrevistado por el reclutador el (portal) | `openForText`, `interviewLabel` | Portal wording (D156). |
 | Enviado a … (toast) | `OpeningCommentDto.clientRecipients` / `clientSees`, `replyToast` | Who will hear of a staff reply (D146). |
 | Sobre (comentario) | `opening_comments.candidate_id`, `candidateName` | The candidate a message is about (D145). |
 | Datos de la vacante (portal del cliente) | `ClientOpeningTermsDto`, `ClientOpeningDetailDto.terms` | The client-safe terms of the job order; never Sexo or Edad (D144). |

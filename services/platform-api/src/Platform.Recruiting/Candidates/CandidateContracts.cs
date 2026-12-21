@@ -1,4 +1,5 @@
 using FluentValidation;
+using Platform.Core.Catalogs;
 using Platform.Core.Http;
 using Platform.Core.People;
 using Platform.Recruiting.Openings;
@@ -23,7 +24,7 @@ public sealed record CandidateListItemDto(
     string ClientName,
     Guid? RecruiterId,
     string? RecruiterName,
-    CandidateSource? Source,
+    string? Source,
     CandidateStage Stage,
     bool? IsSuitable,
     bool IsHired,
@@ -50,7 +51,7 @@ public sealed record CandidateDetailDto(
     Guid? DocumentTemplateId,
     Guid? RecruiterId,
     string? RecruiterName,
-    CandidateSource? Source,
+    string? Source,
     CandidateStage Stage,
     bool? IsSuitable,
     bool IsHired,
@@ -67,16 +68,27 @@ public sealed record CandidateDetailDto(
     string? EmailedTo,
     IReadOnlyList<Platform.Recruiting.Portal.ClientResponseDto>? ClientResponses = null,
     DateTimeOffset? StartConfirmedAt = null,
-    DateOnly? HireDecidedOn = null);
+    DateOnly? HireDecidedOn = null,
+    string? SourceDetail = null,
+    string? ClientSummary = null);
 
 /// <summary>
 /// «Nuevo candidato»: an existing person (<see cref="PersonId"/>) or a new one (<see cref="Person"/>, created in the same
-/// transaction with the registry's duplicate check), and an open / in-process vacante.
+/// transaction with the registry's duplicate check), and an open / in-process vacante. «Fuente» (PLAN D153): a row of the catalog
+/// (<see cref="SourceId"/>, «Otro» with <see cref="SourceDetail"/>), or a bare text in <see cref="Source"/> (the import, the seeds).
 /// </summary>
-public sealed record CreateCandidateRequest(Guid? PersonId, PersonRequest? Person, Guid JobOpeningId, CandidateSource? Source,
-    decimal? OfferedSalary, string? Comments, DateOnly? CapturedAt, string? ReferredBy = null);
+public sealed record CreateCandidateRequest(Guid? PersonId, PersonRequest? Person, Guid JobOpeningId, string? Source,
+    decimal? OfferedSalary, string? Comments, DateOnly? CapturedAt, string? ReferredBy = null, Guid? SourceId = null,
+    string? SourceDetail = null);
 
-public sealed record UpdateCandidateRequest(CandidateSource? Source, decimal? OfferedSalary, string? Comments, string? ReferredBy = null);
+/// <summary>
+/// The application's own fields. <see cref="SourceId"/> as at capture; with neither it nor <see cref="Source"/> the fuente stays.
+/// </summary>
+public sealed record UpdateCandidateRequest(string? Source, decimal? OfferedSalary, string? Comments, string? ReferredBy = null,
+    Guid? SourceId = null, string? SourceDetail = null);
+
+/// <summary>«Resumen para el cliente» (PLAN D154): empty clears it.</summary>
+public sealed record ClientSummaryRequest(string? Summary);
 
 /// <summary>
 /// A Kanban move. No apto / Descartado take a motivo of their catalog (<see cref="ReasonId"/>, PLAN D147; «Otro» with the text
@@ -204,7 +216,10 @@ internal sealed class CreateCandidateRequestValidator : AbstractValidator<Create
         RuleFor(r => r).Must(r => (r.PersonId is null) != (r.Person is null))
             .WithMessage("Elige una persona del registro o captura una nueva.").OverridePropertyName("personId");
         RuleFor(r => r.Person!).SetValidator(new PersonRequestValidator()).When(r => r.Person is not null);
-        RuleFor(r => r.Source).NotNull().WithMessage("Elige la fuente.").IsInEnum();
+        RuleFor(r => r.Source).Must(s => s.Clean() is not null).When(r => r.SourceId is null)
+            .WithMessage(RecruitingSources.Required).OverridePropertyName("sourceId");
+        RuleFor(r => r.Source).OptionalText(80);
+        RuleFor(r => r.SourceDetail).OptionalText(200);
         RuleFor(r => r.OfferedSalary).Must(MoneyRule.IsAmount).WithMessage("El sueldo es un importe en pesos con hasta dos decimales.");
         RuleFor(r => r.Comments).OptionalText(2000);
         RuleFor(r => r.ReferredBy).OptionalText(120);
@@ -215,11 +230,17 @@ internal sealed class UpdateCandidateRequestValidator : AbstractValidator<Update
 {
     public UpdateCandidateRequestValidator()
     {
-        RuleFor(r => r.Source).NotNull().WithMessage("Elige la fuente.").IsInEnum();
+        RuleFor(r => r.Source).OptionalText(80);
+        RuleFor(r => r.SourceDetail).OptionalText(200);
         RuleFor(r => r.OfferedSalary).Must(MoneyRule.IsAmount).WithMessage("El sueldo es un importe en pesos con hasta dos decimales.");
         RuleFor(r => r.Comments).OptionalText(2000);
         RuleFor(r => r.ReferredBy).OptionalText(120);
     }
+}
+
+internal sealed class ClientSummaryRequestValidator : AbstractValidator<ClientSummaryRequest>
+{
+    public ClientSummaryRequestValidator() => RuleFor(r => r.Summary).OptionalText(500);
 }
 
 internal sealed class MoveStageRequestValidator : AbstractValidator<MoveStageRequest>

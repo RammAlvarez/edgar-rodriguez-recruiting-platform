@@ -1,14 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { CLIENT_RESPONSE } from '@platform/shared';
 import { TimestampPipe } from '@platform/ui';
-import type { MyDayCandidateDto } from '../data/api-types';
+import { Session } from '@platform/ui/session';
+import type { MyDayCandidateDto, MyDayInterviewDto } from '../data/api-types';
+import { InterviewFlow } from '../candidates/interview-flow';
 import { STAGE } from '../data/recruiting-labels';
 import { MyDayRepository } from '../data/recruiting-repositories';
 import { CoverMode } from '../shell/cover-mode';
-import { interviewWhen, isPast, MY_DAY_EMPTY, myDaySummary, stageAge, startLine } from './my-day';
+import { interviewLine, interviewWhen, isPast, MY_DAY_EMPTY, myDaySummary, stageAge, startLine } from './my-day';
 
 /**
  * «Mi día» (PLAN D142, audit §9 #12: R-3, R-23): the recruiter's start screen — today's and tomorrow's interviews (and those
@@ -18,7 +22,7 @@ import { interviewWhen, isPast, MY_DAY_EMPTY, myDaySummary, stageAge, startLine 
  */
 @Component({
   selector: 'app-my-day-page',
-  imports: [RouterLink, MatIcon, MatProgressBar, TimestampPipe],
+  imports: [RouterLink, NgTemplateOutlet, MatButton, MatIcon, MatProgressBar, TimestampPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -34,6 +38,13 @@ import { interviewWhen, isPast, MY_DAY_EMPTY, myDaySummary, stageAge, startLine 
       @if (day.error(); as e) {
         <p class="form-alert" role="alert">{{ e.message }}</p>
       }
+      <!-- UX inspection T3 (PLAN D155): the result in place; the next step is proposed as from the profile. -->
+      <ng-template #result let-i>
+        <span class="result-actions">
+          <button matButton="tonal" type="button" [disabled]="saving() === i.interviewId" (click)="record(i, 'attended')">Asistió</button>
+          <button matButton type="button" [disabled]="saving() === i.interviewId" (click)="record(i, 'no_show')">No se presentó</button>
+        </span>
+      </ng-template>
       @if (day.value(); as d) {
         <p class="summary">{{ summary() }}</p>
         <div class="sections">
@@ -58,16 +69,18 @@ import { interviewWhen, isPast, MY_DAY_EMPTY, myDaySummary, stageAge, startLine 
             <h2 id="h-interviews"><mat-icon fontSet="material-symbols-outlined">event</mat-icon>Entrevistas de hoy y mañana
               <span class="count">{{ d.interviews.length }}</span></h2>
             @for (i of d.interviews; track i.interviewId) {
-              <a class="row" [routerLink]="['/mis-candidatos', i.candidateId]" [queryParams]="{ tab: 'entrevistas' }">
-                <span class="when" [class.tomorrow]="i.tomorrow">{{ when(i.scheduledAt) }}</span>
-                <span class="grow">
-                  <strong>{{ i.candidateName }}</strong>
-                  <span class="muted line">{{ i.openingName }} · {{ i.location ?? 'Sin lugar' }} · {{ i.interviewer ?? 'Sin entrevistador' }}</span>
-                </span>
+              <div class="row with-actions">
+                <a class="row-link" [routerLink]="['/mis-candidatos', i.candidateId]" [queryParams]="{ tab: 'entrevistas' }">
+                  <span class="when" [class.tomorrow]="i.tomorrow">{{ when(i.scheduledAt) }}</span>
+                  <span class="grow">
+                    <strong>{{ i.candidateName }}</strong>
+                    <span class="muted line">{{ interviewLine(i) }}</span>
+                  </span>
+                </a>
                 @if (past(i.scheduledAt)) {
-                  <span class="pill tertiary">Marcar resultado</span>
+                  <ng-container *ngTemplateOutlet="result; context: { $implicit: i }" />
                 }
-              </a>
+              </div>
             } @empty {
               <p class="list-empty">{{ empty.interviews }}</p>
             }
@@ -78,14 +91,16 @@ import { interviewWhen, isPast, MY_DAY_EMPTY, myDaySummary, stageAge, startLine 
               <h2 id="h-awaiting"><mat-icon fontSet="material-symbols-outlined">pending_actions</mat-icon>Entrevistas sin resultado
                 <span class="count">{{ d.awaitingResult.length }}</span></h2>
               @for (i of d.awaitingResult; track i.interviewId) {
-                <a class="row" [routerLink]="['/mis-candidatos', i.candidateId]" [queryParams]="{ tab: 'entrevistas' }">
-                  <span class="when">{{ when(i.scheduledAt) }}</span>
-                  <span class="grow">
-                    <strong>{{ i.candidateName }}</strong>
-                    <span class="muted line">{{ i.openingName }} · ¿Asistió o no se presentó?</span>
-                  </span>
-                  <span class="pill tertiary">Marcar resultado</span>
-                </a>
+                <div class="row with-actions">
+                  <a class="row-link" [routerLink]="['/mis-candidatos', i.candidateId]" [queryParams]="{ tab: 'entrevistas' }">
+                    <span class="when">{{ when(i.scheduledAt) }}</span>
+                    <span class="grow">
+                      <strong>{{ i.candidateName }}</strong>
+                      <span class="muted line">{{ i.openingName }} · ¿Asistió o no se presentó?</span>
+                    </span>
+                  </a>
+                  <ng-container *ngTemplateOutlet="result; context: { $implicit: i }" />
+                </div>
               }
             </section>
           }
@@ -238,6 +253,38 @@ import { interviewWhen, isPast, MY_DAY_EMPTY, myDaySummary, stageAge, startLine 
         outline-offset: -2px;
       }
     }
+    .row.with-actions {
+      padding: 0 16px 0 0;
+      flex-wrap: wrap;
+      &:hover {
+        background: none;
+      }
+    }
+    .row-link {
+      flex: 1 1 260px;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0 10px 16px;
+      color: inherit;
+      text-decoration: none;
+      border-radius: 4px;
+      &:hover {
+        background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--mat-sys-primary);
+        outline-offset: -2px;
+      }
+    }
+    .result-actions {
+      display: flex;
+      gap: 4px;
+      flex: none;
+      margin-left: auto;
+      padding: 4px 0 4px 16px;
+    }
     .grow {
       flex: 1;
       min-width: 0;
@@ -291,6 +338,25 @@ export class MyDayPage {
   });
 
   readonly startLine = startLine;
+  private readonly flow = inject(InterviewFlow);
+  private readonly me = inject(Session).me;
+  /** The interview whose result is being saved (its buttons wait). */
+  readonly saving = signal<string | null>(null);
+
+  async record(i: MyDayInterviewDto, outcome: 'attended' | 'no_show'): Promise<void> {
+    if (this.saving()) return;
+    this.saving.set(i.interviewId);
+    try {
+      await this.flow.recordResult(i.candidateId, i.interviewId, outcome);
+    } finally {
+      this.saving.set(null);
+    }
+  }
+
+  /** UX inspection R26: the vacante, the place if any, and the interviewer only when it is someone else. */
+  interviewLine(i: MyDayInterviewDto): string {
+    return interviewLine(i, this.me()?.displayName ?? null);
+  }
 
   when(at: Date | string): string {
     return interviewWhen(at);

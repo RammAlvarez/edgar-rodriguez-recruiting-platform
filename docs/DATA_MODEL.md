@@ -93,7 +93,7 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | `document_type_scope` | `both`, `candidate`, `employee` (PLAN D135) |
 | `reason_kind` | `not_suitable`, `discarded`, `document_rejection`, `client_decline` — which list a motivo belongs to (§3.11, PLAN D147) |
 | `opening_event_kind` | `created`, `edited`, `status_changed`, `recruiter_assigned`, `recruiter_removed`, `lead_changed`, `candidate_hired`, `hire_undone` (PLAN D133), `start_confirmed`, `start_no_show` (PLAN D150) |
-| `candidate_source` | `facebook`, `linkedin`, `whatsapp`, `referral`, `job_board`, `other` |
+| ~~`candidate_source`~~ | Dropped by PLAN D153: «Fuente» is the catalog `recruiting_sources` (§3.11) and the columns hold its name |
 | `employee_status` | `active`, `vacation`, `sick_leave`, `suspended`, `terminated` — current value, derived from `employee_status_periods` |
 | `period_type` | `weekly`, `biweekly` |
 | `period_status` | `capturing`, `in_review`, `paid` — see §5.10; no "calculated"/"closed": the grid recomputes live and generating the payment file is the close |
@@ -205,7 +205,7 @@ The shared registry. Columns were chosen so every bank layout can be produced wi
 | mobile_phone | text | 10 digits CHECK |
 | email | citext | |
 | street, ext_number, neighborhood, postal_code (5), municipality, state | text | |
-| source | candidate_source | how the person first reached us |
+| source | varchar(80) NULL | how the person first reached us: a name of `recruiting_sources` (PLAN D153), kept as text |
 | notes | text | |
 | privacy_notice_accepted_at | timestamptz | when the person last accepted the aviso de privacidad in the Candidates app (ARCHITECTURE §6, PLAN D77); kept in step with `privacy_notice_acceptances` (§3.12, PLAN D128), which holds the versions and consents |
 | deleted_at | timestamptz | soft delete (LFPDPPP erasure handled by anonymization job) |
@@ -282,10 +282,11 @@ education_levels(id, name_es UNIQUE, sort_order, is_active)            -- primar
 benefits(id, name_es UNIQUE, is_default, is_active)                    -- "Prestaciones de ley", "Vales de despensa", …
 holidays(id, date UNIQUE, name_es, is_mandatory)                       -- LFT art. 74 (generated per year) + client-specific
 reasons(id, kind reason_kind, name_es, code NULL, sort_order, is_active, UNIQUE(kind, name_es), UNIQUE(kind, code) WHERE code IS NOT NULL)   -- D147: motivos; code = the platform's rows (OTHER, HIRED_ELSEWHERE, OPENING_FILLED, NO_SHOW)
+recruiting_sources(id, name_es varchar(80) UNIQUE, code NULL UNIQUE, sort_order, is_active)   -- D153: «Fuentes de reclutamiento»; code = the platform's rows (REFERRAL asks «Referido por», OTHER asks what it was)
 notifications(id, user_id FK, kind notification_kind, title, body, link, dedupe_key, read_at, emailed_at, created_at)   -- as built (E16, D88); UNIQUE(user_id, dedupe_key)
 ```
 
-Catalog rows are deactivated (`is_active`), never deleted, so past records keep their labels (a motivo is stored as the text shown — `candidates.discard_reason`, `candidate_stage_history.note`, `person_documents.rejection_reason`, `client_candidate_responses.reason` — PLAN D147); only `holidays` rows are deleted (a wrong date). `POST /v1/catalogs/holidays/statutory {year}` adds the LFT art. 74 days of a year (fraction IX, election days, by hand).
+Catalog rows are deactivated (`is_active`), never deleted, so past records keep their labels (a fuente is stored as its name — `candidates.source`, `people.source`, PLAN D153 —, so renaming a row changes only new captures; a motivo is stored as the text shown — `candidates.discard_reason`, `candidate_stage_history.note`, `person_documents.rejection_reason`, `client_candidate_responses.reason` — PLAN D147); only `holidays` rows are deleted (a wrong date). `POST /v1/catalogs/holidays/statutory {year}` adds the LFT art. 74 days of a year (fraction IX, election days, by hand).
 
 ### 3.12 `privacy_notices` and `privacy_notice_acceptances` (PLAN D128, D129)
 
@@ -382,7 +383,9 @@ Every DTO that references a vacante carries `display_name`; the UI never shows i
 | person_id | uuid FK people | |
 | job_opening_id | uuid FK | |
 | recruiter_id | uuid FK users | defaults to opening lead; moved to the replacement when its recruiter is deactivated while the application is open (PLAN D122) |
-| source | candidate_source | |
+| source | varchar(80) NULL | the fuente's name (PLAN D153); an import may send a free text: a former code (`facebook`) or a catalog name in any case or accents is stored as the row's name, anything else as typed |
+| source_detail | varchar(200) NULL | what «Otro» was, as typed (PLAN D153) |
+| client_summary | varchar(500) NULL | «Resumen para el cliente» (PLAN D154): shown in the portal next to the name, only from Apto and with the candidate's consent |
 | stage | candidate_stage default `new` | |
 | is_suitable | boolean NULL | APTO: true at `suitable`/`hired`, false at `not_suitable` |
 | is_hired | boolean default false | CONTRATADO |
@@ -391,7 +394,7 @@ Every DTO that references a vacante carries `display_name`; the UI never shows i
 | offered_salary | numeric(12,2) | |
 | comments | text | |
 | discard_reason | text | required when `discarded` / `not_suitable` |
-| referred_by | text NULL ≤ 120 | «Referido por», kept only when `source = referral` (PLAN D134) |
+| referred_by | text NULL ≤ 120 | «Referido por», kept only when the fuente is «Referido» (code `REFERRAL`; PLAN D134, D153) |
 | start_confirmed_at, start_confirmed_by | timestamptz NULL, uuid NULL → users | «Ingreso confirmado» and who (PLAN D150); only on a hire (`ck_candidates_start_confirmed`), cleared when it leaves Contratado; a no-show is Descartado «No se presentó a su ingreso» instead |
 | hire_from_history | boolean NOT NULL DEFAULT false | a hire already Contratado (no start recorded) when «¿Se presentó?» shipped: never asked about (PLAN D150, review round 2; set by the migration `HireFromHistory`); any later stage move clears it |
 | UNIQUE | (person_id, job_opening_id) | |

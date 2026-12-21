@@ -10,6 +10,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { formatTimestamp } from '@platform/shared';
 import { Session } from '@platform/ui/session';
+import { cancelPanel } from '@platform/ui';
 import type { InterviewDto, StaffOptionDto } from '../data/api-types';
 import { OUTCOME, type InterviewOutcome } from '../data/recruiting-labels';
 import { CandidatesRepository, RecruitersRepository } from '../data/recruiting-repositories';
@@ -68,11 +69,31 @@ export function interviewerOptions(
   return options;
 }
 
-/** "yyyy-MM-ddTHH:mm" in the browser's zone for a datetime-local input, and back to an ISO instant. */
-const toLocalInput = (d: Date) => {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-};
+const pad = (n: number) => String(n).padStart(2, '0');
+/** "yyyy-MM-dd" and "HH:mm" in the browser's zone. */
+const toLocalDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const toLocalTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+/**
+ * UX inspection T4 (PLAN D155): «Hora» is a list, every 30 minutes from 7:00 to 21:30, so the date field alone takes typing
+ * and a year can no longer run into the time. A stored time off the list is kept as an extra option.
+ */
+export function timeOptions(current?: string | null): string[] {
+  const list: string[] = [];
+  for (let h = 7; h <= 21; h++) list.push(`${pad(h)}:00`, `${pad(h)}:30`);
+  if (current && !list.includes(current)) {
+    list.push(current);
+    list.sort();
+  }
+  return list;
+}
+
+/** The interview's instant from the two fields, in the browser's zone; null while either is missing or the date is not real. */
+export function scheduledFrom(date: string | null | undefined, time: string | null | undefined): Date | null {
+  if (!date || !time || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const at = new Date(`${date}T${time}`);
+  return Number.isNaN(at.getTime()) ? null : at;
+}
 
 /**
  * «Programar entrevista» / edit (DATA_MODEL §4.5): fecha y hora, entrevistador, lugar, resultado, notas. PLAN D142 (audit R-7):
@@ -87,14 +108,25 @@ const toLocalInput = (d: Date) => {
   imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatButton, MatAutocomplete, MatAutocompleteTrigger],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 mat-dialog-title>{{ data.interview ? 'Editar entrevista' : 'Programar entrevista' }}</h2>
+    <h2 mat-dialog-title>{{ data.interview ? 'Editar entrevista' : 'Programar entrevista' }} de {{ data.candidateName }}</h2>
     <mat-dialog-content>
       <form class="panel-form" [formGroup]="form" (ngSubmit)="save()" id="interview-form" novalidate>
-        <mat-form-field>
-          <mat-label>Fecha y hora</mat-label>
-          <input matInput type="datetime-local" formControlName="scheduledAt" />
-          <mat-error>{{ s.msg('scheduledAt') }}</mat-error>
-        </mat-form-field>
+        <div class="when">
+          <mat-form-field>
+            <mat-label>Fecha</mat-label>
+            <input matInput type="date" formControlName="date" min="2000-01-01" max="2099-12-31" />
+            <mat-error>{{ s.msg('date') ?? s.msg('scheduledAt') }}</mat-error>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>Hora</mat-label>
+            <mat-select formControlName="time">
+              @for (t of times; track t) {
+                <mat-option [value]="t">{{ t }}</mat-option>
+              }
+            </mat-select>
+            <mat-error>{{ s.msg('time') }}</mat-error>
+          </mat-form-field>
+        </div>
         <mat-form-field>
           <mat-label>Entrevistador</mat-label>
           <mat-select formControlName="interviewerId">
@@ -141,8 +173,9 @@ const toLocalInput = (d: Date) => {
           <mat-error>{{ s.msg('outcome') }}</mat-error>
         </mat-form-field>
         <mat-form-field>
-          <mat-label>Notas</mat-label>
+          <mat-label>Notas internas</mat-label>
           <textarea matInput formControlName="notes" rows="3"></textarea>
+          <mat-hint>Solo las ve el equipo; el candidato y el cliente no</mat-hint>
           <mat-error>{{ s.msg('notes') }}</mat-error>
         </mat-form-field>
         @if (s.alert()) {
@@ -151,9 +184,16 @@ const toLocalInput = (d: Date) => {
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" (click)="ref.close()">Cancelar</button>
+      <button matButton type="button" (click)="cancel()">Cancelar</button>
       <button matButton="filled" type="submit" form="interview-form" [disabled]="s.busy()">Guardar</button>
     </mat-dialog-actions>
+  `,
+  styles: `
+    .when {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 12px;
+    }
   `,
 })
 export class InterviewPanel {
@@ -172,7 +212,8 @@ export class InterviewPanel {
   /** A new interview is the signed-in user's unless it copies another (PLAN D142). */
   private readonly me = inject(Session).me()?.id ?? null;
   readonly form = inject(FormBuilder).group({
-    scheduledAt: [this.i ? toLocalInput(new Date(this.i.scheduledAt)) : '', Validators.required],
+    date: [this.i ? toLocalDate(new Date(this.i.scheduledAt)) : '', Validators.required],
+    time: [this.i ? toLocalTime(new Date(this.i.scheduledAt)) : (null as string | null), Validators.required],
     interviewerId: [this.from ? (this.from.withClient ? WITH_CLIENT : (this.from.interviewerId ?? null)) : (this.me as string | null)],
     clientContactId: [this.from?.withClient ? (this.from.clientContactId ?? null) : (null as string | null)],
     location: [this.from?.location ?? '', Validators.maxLength(200)],
@@ -181,7 +222,9 @@ export class InterviewPanel {
   });
   readonly s = new PanelState(this.form);
 
-  private readonly when = toSignal(this.form.controls.scheduledAt.valueChanges, { initialValue: this.form.controls.scheduledAt.value });
+  readonly times = timeOptions(this.i ? toLocalTime(new Date(this.i.scheduledAt)) : null);
+  private readonly value = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+  private readonly when = computed(() => scheduledFrom(this.value().date, this.value().time));
   private readonly typed = toSignal(this.form.controls.location.valueChanges, { initialValue: this.form.controls.location.value });
   /** The client's sites matching what is typed in «Lugar». */
   readonly sites = computed(() => {
@@ -201,8 +244,7 @@ export class InterviewPanel {
   }
 
   allowed(outcome: InterviewOutcome): boolean {
-    const at = this.when();
-    return resultAllowed(outcome, at ? new Date(at) : null);
+    return resultAllowed(outcome, this.when());
   }
 
   readonly outcomeHint = computed(() =>
@@ -211,13 +253,22 @@ export class InterviewPanel {
       : 'Asistió y No se presentó se marcan después de la hora de la entrevista',
   );
 
+  cancel(): void {
+    void cancelPanel(this.ref);
+  }
+
   save(): Promise<void> {
     return this.s.run(async () => {
       const v = this.form.getRawValue();
+      const scheduledAt = scheduledFrom(v.date, v.time);
+      if (!scheduledAt) {
+        this.form.controls.date.setErrors({ required: true });
+        return;
+      }
       const text = (x: string | null | undefined) => (x == null || x.trim() === '' ? null : x.trim());
       const client = v.interviewerId === WITH_CLIENT;
       const saved = await this.candidates.saveInterview(this.data.candidateId, this.i?.id ?? null, {
-        scheduledAt: new Date(v.scheduledAt!),
+        scheduledAt,
         interviewerId: client ? null : (v.interviewerId ?? null),
         withClient: client,
         clientContactId: client ? (v.clientContactId ?? null) : null,

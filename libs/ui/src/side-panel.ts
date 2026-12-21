@@ -58,12 +58,26 @@ export function openSidePanel<C, D, R = unknown>(dialog: MatDialog, component: C
   };
   const entry: OpenPanel = { requestClose };
   OPEN_PANELS.push(entry);
+  CLOSERS.set(ref, requestClose);
   ref.afterClosed().subscribe(() => {
     const i = OPEN_PANELS.indexOf(entry);
     if (i >= 0) OPEN_PANELS.splice(i, 1);
   });
   merge(ref.backdropClick(), ref.keydownEvents().pipe(filter((e) => e.key === 'Escape'))).subscribe(() => void requestClose());
   return ref;
+}
+
+const CLOSERS = new WeakMap<object, () => Promise<boolean>>();
+
+/**
+ * A panel's own «Cancelar» (UX inspection R9): asks before discarding unsaved edits, like Esc and the scrim. A dialog not opened
+ * with {@link openSidePanel} just closes.
+ */
+export function cancelPanel(ref: MatDialogRef<unknown, unknown>): Promise<boolean> {
+  const close = CLOSERS.get(ref);
+  if (close) return close();
+  ref.close();
+  return Promise.resolve(true);
 }
 
 export interface ConfirmData {

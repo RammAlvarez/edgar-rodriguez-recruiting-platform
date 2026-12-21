@@ -19,7 +19,7 @@ import { apiMessage } from '@platform/api-client';
 import { confirm, DateKeyPipe, MoneyPipe, openSidePanel, Pager, type SortValue, TimestampPipe, UiPager } from '@platform/ui';
 import type { CandidateDetailDto, CandidateListItemDto, OpeningDetailDto, OpeningEventDto } from '../data/api-types';
 import { CandidatePanel, type CandidatePanelData } from '../candidates/candidate-panel';
-import { OPENING_STATUS, PRIORITY, SOURCE, STAGE, type OpeningEventKind, type OpeningStatus } from '../data/recruiting-labels';
+import { OPENING_STATUS, PRIORITY, STAGE, type OpeningEventKind, type OpeningStatus } from '../data/recruiting-labels';
 import { CandidatesRepository, OpeningsRepository } from '../data/recruiting-repositories';
 import { CatalogsRepository } from '../data/repositories';
 import { AssignRecruiterPanel, type AssignRecruiterData } from './assign-recruiter-panel';
@@ -393,7 +393,7 @@ export class OpeningDetail {
   }
 
   sourceOf(c: CandidateListItemDto): string {
-    return c.source ? SOURCE[c.source] : '—';
+    return c.source ?? '—';
   }
 
   status(s: OpeningStatus) {

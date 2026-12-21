@@ -1,9 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { apiMessage } from '@platform/api-client';
 import { openSidePanel } from '@platform/ui';
 import type { InterviewDto } from '../data/api-types';
-import type { CandidateStage, InterviewOutcome } from '../data/recruiting-labels';
+import { OUTCOME, type CandidateStage, type InterviewOutcome } from '../data/recruiting-labels';
 import { choose } from '../openings/prompt-dialog';
+import { CandidatesRepository } from '../data/recruiting-repositories';
 import { InterviewPanel, type InterviewPanelData } from './interview-panel';
 import { StageMove } from './stage-move';
 
@@ -65,6 +68,50 @@ export interface FlowCandidate {
 export class InterviewFlow {
   private readonly dialog = inject(MatDialog);
   private readonly stageMove = inject(StageMove);
+  private readonly candidates = inject(CandidatesRepository);
+  private readonly snack = inject(MatSnackBar);
+
+  /**
+   * UX inspection T3 (PLAN D155): «Asistió» / «No se presentó» straight from Mi día. The interview is saved as it is with the new
+   * result, then the same next step as from the panel is proposed (Apto / No apto, Reprogramar / Descartar).
+   */
+  async recordResult(candidateId: string, interviewId: string, outcome: 'attended' | 'no_show'): Promise<void> {
+    try {
+      const [detail, interviews] = await Promise.all([
+        this.candidates.get(candidateId),
+        this.candidates.listInterviews(candidateId),
+      ]);
+      const i = interviews.find((x) => x.id === interviewId);
+      if (!i) {
+        this.snack.open('La entrevista ya no existe.', undefined, { duration: 5000 });
+        return;
+      }
+      // Someone recorded it meanwhile (a stale Mi día): say so instead of overwriting their result (review round 2).
+      if (i.outcome !== 'pending') {
+        this.snack.open(`La entrevista ya tiene resultado: ${OUTCOME[i.outcome]}.`, undefined, { duration: 6000 });
+        return;
+      }
+      const saved = await this.candidates.saveInterview(candidateId, i.id, {
+        scheduledAt: i.scheduledAt,
+        interviewerId: i.withClient ? null : (i.interviewerId ?? null),
+        withClient: i.withClient,
+        clientContactId: i.withClient ? (i.clientContactId ?? null) : null,
+        location: i.location ?? null,
+        outcome,
+        notes: i.notes ?? null,
+      });
+      this.snack.open(outcome === 'attended' ? 'Marcada: asistió.' : 'Marcada: no se presentó.', undefined, { duration: 4000 });
+      const candidate = {
+        id: detail.id,
+        displayName: detail.displayName,
+        stage: detail.stage,
+        clientTransferAuthorized: detail.clientTransferAuthorized,
+      };
+      await this.propose(candidate, i.outcome, saved);
+    } catch (e) {
+      this.snack.open(apiMessage(e, 'No se pudo guardar el resultado.'), undefined, { duration: 6000 });
+    }
+  }
 
   /** Opens the panel (new or edit; `copyOf` for a reschedule) and, after a new result, proposes the next step. */
   open(candidate: FlowCandidate, interview: InterviewDto | null, copyOf: InterviewDto | null = null): void {
