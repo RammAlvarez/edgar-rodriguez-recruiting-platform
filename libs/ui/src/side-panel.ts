@@ -16,15 +16,15 @@ import { OPEN_PANELS, type OpenPanel } from './panel-guard';
 
 /**
  * The prototype's side panel (create and edit share it, ARCHITECTURE §9.12): a dialog docked to the right edge, full
- * height, 480px wide (full width on phones). Focus trap, Esc and the scrim come from MatDialog; closing through them
+ * height, 480px wide unless the caller says otherwise (full width on phones). Focus trap, Esc and the scrim come from MatDialog; closing through them
  * asks first when the panel's `form` has unsaved edits.
  */
-export function openSidePanel<C, D, R = unknown>(dialog: MatDialog, component: ComponentType<C>, data: D): MatDialogRef<C, R> {
+export function openSidePanel<C, D, R = unknown>(dialog: MatDialog, component: ComponentType<C>, data: D, width = '480px'): MatDialogRef<C, R> {
   const ref = dialog.open<C, D, R>(component, {
     data,
     position: { right: '0', top: '0' },
     height: '100dvh',
-    width: 'min(480px, 100vw)',
+    width: `min(${width}, 100vw)`,
     maxWidth: '100vw',
     maxHeight: '100dvh',
     panelClass: 'ui-side-panel',

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatProgressBar } from '@angular/material/progress-bar';
@@ -9,7 +9,7 @@ import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
-import { confirm, DateKeyPipe, MoneyPipe, openSidePanel, TimestampPipe, UiPhone } from '@platform/ui';
+import { cancelPanel, confirm, DateKeyPipe, MoneyPipe, openSidePanel, TimestampPipe, UiPhone } from '@platform/ui';
 import { NO_SHOW_BODY, startDue } from './start-check';
 import { DocumentReview } from './document-review';
 import { DocumentChecklist, type ChecklistDocument, type ChecklistItem } from '@platform/ui/document-checklist';
@@ -26,6 +26,18 @@ import { DaysPipe } from '../data/days';
 import { CLIENT_RESPONSE, clientResponseDetail } from '@platform/shared';
 import { urlTab } from '../shell/tab-param';
 import { prompt } from '../openings/prompt-dialog';
+
+/** The profile opened over another screen («Ver perfil» on the Pipeline) instead of on its own route. */
+export interface CandidatePeek {
+  readonly candidateId: string;
+  readonly workspace: boolean;
+}
+
+const TABS = ['documentos', 'entrevistas', 'historial'];
+
+export function openCandidatePeek(dialog: MatDialog, data: CandidatePeek): void {
+  openSidePanel<CandidateDetail, CandidatePeek>(dialog, CandidateDetail, data, '720px');
+}
 
 /**
  * «Perfil del candidato» (SPEC §4.2, ARCHITECTURE §9 2b): header with name, vacante, etapa, reclutador; left column
@@ -53,11 +65,18 @@ import { prompt } from '../openings/prompt-dialog';
     TimestampPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.peek]': '!!peek' },
   template: `
     <div class="page">
-      <a matButton [routerLink]="base" class="back">
-        <mat-icon fontSet="material-symbols-outlined">arrow_back</mat-icon>{{ workspace ? 'Mis candidatos' : 'Candidatos' }}
-      </a>
+      @if (peek) {
+        <button matButton type="button" class="back" (click)="close()">
+          <mat-icon fontSet="material-symbols-outlined">close</mat-icon>Cerrar perfil
+        </button>
+      } @else {
+        <a matButton [routerLink]="base" class="back">
+          <mat-icon fontSet="material-symbols-outlined">arrow_back</mat-icon>{{ workspace ? 'Mis candidatos' : 'Candidatos' }}
+        </a>
+      }
       @if (candidate.loading() && !candidate.value()) {
         <mat-progress-bar mode="indeterminate" />
       }
@@ -69,7 +88,12 @@ import { prompt } from '../openings/prompt-dialog';
           <h1>
             {{ c.displayName }}
             <span class="subtitle">
-              <a [routerLink]="[openingBase, c.openingId]">{{ c.openingName }}</a> · Reclutador: {{ c.recruiterName ?? 'Sin reclutador' }}
+              @if (peek) {
+                {{ c.openingName }}
+              } @else {
+                <a [routerLink]="[openingBase, c.openingId]">{{ c.openingName }}</a>
+              }
+              · Reclutador: {{ c.recruiterName ?? 'Sin reclutador' }}
             </span>
           </h1>
           <!-- PLAN D134 (audit R-13, R-20): the candidate's emails, in a menu, only while the application is open. -->
@@ -272,6 +296,14 @@ import { prompt } from '../openings/prompt-dialog';
     </div>
   `,
   styles: `
+    :host(.peek) {
+      display: block;
+      height: 100%;
+      overflow: auto;
+      .columns {
+        grid-template-columns: 1fr;
+      }
+    }
     .summary {
       margin: 0;
       white-space: pre-line;
@@ -411,13 +443,15 @@ export class CandidateDetail {
   private readonly flow = inject(InterviewFlow);
   readonly pendingAuthorization = pendingAuthorization;
   /** Route param, read from the snapshot: the live queries start in field initializers, before inputs are bound. */
-  private readonly candidateId = this.route.snapshot.paramMap.get('id')!;
-  readonly workspace = this.route.snapshot.data['workspace'] === true;
+  readonly peek = inject<CandidatePeek | null>(MAT_DIALOG_DATA, { optional: true });
+  private readonly ref = inject<MatDialogRef<CandidateDetail> | null>(MatDialogRef, { optional: true });
+  private readonly candidateId = this.peek?.candidateId ?? this.route.snapshot.paramMap.get('id')!;
+  readonly workspace = this.peek?.workspace ?? this.route.snapshot.data['workspace'] === true;
   readonly base = this.workspace ? '/mis-candidatos' : '/candidatos';
   readonly openingBase = this.workspace ? '/mis-vacantes' : '/vacantes';
 
-  /** `?tab=documentos` from a bell (PLAN D141). */
-  readonly tab = urlTab(['documentos', 'entrevistas', 'historial']);
+  /** `?tab=documentos` from a bell (PLAN D141). Over another screen the URL is that screen's, so the tab stays local. */
+  readonly tab = this.peek ? localTab() : urlTab(TABS);
   readonly candidate = this.repo.detail(() => this.candidateId);
   readonly notes = this.repo.notes(() => this.candidateId);
   readonly interviews = this.repo.interviews(() => this.candidateId);
@@ -441,6 +475,15 @@ export class CandidateDetail {
     effect(() => {
       if (this.personId()) untracked(() => this.checklist.reload());
     });
+  }
+
+  /** The panel guard asks «¿Descartar los cambios?» while a note is half written. */
+  get form(): { dirty: boolean } {
+    return { dirty: !!this.peek && this.editor()?.empty() === false };
+  }
+
+  close(): void {
+    void cancelPanel(this.ref!);
   }
 
   stageOf(s: CandidateStage) {
@@ -631,4 +674,10 @@ export class CandidateDetail {
       this.inviting.set(false);
     }
   }
+}
+
+/** The tabs of the profile when it is not a page of its own. */
+function localTab() {
+  const index = signal(0);
+  return { index: index.asReadonly(), select: (i: number) => index.set(i) };
 }

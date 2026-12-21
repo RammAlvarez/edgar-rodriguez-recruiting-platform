@@ -4,7 +4,8 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatTooltip } from '@angular/material/tooltip';
-import { Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { openCandidatePeek } from '../candidates/candidate-detail';
 import type { CandidateListItemDto } from '../data/api-types';
 import { STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
 import { pendingAuthorization, StageMove } from '../candidates/stage-move';
@@ -238,14 +239,14 @@ export function moveTargets(from: CandidateStage): CandidateStage[] {
 export class Kanban {
   readonly candidates = input.required<readonly CandidateListItemDto[]>();
   readonly canMove = input(true);
-  /** Base route of the candidate detail (candidatos or mis-candidatos). */
+  /** Which side the profile opens for: candidatos or mis-candidatos. */
   readonly candidateBase = input('/candidatos');
   readonly moved = output<void>();
 
   readonly stageMove = inject(StageMove);
   readonly pendingAuthorization = pendingAuthorization;
   readonly response = CLIENT_RESPONSE;
-  private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
   readonly lanes = [...OPEN_STAGES, ...CLOSED_STAGES];
   readonly showClosed = signal(false);
   readonly label = STAGE;
@@ -328,6 +329,6 @@ export class Kanban {
   }
 
   open(c: CandidateListItemDto): void {
-    void this.router.navigate([this.candidateBase(), c.id]);
+    openCandidatePeek(this.dialog, { candidateId: c.id, workspace: this.candidateBase() === '/mis-candidatos' });
   }
 }

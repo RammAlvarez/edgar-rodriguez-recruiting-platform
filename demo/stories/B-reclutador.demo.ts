@@ -222,6 +222,7 @@ test('HU-R5 · Programar una entrevista y escribir notas', async ({ demo }) => {
   await expect(r.getByRole('tabpanel').getByText(/Entrevista/).first()).toBeVisible();
   await expect(r.getByRole('tabpanel').getByText(MONICA.nombre).first()).toBeVisible();
   await expect(r.getByRole('tabpanel').getByText(/Correo a/).first()).toBeVisible();
+  await click(r.getByRole('button', { name: 'Cerrar perfil' }));
 });
 
 test('HU-R2 · Empezar el día con «Mi día»', async ({ demo }) => {

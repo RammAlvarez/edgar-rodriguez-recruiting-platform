@@ -408,10 +408,10 @@ flowchart TD
 
    ![Motivo de la lista al mover a No apto](guia/img/12c-motivo.png)
 
-6. ☐ **«Ver perfil»** → a la izquierda, datos personales (celular y correo son enlaces; la fuente con lo que se escribió
-   en «Otro»), la tarjeta **«Resumen para el cliente»** y **Notas internas**; a la derecha, las
-   pestañas **Documentos**, **Entrevistas** e **Historial**. La etapa se cambia también con el botón de arriba a la
-   derecha.
+6. ☐ **«Ver perfil»** → el perfil se abre en un panel sobre el Pipeline, sin salir de la vacante («Cerrar perfil» o Esc
+   para volver): datos personales (celular y correo son enlaces; la fuente con lo que se escribió en «Otro»), la tarjeta
+   **«Resumen para el cliente»**, **Notas internas** y las pestañas **Documentos**, **Entrevistas** e **Historial**. La
+   etapa se cambia también con el botón de arriba a la derecha.
 
    ![Perfil del candidato](guia/img/13-candidato.png)
 
