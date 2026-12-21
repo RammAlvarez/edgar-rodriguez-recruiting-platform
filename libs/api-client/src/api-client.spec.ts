@@ -33,6 +33,24 @@ describe('ApiClient', () => {
     expect(headers.get('X-Acting-For')).toBe('rec-1');
   });
 
+  it('sends neither the token nor the cover-mode header to a public route (PLAN D130)', async () => {
+    const fetch = vi.fn(async () => respond(200, { ok: true }));
+    const getToken = vi.fn(async () => 'stale');
+    const client = new ApiClient({
+      baseUrl: 'http://api.test',
+      auth: { ...auth(), getToken },
+      actingFor: () => 'rec-1',
+      fetch,
+    });
+    await client.getPublic('/v1/privacy-notices/candidate/current');
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('http://api.test/v1/privacy-notices/candidate/current');
+    const headers = new Headers(init.headers);
+    expect(headers.get('Authorization')).toBeNull();
+    expect(headers.get('X-Acting-For')).toBeNull();
+    expect(getToken).not.toHaveBeenCalled();
+  });
+
   it('revives timestamps but keeps business dates and decimals as strings', async () => {
     const fetch = vi.fn(async () =>
       respond(200, { at: '2026-10-16T07:43:57.123Z', day: '2026-09-17', amount: '1234.56' }),

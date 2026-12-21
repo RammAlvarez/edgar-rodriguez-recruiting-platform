@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
 import { CandidatePortal } from '../data/portal';
-import { CONSENT } from './consents';
+import { CONSENT, type ConsentChoice, mayReseedConsents } from './consents';
 
 /**
  * «Mis autorizaciones» in «Mi perfil» (PLAN D129): the two optional consents of the aviso de privacidad, changeable at any
@@ -53,12 +53,22 @@ export class ConsentsCard {
   readonly talentPool = signal(false);
   readonly busy = signal(false);
 
+  /** The consents as last read from the API into the checkboxes. */
+  private seeded: ConsentChoice | null = null;
+
   constructor() {
+    // A refetch (the app refreshes itself, D139) fills the checkboxes only while they hold no unsaved change (review round 1).
     effect(() => {
       const s = this.privacy.value();
       if (!s) return;
-      this.clientTransfer.set(s.clientTransfer);
-      this.talentPool.set(s.talentPool);
+      untracked(() => {
+        const local = { clientTransfer: this.clientTransfer(), talentPool: this.talentPool() };
+        const server = { clientTransfer: s.clientTransfer, talentPool: s.talentPool };
+        if (!mayReseedConsents(this.seeded, local, server)) return;
+        this.clientTransfer.set(server.clientTransfer);
+        this.talentPool.set(server.talentPool);
+        this.seeded = server;
+      });
     });
   }
 

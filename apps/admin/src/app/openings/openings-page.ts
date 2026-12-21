@@ -21,12 +21,15 @@ import { OpeningPanel, type OpeningPanelData } from './opening-panel';
 import { DaysPipe } from '../data/days';
 import { isActiveOpening } from '../data/work-queue';
 import { visibilityChip } from './visibility';
+import { providePlatformSelect } from '@platform/ui/select-config';
 
 /**
  * Reclutamiento → Vacantes (SPEC §4.1, ARCHITECTURE §9 2a) and the recruiter's «Mis vacantes» (route data `workspace`):
  * the same table; the API already limits a Reclutador — or cover mode — to her vacantes.
  */
 @Component({
+  // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
+  providers: [providePlatformSelect()],
   selector: 'app-openings-page',
   imports: [DaysPipe, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, MatTooltip, TimestampPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,

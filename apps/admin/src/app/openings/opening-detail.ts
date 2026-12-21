@@ -32,6 +32,7 @@ import { urlTab } from '../shell/tab-param';
 import { replyToast } from './reply-toast';
 import { visibilityChip } from './visibility';
 import { closeRemainingBody, closeRemainingToast } from '../candidates/start-check';
+import { providePlatformSelect } from '@platform/ui/select-config';
 
 /**
  * «Detalle de vacante» (SPEC §4.1, ARCHITECTURE §9 2a): "Cliente – Puesto", status, counters, líder; tabs Pipeline (Kanban),
@@ -39,6 +40,8 @@ import { closeRemainingBody, closeRemainingToast } from '../candidates/start-che
  * Administrador actions are hidden: a Reclutador only comments (SPEC §4.8).
  */
 @Component({
+  // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
+  providers: [providePlatformSelect()],
   selector: 'app-opening-detail',
   imports: [DaysPipe, MatSortModule, UiPager, 
     FormsModule,

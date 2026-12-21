@@ -1,20 +1,37 @@
 import { TestBed } from '@angular/core/testing';
 import { type CanActivateFn, Router } from '@angular/router';
 import { guardHarness, makeMe } from '@platform/ui/testing/guard-harness';
+import { ApiError } from '@platform/api-client';
 import { describe, expect, it } from 'vitest';
 import { routes } from '../app.routes';
 import { API_CLIENT } from '@platform/ui/api';
 import { clientPrivacyGuard } from './privacy-guard';
 import { CLIENT_CONSENT, clientPrivacyTitle } from './privacy-page';
 
-const run = (accepted: boolean) => {
+const run = (accepted: boolean | Error) => {
   TestBed.configureTestingModule({
     providers: [
-      { provide: API_CLIENT, useValue: { get: async (url: string) => (url === '/v1/client-portal/privacy-notice' ? { accepted } : null) } },
-      { provide: Router, useValue: { createUrlTree: (commands: string[]) => ({ redirect: commands.join('') }) } },
+      {
+        provide: API_CLIENT,
+        useValue: {
+          get: async (url: string) => {
+            if (accepted instanceof Error) throw accepted;
+            return url === '/v1/client-portal/privacy-notice' ? { accepted } : null;
+          },
+        },
+      },
+      {
+        provide: Router,
+        useValue: {
+          createUrlTree: (commands: string[], extras?: { queryParams?: Record<string, string> }) => ({
+            redirect: commands.join(''),
+            ...extras?.queryParams,
+          }),
+        },
+      },
     ],
   });
-  return TestBed.runInInjectionContext(() => clientPrivacyGuard({} as never, {} as never));
+  return TestBed.runInInjectionContext(() => clientPrivacyGuard({} as never, { url: '/vacantes' } as never));
 };
 
 describe('clientPrivacyGuard (PLAN D128)', () => {
@@ -24,6 +41,14 @@ describe('clientPrivacyGuard (PLAN D128)', () => {
     expect(await run(true)).toBe(true);
     TestBed.resetTestingModule();
     expect(await run(false)).toEqual({ redirect: '/aviso' });
+  });
+
+  it('offers «Reintentar» when the API cannot be reached, and leaves 403 to the session (review round 1)', async () => {
+    TestBed.resetTestingModule();
+    expect(await run(new ApiError(502, 'Error'))).toEqual({ redirect: '/reintentar', volver: '/vacantes' });
+    TestBed.resetTestingModule();
+    await expect(run(new ApiError(403, 'Sin acceso'))).rejects.toBeInstanceOf(ApiError);
+    expect(route('reintentar').canActivate).toBeUndefined();
   });
 
   it('gates every screen of the portal', () => {

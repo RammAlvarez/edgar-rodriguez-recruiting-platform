@@ -28,6 +28,7 @@ import { MfaRepository } from '../data/mfa-repository';
 import { UsersRepository } from '../data/repositories';
 import { accessSummary, fromGrants, toGrants } from './grants';
 import { askHandover } from './handover-dialog';
+import { providePlatformSelect } from '@platform/ui/select-config';
 
 export interface UserPanelData {
   /** null = «Invitar usuario». */
@@ -46,6 +47,8 @@ export const TYPED_OR_SUBMITTED: ErrorStateMatcher = {
 };
 
 @Component({
+  // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
+  providers: [providePlatformSelect()],
   selector: 'app-user-panel',
   imports: [
     ReactiveFormsModule,

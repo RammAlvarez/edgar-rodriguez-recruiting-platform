@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canSend, responseRequest, sentToast, type ResponseDraft } from './candidate-response';
+import { alreadyAnswered, canSend, responseRequest, sentToast, type ResponseDraft } from './candidate-response';
 
 const draft = (d: Partial<ResponseDraft> = {}): ResponseDraft => ({
   reason: null,
@@ -48,5 +48,13 @@ describe('client answer per candidate (PLAN D145)', () => {
   it('says who heard of it', () => {
     expect(sentToast('Mónica Soto')).toBe('Respuesta enviada. Le avisamos a Mónica Soto.');
     expect(sentToast(null)).toBe('Respuesta enviada. Le avisamos al equipo.');
+  });
+
+  it('does nothing for «Me interesa» when that is already the answer (review round 1)', () => {
+    expect(alreadyAnswered('interested', 'interested')).toBe(true);
+    expect(alreadyAnswered('interested', 'not_interested')).toBe(false);
+    expect(alreadyAnswered('interested', null)).toBe(false);
+    // The other two open their form to change the details.
+    expect(alreadyAnswered('interview_requested', 'interview_requested')).toBe(false);
   });
 });

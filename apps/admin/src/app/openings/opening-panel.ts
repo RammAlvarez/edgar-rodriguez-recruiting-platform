@@ -17,6 +17,7 @@ import { GENDER, PRIORITY, type Gender, type OpeningPriority } from '../data/rec
 import { OpeningsRepository, RecruitersRepository } from '../data/recruiting-repositories';
 import { CatalogsRepository, ClientsRepository } from '../data/repositories';
 import { PanelState } from '../clients/panel-base';
+import { providePlatformSelect } from '@platform/ui/select-config';
 
 export interface OpeningPanelData {
   /** Present when editing. */
@@ -51,6 +52,8 @@ const headcount: ValidatorFn = (c) =>
   Number.isInteger(Number(c.value)) && Number(c.value) >= 1 ? null : { message: 'Indica cuántas vacantes (1 o más).' };
 
 @Component({
+  // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
+  providers: [providePlatformSelect()],
   selector: 'app-opening-panel',
   imports: [
     ReactiveFormsModule,

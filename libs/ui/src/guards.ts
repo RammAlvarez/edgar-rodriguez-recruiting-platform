@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { type CanActivateFn, Router } from '@angular/router';
+import { type CanActivateFn, Router, type UrlTree } from '@angular/router';
+import { ApiError } from '@platform/api-client';
 import type { MeRole, PermissionModule } from '@platform/shared';
 import { filter, map, take } from 'rxjs';
 import { Session, type SessionState } from './session';
@@ -44,3 +45,20 @@ export const accessGuard =
       }),
     );
   };
+
+/** The «No pudimos cargar la página» screen with «Reintentar» (`RetryPage`, review round 1). */
+export const RETRY_PATH = 'reintentar';
+
+/**
+ * A guard whose read failed for the network, the server (5xx) or a rate limit sends to «Reintentar», back to `url`, instead of
+ * silently cancelling the navigation. A 401 or 403 is the session's to handle and is thrown again.
+ */
+export function retryTree(router: Router, error: unknown, url: string): UrlTree {
+  if (error instanceof ApiError && (error.isUnauthorized || error.isForbidden)) throw error;
+  return router.createUrlTree(['/' + RETRY_PATH], { queryParams: { volver: url } });
+}
+
+/** Where «Reintentar» goes: a path of this app only (never another site, never the retry screen itself), else the start. */
+export function safeReturnUrl(url: string | null | undefined): string {
+  return url && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/' + RETRY_PATH) ? url : '/';
+}

@@ -45,6 +45,14 @@ export function canSend(kind: Kind, d: ResponseDraft): boolean {
   return !!d.reason && (d.reason !== 'Otro' || !!d.otherReason.trim());
 }
 
+/**
+ * «Me interesa» when it is already the answer in force does nothing (review round 1): the button is off and a click is ignored.
+ * The other two open their form, which may change the details; the API ignores an identical repeat.
+ */
+export function alreadyAnswered(kind: Kind, current: Kind | null | undefined): boolean {
+  return kind === 'interested' && current === 'interested';
+}
+
 /** «Le avisamos a Mónica Soto.» or, with no responsable, «Le avisamos al equipo.» */
 export function sentToast(lead: string | null | undefined): string {
   return lead
@@ -93,7 +101,7 @@ export function sentToast(lead: string | null | undefined): string {
           <button
             [matButton]="candidate().response?.kind === k ? 'filled' : 'outlined'"
             type="button"
-            [disabled]="busy()"
+            [disabled]="busy() || answered(k, candidate().response?.kind)"
             [attr.aria-pressed]="candidate().response?.kind === k"
             (click)="choose(k)"
           >
@@ -210,7 +218,10 @@ export class CandidateResponse {
     return canSend(kind, this.draft);
   }
 
+  readonly answered = alreadyAnswered;
+
   choose(kind: Kind): void {
+    if (alreadyAnswered(kind, this.candidate().response?.kind)) return;
     this.error.set(null);
     if (kind === 'interested') {
       this.open.set(null);

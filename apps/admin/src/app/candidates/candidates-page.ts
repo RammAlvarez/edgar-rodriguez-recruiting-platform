@@ -20,12 +20,15 @@ import { candidatesEmpty, newCandidateBlocked } from '../shell/empty-states';
 import { CandidatePanel, type CandidatePanelData } from './candidate-panel';
 import { DaysPipe } from '../data/days';
 import { daysSince, isActiveApplication } from '../data/work-queue';
+import { providePlatformSelect } from '@platform/ui/select-config';
 
 /**
  * Reclutamiento → Candidatos (SPEC §4.2, ARCHITECTURE §9 2b) and «Mis candidatos» (route data `workspace`): one row per
  * application, the vacante as "Cliente – Puesto"; the API limits a Reclutador — or cover mode — to her vacantes.
  */
 @Component({
+  // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
+  providers: [providePlatformSelect()],
   selector: 'app-candidates-page',
   imports: [DaysPipe, UiPhone, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, MoneyPipe, MatTooltip, TimestampPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,

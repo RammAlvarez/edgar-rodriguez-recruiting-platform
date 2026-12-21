@@ -1,10 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { NavigationStart, Router } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
 import { openSidePanel } from '@platform/ui';
 import { Session } from '@platform/ui/session';
-import type { InterviewDto, MoveStageResultDto } from '../data/api-types';
+import { filter, type Observable } from 'rxjs';
+import type { InterviewDto, MoveStageResultDto, ReasonDto } from '../data/api-types';
 import { STAGE, type CandidateStage } from '../data/recruiting-labels';
 import { CandidatesRepository } from '../data/recruiting-repositories';
 import { chooseReason, prompt } from '../openings/prompt-dialog';
@@ -98,6 +100,7 @@ export class StageMove {
   private readonly snack = inject(MatSnackBar);
   private readonly candidates = inject(CandidatesRepository);
   private readonly session = inject(Session);
+  private readonly router = inject(Router);
 
   /** Whether the stage menu (or a drag) may take a candidate out of `stage`: Contratado only for an Administrador (D109). */
   canLeave(stage: CandidateStage): boolean {
@@ -120,7 +123,14 @@ export class StageMove {
     if (to === 'not_suitable' || to === 'discarded') {
       // PLAN D147: a motivo of the No apto / Descartado catalog; «Otro» asks for the text.
       if (candidate.stage === 'hired' && !this.canLeave(candidate.stage)) return null;
-      const reasons = await this.candidates.reasons(to).catch(() => []);
+      // Review round 1: without its catalog the motivo cannot be chosen — say why and leave the candidate where it is.
+      let reasons: ReasonDto[];
+      try {
+        reasons = await this.candidates.reasons(to);
+      } catch (e) {
+        this.snack.open(apiMessage(e, 'No se pudieron cargar los motivos. Inténtalo de nuevo.'), undefined, { duration: 6000 });
+        return null;
+      }
       const choice = await chooseReason(this.dialog, {
         title: `${STAGE[to].label}: ${candidate.displayName}`,
         body: closingBody(candidate.stage, to, candidate.clientTransferAuthorized),
@@ -195,23 +205,38 @@ export class StageMove {
 
   /**
    * PLAN D142 (audit R-6): after a move to Entrevista, «Programar entrevista» opens with the entrevistador and the client's site
-   * filled in. Closing it keeps the move and warns, with «Programar» to open it again.
+   * filled in. Closing it keeps the move and warns, with «Programar» to open it again. Review round 1: a panel closed by a
+   * navigation (Back, a link: the route guard closes it) says nothing, and «Programar» only reopens it on the same page.
    */
   private async scheduleAfterMove(candidate: { id: string; displayName: string }): Promise<void> {
     const interviews = await this.candidates.listInterviews(candidate.id).catch(() => [] as InterviewDto[]);
     if (!needsInterview(interviews)) return;
-    const open = () =>
-      openSidePanel<InterviewPanel, InterviewPanelData, InterviewDto>(this.dialog, InterviewPanel, {
-        candidateId: candidate.id,
-        candidateName: candidate.displayName,
-        interview: null,
-      }).afterClosed();
-    open().subscribe((saved) => {
-      if (saved) return;
-      this.snack
-        .open(noInterviewWarning(candidate.displayName), 'Programar', { duration: 10000 })
-        .onAction()
-        .subscribe(() => open().subscribe());
-    });
+    const offer = () => {
+      let navigated = false;
+      const navigation = this.router.events
+        .pipe(filter((e) => e instanceof NavigationStart))
+        .subscribe(() => (navigated = true));
+      this.openInterviewPanel(candidate).subscribe((saved) => {
+        navigation.unsubscribe();
+        if (saved || navigated) return;
+        const page = this.router.url;
+        this.snack
+          .open(noInterviewWarning(candidate.displayName), 'Programar', { duration: 10000 })
+          .onAction()
+          .subscribe(() => {
+            if (this.router.url === page) offer();
+          });
+      });
+    };
+    offer();
+  }
+
+  /** «Programar entrevista» as a side panel; emits the saved interview, or nothing when closed without saving. */
+  protected openInterviewPanel(candidate: { id: string; displayName: string }): Observable<InterviewDto | undefined> {
+    return openSidePanel<InterviewPanel, InterviewPanelData, InterviewDto>(this.dialog, InterviewPanel, {
+      candidateId: candidate.id,
+      candidateName: candidate.displayName,
+      interview: null,
+    }).afterClosed();
   }
 }

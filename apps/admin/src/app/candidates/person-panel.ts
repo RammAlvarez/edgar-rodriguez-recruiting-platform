@@ -14,12 +14,14 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiError } from '@platform/api-client';
-import { curp, curpBirthState, email, mobilePhone, rfcPerson } from '@platform/shared';
+import { birthStateAfterCurpChange, curp, email, mobilePhone, rfcPerson } from '@platform/shared';
+import { pairwise, startWith } from 'rxjs';
 import { API_CLIENT, zodValidator } from '@platform/ui';
 import { z } from 'zod';
 import type { PersonDto, PersonRequest } from '../data/api-types';
 import { GENDER, SOURCES, type CandidateSource, type Gender } from '../data/recruiting-labels';
 import { PanelState } from '../clients/panel-base';
+import { providePlatformSelect } from '@platform/ui/select-config';
 
 export interface PersonPanelData {
   readonly person: PersonDto;
@@ -33,6 +35,8 @@ const digits = (n: number, message: string) =>
 
 /** «Editar datos personales» of the candidate detail (SPEC §3.1): identity, contact and address; names are stored uppercase. */
 @Component({
+  // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
+  providers: [providePlatformSelect()],
   selector: 'app-person-panel',
   imports: [
     ReactiveFormsModule,
@@ -203,10 +207,13 @@ export class PersonPanel {
   readonly s = new PanelState(this.form);
 
   constructor() {
-    // PLAN D136: the birth state follows the CURP while the field is empty, as the API does on save.
-    this.form.controls.curp.valueChanges.subscribe((c) => {
-      const state = curpBirthState(c);
-      if (state && !this.form.controls.birthState.value.trim()) this.form.controls.birthState.setValue(state);
+    // PLAN D136: the birth state follows the CURP while the field is empty or still holds what the CURP filled in — never over a
+    // state typed by hand; «NE» (born abroad) fills nothing (review round 1).
+    const curpControl = this.form.controls.curp;
+    curpControl.valueChanges.pipe(startWith(curpControl.value), pairwise()).subscribe(([before, after]) => {
+      const field = this.form.controls.birthState;
+      const state = birthStateAfterCurpChange(before, after, field.value);
+      if (state !== null) field.setValue(state);
     });
   }
 

@@ -27,6 +27,25 @@ export function publishConfirmation(audience: PrivacyAudience, next: number): { 
   };
 }
 
+/** The version (`audience:id`) whose text filled the editor, and that text. */
+export interface DraftSeed {
+  readonly key: string;
+  readonly body: string;
+}
+
+/**
+ * What the editor shows when the current version is read again (review round 1): null keeps it as it is. A refetch of the same
+ * version changes nothing; another audience starts from its text; a new version of the same audience (someone published)
+ * replaces the draft only when it was not edited.
+ */
+export function reseedDraft(seeded: DraftSeed | null, draft: string, next: DraftSeed): string | null {
+  if (!seeded) return next.body;
+  if (seeded.key === next.key) return null;
+  const audience = (key: string) => key.slice(0, key.indexOf(':'));
+  if (audience(seeded.key) === audience(next.key) && draft !== seeded.body) return null;
+  return next.body;
+}
+
 /** «Instalación» for the versions the migrations seeded. */
 export function publishedBy(v: Pick<PrivacyNoticeVersionDto, 'publishedByName'>): string {
   return v.publishedByName ?? 'Instalación';
@@ -175,11 +194,23 @@ export class PrivacyNoticesTab {
     return !this.busy() && !!c && text.length > 0 && !this.tooLong() && text !== c.body;
   });
 
+  /** The version the editor was last filled from. */
+  private seeded: DraftSeed | null = null;
+
   constructor() {
-    // The editor starts from the current text whenever another version becomes current (switching audience, publishing).
+    // The editor starts from the current text whenever another version becomes current (switching audience, publishing) —
+    // not on every refetch of the same one, and not over edits in progress (review round 1).
     effect(() => {
-      const body = this.current()?.body ?? '';
-      untracked(() => this.draft.set(body));
+      const c = this.current();
+      const audience = this.audience();
+      if (!c) return;
+      untracked(() => {
+        const next = { key: `${audience}:${c.id}`, body: c.body };
+        const text = reseedDraft(this.seeded, this.draft(), next);
+        if (text === null) return;
+        this.draft.set(text);
+        this.seeded = next;
+      });
     });
   }
 

@@ -20,6 +20,7 @@ import {
   SummaryBody,
 } from './report-bodies';
 import { PRESETS, presetRange, type RangePreset, REPORTS } from './report-format';
+import { providePlatformSelect } from '@platform/ui/select-config';
 
 /**
  * Reclutamiento → Reportes (SPEC §4.7, prototype «Reportes de reclutamiento»): the selector on the left, the filters on top —
@@ -27,6 +28,8 @@ import { PRESETS, presetRange, type RangePreset, REPORTS } from './report-format
  * export of exactly what is shown to Excel or PDF.
  */
 @Component({
+  // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
+  providers: [providePlatformSelect()],
   selector: 'app-reports-page',
   imports: [
     MatButton,

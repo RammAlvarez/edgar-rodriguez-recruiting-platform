@@ -13,6 +13,7 @@ import { todayKey } from '@platform/shared';
 import type { PayrollReport, PayrollReportRowDto, ReportFormat } from '../data/api-types';
 import { type PayrollReportQuery, PayrollReportsRepository } from '../data/payroll-repositories';
 import { DATE_MODE, monthEnd, monthStart, PAYROLL_REPORTS, payrollPreset, type PayrollPreset, PAYROLL_PRESETS } from './payroll-report-format';
+import { providePlatformSelect } from '@platform/ui/select-config';
 
 /**
  * Nómina → Reportes de nómina (SPEC §5.9, PLAN D87): the selector on the left; Cliente and the date control the report takes —
@@ -20,6 +21,8 @@ import { DATE_MODE, monthEnd, monthStart, PAYROLL_REPORTS, payrollPreset, type P
  * Rotación, nothing for Tarjetas y cuentas —; the report's tables as the API builds them, and the export of exactly that.
  */
 @Component({
+  // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
+  providers: [providePlatformSelect()],
   selector: 'app-payroll-reports-page',
   imports: [MatButton, MatChipListbox, MatChipOption, MatFormField, MatIcon, MatInput, MatLabel, MatOption, MatProgressBar, MatSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,

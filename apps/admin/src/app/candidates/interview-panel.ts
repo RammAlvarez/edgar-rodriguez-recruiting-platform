@@ -14,6 +14,7 @@ import type { InterviewDto, StaffOptionDto } from '../data/api-types';
 import { OUTCOME, type InterviewOutcome } from '../data/recruiting-labels';
 import { CandidatesRepository, RecruitersRepository } from '../data/recruiting-repositories';
 import { PanelState } from '../clients/panel-base';
+import { providePlatformSelect } from '@platform/ui/select-config';
 
 export interface InterviewPanelData {
   readonly candidateId: string;
@@ -80,6 +81,8 @@ const toLocalInput = (d: Date) => {
  * with the saved interview (or nothing when cancelled).
  */
 @Component({
+  // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
+  providers: [providePlatformSelect()],
   selector: 'app-interview-panel',
   imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatButton, MatAutocomplete, MatAutocompleteTrigger],
   changeDetection: ChangeDetectionStrategy.OnPush,

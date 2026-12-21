@@ -35,6 +35,14 @@ export class ApiClient {
     return this.request<T>('GET', path, undefined, query);
   }
 
+  /**
+   * A GET of a route that needs no session (the current aviso de privacidad, PLAN D130): no bearer token and no X-Acting-For, so
+   * an expired, inactive or not-yet-verified session can never turn a public page into an error.
+   */
+  getPublic<T>(path: string, query?: Query): Promise<T> {
+    return this.request<T>('GET', path, undefined, query, true);
+  }
+
   post<T>(path: string, body?: unknown): Promise<T> {
     return this.request<T>('POST', path, body);
   }
@@ -56,12 +64,15 @@ export class ApiClient {
     path: string,
     body?: unknown,
     query?: Query,
+    anonymous = false,
   ): Promise<T> {
     const headers = new Headers({ Accept: 'application/json' });
-    const token = await this.options.auth.getToken();
-    if (token) headers.set('Authorization', `Bearer ${token}`);
-    const actingFor = this.options.actingFor?.();
-    if (actingFor) headers.set('X-Acting-For', actingFor);
+    if (!anonymous) {
+      const token = await this.options.auth.getToken();
+      if (token) headers.set('Authorization', `Bearer ${token}`);
+      const actingFor = this.options.actingFor?.();
+      if (actingFor) headers.set('X-Acting-For', actingFor);
+    }
     if (body !== undefined) headers.set('Content-Type', 'application/json');
 
     let response: Response;

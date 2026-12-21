@@ -74,7 +74,7 @@ export class PrivacyNoticePage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      this.notice.set(await this.api.get<PrivacyNoticeDto>(`/v1/privacy-notices/${this.audience()}/current`));
+      this.notice.set(await this.api.getPublic<PrivacyNoticeDto>(`/v1/privacy-notices/${this.audience()}/current`));
     } catch (e) {
       this.error.set(apiMessage(e, 'No se pudo cargar el aviso de privacidad. Inténtalo de nuevo.'));
     } finally {

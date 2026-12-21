@@ -7,7 +7,8 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiError } from '@platform/api-client';
-import { curp, curpBirthState, mobilePhone, rfcPerson } from '@platform/shared';
+import { birthStateAfterCurpChange, curp, mobilePhone, rfcPerson } from '@platform/shared';
+import { pairwise, startWith } from 'rxjs';
 import { PanelState, zodValidator } from '@platform/ui/forms';
 import { z } from 'zod';
 import { CandidatePortal, type CandidateProfileDto } from '../data/portal';
@@ -208,11 +209,13 @@ export class ProfilePage {
   private version: CandidateProfileDto['version'] | null = null;
 
   constructor() {
-    // PLAN D136: the birth state comes from the CURP, like the birth date, when the candidate has not typed one.
-    this.form.controls.curp.valueChanges.subscribe((c) => {
-      const state = curpBirthState(c);
+    // PLAN D136: the birth state follows the CURP while the field is empty or still holds what the CURP filled in — never over a
+    // state typed by hand; «NE» (born abroad) fills nothing (review round 1).
+    const curpControl = this.form.controls.curp;
+    curpControl.valueChanges.pipe(startWith(curpControl.value), pairwise()).subscribe(([before, after]) => {
       const field = this.form.controls.birthState;
-      if (state && !field.value.trim()) field.setValue(state);
+      const state = birthStateAfterCurpChange(before, after, field.value);
+      if (state !== null) field.setValue(state);
     });
     // Fill the form from the server (again after «Actualizar») unless the candidate is typing.
     effect(() => {

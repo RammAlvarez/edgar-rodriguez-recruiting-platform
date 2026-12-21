@@ -21,6 +21,8 @@ export const routes: Routes = [
   { path: 'entrar', loadComponent: signIn, canActivate: [signedOutGuard], data: { appName: 'Mi postulación' }, title: 'Entrar' },
   { path: 'entrar/enlace', loadComponent: signIn, data: { appName: 'Mi postulación' }, title: 'Entrar' },
   { path: 'sin-acceso', loadComponent: () => import('@platform/ui/status-pages').then((m) => m.NoAccessPage), title: 'Sin acceso' },
+  // A guard that could not reach the API sends here, with «Reintentar» (review round 1).
+  { path: 'reintentar', loadComponent: () => import('@platform/ui/status-pages').then((m) => m.RetryPage), title: 'Reintentar' },
   // Public: the current aviso, readable before signing in (PLAN D130).
   {
     path: 'aviso-de-privacidad',

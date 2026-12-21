@@ -12,7 +12,6 @@ import { provideRouter, Router, RouteReuseStrategy, withComponentInputBinding, w
 import type { ApiError, RuntimeConfig } from '@platform/api-client';
 import { API_CLIENT, provideApiClient } from '@platform/ui/api';
 import { providePlatformMaterial } from '@platform/ui/material';
-import { providePlatformSelect } from '@platform/ui/select-config';
 import { Session } from '@platform/ui/session';
 import type { PasswordAuthProvider } from '../auth/firebase-auth';
 import { PASSWORD_AUTH } from './auth-token';
@@ -31,7 +30,6 @@ export function createAppConfig(config: RuntimeConfig, auth: PasswordAuthProvide
   return {
     providers: [
       providePlatformMaterial(),
-      providePlatformSelect(),
       provideBrowserGlobalErrorListeners(),
       provideZonelessChangeDetection(),
       // A Back cancelled by `sidePanelGuard` (PLAN D137) puts the browser back on the same history entry.

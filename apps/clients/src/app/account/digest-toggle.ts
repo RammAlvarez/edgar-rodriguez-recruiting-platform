@@ -11,6 +11,11 @@ export function digestToast(on: boolean): string {
     : 'Ya no recibirás el resumen diario. Las novedades siguen en tu portal.';
 }
 
+/** The toggle's position: the saved preference, and off (and disabled) until it has loaded (review round 1: never a false «on»). */
+export function digestChecked(prefs: { dailyDigest: boolean } | null | undefined): boolean {
+  return prefs?.dailyDigest ?? false;
+}
+
 /**
  * «Recibir resumen diario» in the account menu (audit §9 #14, PLAN D146): on by default; one email a day, only with news. Shown by
  * the shell's menu (route data `menuExtra`), loaded lazily.
@@ -27,7 +32,7 @@ export function digestToast(on: boolean): string {
       tabindex="-1"
     >
       <mat-slide-toggle
-        [checked]="prefs.value()?.dailyDigest ?? true"
+        [checked]="checked(prefs.value())"
         [disabled]="!prefs.value() || busy()"
         (change)="set($event)"
       >
@@ -53,6 +58,7 @@ export class DigestToggle {
   private readonly snack = inject(MatSnackBar);
   readonly prefs = this.portal.preferences();
   readonly busy = signal(false);
+  readonly checked = digestChecked;
 
   async set(e: MatSlideToggleChange): Promise<void> {
     this.busy.set(true);

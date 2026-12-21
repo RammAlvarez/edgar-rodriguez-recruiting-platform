@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { safeReturnUrl } from './guards';
 import { Session } from './session';
 
 /** Shown when the provider signed the user in but the API has no active users row for them (403 from /v1/me). */
@@ -73,4 +74,30 @@ export class SessionWait {
     const s = this.session.state();
     return s.status === 'loading' ? (s.message ?? null) : null;
   });
+}
+
+/**
+ * A guard could not read what it needed (no connection, a server error): say so and offer «Reintentar», which goes back to
+ * the page that was asked for (`?volver=`, review round 1).
+ */
+@Component({
+  selector: 'ui-retry-page',
+  imports: [MatButton, MatIcon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <main class="page empty-state" role="alert">
+      <mat-icon fontSet="material-symbols-outlined">cloud_off</mat-icon>
+      <h1>No pudimos cargar la página</h1>
+      <p>Revisa tu conexión a internet o inténtalo de nuevo en unos minutos.</p>
+      <button matButton="filled" type="button" (click)="retry()">Reintentar</button>
+    </main>
+  `,
+})
+export class RetryPage {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  retry(): void {
+    void this.router.navigateByUrl(safeReturnUrl(this.route.snapshot.queryParamMap.get('volver')));
+  }
 }
