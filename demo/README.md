@@ -1,6 +1,6 @@
 # Guided demo (Playwright)
 
-The user stories of [docs/DEMO_HISTORIAS_DE_USUARIO.pdf](../docs/DEMO_HISTORIAS_DE_USUARIO.pdf) (Reclutamiento only, D101) as
+The user stories of [docs/DEMO_HISTORIAS_DE_USUARIO.md](../docs/DEMO_HISTORIAS_DE_USUARIO.md) (Reclutamiento only, D101) as
 Playwright tests that a presenter runs step by step in Playwright's UI mode, with captions in Spanish and a «Continuar ▶»
 pause. The presenter's script is [GUIA_DEL_PRESENTADOR.md](GUIA_DEL_PRESENTADOR.md).
 
@@ -15,7 +15,7 @@ npm run demo:stories-pdf  # docs/DEMO_HISTORIAS_DE_USUARIO.md → .pdf (A4; `-- 
 ```
 
 The stories document is written in Markdown (`docs/DEMO_HISTORIAS_DE_USUARIO.md`); after editing it, run
-`npm run demo:stories-pdf` and commit both files. The script needs no demo stack: it prints with Playwright's Chromium, or
+`npm run demo:stories-pdf` if you need the PDF (git ignores it). The script needs no demo stack: it prints with Playwright's Chromium, or
 with the demo's Chrome when that one is not installed.
 
 ## The environment

@@ -1,6 +1,6 @@
 # Guía del presentador — Demo de Reclutamiento
 
-Demo guiada de las historias de usuario de [DEMO_HISTORIAS_DE_USUARIO.pdf](../docs/DEMO_HISTORIAS_DE_USUARIO.pdf). Solo
+Demo guiada de las historias de usuario de [DEMO_HISTORIAS_DE_USUARIO.md](../docs/DEMO_HISTORIAS_DE_USUARIO.md). Solo
 Reclutamiento: la Nómina no se muestra (son negocios separados). Cada paso aparece en un recuadro abajo a la derecha;
 con «Continuar ▶» avanza al siguiente. Todos los datos son ficticios.
 
