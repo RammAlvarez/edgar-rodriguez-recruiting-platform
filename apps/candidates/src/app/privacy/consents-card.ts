@@ -20,7 +20,7 @@ import { CONSENT, type ConsentChoice, mayReseedConsents } from './consents';
       <section class="consents" aria-labelledby="consents-title">
         <h3 class="section-title" id="consents-title">Mis autorizaciones</h3>
         <p class="muted">
-          Aceptaste el <a routerLink="/aviso-de-privacidad">aviso de privacidad</a> (versión {{ s.acceptedVersion }}). Estas dos son
+          Aceptaste el <a routerLink="/aviso-de-privacidad">aviso de privacidad</a>. Estas dos son
           opcionales y puedes cambiarlas cuando quieras.
         </p>
         <mat-checkbox [checked]="clientTransfer()" (change)="clientTransfer.set($event.checked)">{{ labels.clientTransfer }}</mat-checkbox>

@@ -152,7 +152,7 @@ export class ProfilePage {
     { name: 'firstNames', label: 'Nombre(s)', full: true, autocomplete: 'given-name' },
     { name: 'lastNamePaternal', label: 'Apellido paterno', autocomplete: 'family-name' },
     { name: 'lastNameMaternal', label: 'Apellido materno' },
-    { name: 'curp', label: 'CURP', mono: true, hint: 'Tu fecha y estado de nacimiento se toman de la CURP' },
+    { name: 'curp', label: 'CURP', mono: true },
     { name: 'birthDate', label: 'Fecha de nacimiento', type: 'date', autocomplete: 'bday' },
     { name: 'birthState', label: 'Estado de nacimiento' },
     { name: 'rfc', label: 'RFC', mono: true, hint: '13 caracteres, con homoclave' },
