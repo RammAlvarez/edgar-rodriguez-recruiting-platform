@@ -18,6 +18,9 @@ The stories document is written in Markdown (`docs/DEMO_HISTORIAS_DE_USUARIO.md`
 `npm run demo:stories-pdf` if you need the PDF (git ignores it). The script needs no demo stack: it prints with Playwright's Chromium, or
 with the demo's Chrome when that one is not installed.
 
+Its screenshots are in `docs/demo-historias/` (fictitious demo data). A file name ending in `-celular` prints as a phone and one ending
+in `-recorte` as a small dialog; the rest print wide.
+
 ## The environment
 
 Its own stack, apart from the normal local one (`npm run db:up`, `npm run api`…). A demo never writes to the development
