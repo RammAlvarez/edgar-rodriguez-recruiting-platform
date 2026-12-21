@@ -82,7 +82,7 @@ import { missingDocumentsText } from './news';
                       {{ c.name }}
                       <!-- PLAN D146: presented since the last visit (kept while the page is open). -->
                       @if (isNew(c)) {
-                        <span class="pill positive">Nuevo</span>
+                        <span class="pill positive">Nuevo para ti</span>
                       }
                     </div>
                     <div class="muted">

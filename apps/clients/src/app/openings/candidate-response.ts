@@ -86,9 +86,9 @@ export function sentToast(lead: string | null | undefined): string {
       <p class="current">
         Tu respuesta: <strong>{{ labels[r.kind].action }}</strong>
         @if (detail(r); as text) {
-          · {{ text }}
+          <span> · {{ text }}</span>
         }
-        <span class="muted">· {{ r.at | timestamp }}</span>
+        <span class="muted"> · {{ r.at | timestamp }}</span>
       </p>
     }
     @if (candidate().canRespond) {
