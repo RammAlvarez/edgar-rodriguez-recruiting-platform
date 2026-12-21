@@ -16,6 +16,7 @@ import { debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs';
 import type { CandidateDetailDto, PersonSummaryDto } from '../data/api-types';
 import { SOURCES, type CandidateSource } from '../data/recruiting-labels';
 import { CandidatesRepository, OpeningsRepository, PeopleRepository } from '../data/recruiting-repositories';
+import { inProcessWarning } from './other-applications';
 import { PanelState } from '../clients/panel-base';
 
 export interface CandidatePanelData {
@@ -108,6 +109,10 @@ export function matchedText(d: Pick<Duplicate, 'matchedOn'>): string {
               <mat-hint>Escribe al menos 3 caracteres</mat-hint>
             }
           </mat-form-field>
+          <!-- PLAN D148 (audit R-2): the person is in process elsewhere, or was hired. A warning, never a block. -->
+          @if (elsewhere(); as warning) {
+            <p class="form-alert duplicate" role="status">{{ warning }}</p>
+          }
         } @else {
           <div formGroupName="person" class="person">
             <mat-form-field>
@@ -285,6 +290,16 @@ export class CandidatePanel {
 
   pick(p: PersonSummaryDto): void {
     this.person.set(p);
+    void this.lookElsewhere(p.id);
+  }
+
+  /** «Ya está en proceso en … con …» for the person picked (PLAN D148). */
+  readonly elsewhere = signal<string | null>(null);
+
+  private async lookElsewhere(personId: string): Promise<void> {
+    this.elsewhere.set(null);
+    const applications = await this.candidates.applicationsOf(personId).catch(() => []);
+    if (this.person()?.id === personId) this.elsewhere.set(inProcessWarning(applications));
   }
 
   async checkDuplicates(): Promise<void> {
@@ -308,6 +323,7 @@ export class CandidatePanel {
 
   useDuplicate(d: Duplicate): void {
     this.person.set({ id: d.id, fullName: d.fullName, curp: null, rfc: null, mobilePhone: null, email: null });
+    void this.lookElsewhere(d.id);
     this.search.setValue(d.fullName, { emitEvent: false });
     this.mode.set('existing');
     this.duplicates.set([]);

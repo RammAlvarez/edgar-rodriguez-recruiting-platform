@@ -4993,6 +4993,94 @@
         }
       }
     },
+    "/v1/candidates/{id}/other-applications": {
+      "get": {
+        "tags": [
+          "Candidates"
+        ],
+        "operationId": "ListOtherApplications",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OtherApplicationDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/candidates/of-person/{personId}": {
+      "get": {
+        "tags": [
+          "Candidates"
+        ],
+        "operationId": "ListApplicationsOfPerson",
+        "parameters": [
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OtherApplicationDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/recruiters": {
       "get": {
         "tags": [
@@ -13568,6 +13656,29 @@
           "expiresAt": {
             "type": "string",
             "format": "date"
+          },
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "openingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CandidateStage"
+              }
+            ]
           }
         }
       },
@@ -14815,6 +14926,10 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "closeOtherApplications": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -14861,6 +14976,15 @@
             ]
           },
           "interviewsCancelled": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "otherApplicationsClosed": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -15274,7 +15398,8 @@
           "work_reassigned",
           "profile_completed",
           "unanswered_comments",
-          "client_response"
+          "client_response",
+          "hired_elsewhere"
         ]
       },
       "NotificationsDto": {
@@ -16241,6 +16366,69 @@
             "items": {
               "$ref": "#/components/schemas/OpenOpeningDto"
             }
+          }
+        }
+      },
+      "OtherApplicationDto": {
+        "required": [
+          "candidateId",
+          "openingName",
+          "clientName",
+          "stage",
+          "openingStatus",
+          "recruiterName",
+          "nextInterviewAt",
+          "capturedAt",
+          "hiredAt",
+          "isOpen"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "openingName": {
+            "type": "string"
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/CandidateStage"
+          },
+          "openingStatus": {
+            "$ref": "#/components/schemas/OpeningStatus"
+          },
+          "recruiterName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nextInterviewAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date"
+          },
+          "hiredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "isOpen": {
+            "type": "boolean"
           }
         }
       },

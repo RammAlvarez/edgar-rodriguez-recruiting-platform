@@ -18,6 +18,7 @@ import { CandidatesRepository, PeopleRepository } from '../data/recruiting-repos
 import { InterviewFlow } from './interview-flow';
 import { interviewerLabel } from './interview-panel';
 import { NoteEditor, type NoteDraft } from './note-editor';
+import { OtherApplications } from './other-applications';
 import { PersonPanel, type PersonPanelData } from './person-panel';
 import { pendingAuthorization, StageMove } from './stage-move';
 import { DaysPipe } from '../data/days';
@@ -44,6 +45,7 @@ import { urlTab } from '../shell/tab-param';
     MatTab,
     DocumentChecklist,
     NoteEditor,
+    OtherApplications,
     MoneyPipe,
     DateKeyPipe,
     TimestampPipe,
@@ -152,6 +154,9 @@ import { urlTab } from '../shell/tab-param';
                 }
               </dl>
             </section>
+            @if (others.value()?.length) {
+              <app-other-applications [applications]="others.value()!" [base]="base" />
+            }
             <section class="card">
               <div class="card-header"><h2>Notas</h2></div>
               <app-note-editor #editor [busy]="savingNote()" (saved)="saveNote(c, $event)" (cancelled)="editingNote.set(null)" />
@@ -353,6 +358,7 @@ export class CandidateDetail {
   readonly notes = this.repo.notes(() => this.candidateId);
   readonly interviews = this.repo.interviews(() => this.candidateId);
   readonly history = this.repo.history(() => this.candidateId);
+  readonly others = this.repo.otherApplications(() => this.candidateId);
   private readonly personId = computed(() => this.candidate.value()?.person.id ?? null);
   readonly checklist = this.people.checklist(
     () => this.personId(),
@@ -402,7 +408,7 @@ export class CandidateDetail {
   }
 
   async move(c: CandidateDetailDto, to: CandidateStage): Promise<void> {
-    await this.stageMove.move({ id: c.id, displayName: c.displayName, stage: c.stage, clientTransferAuthorized: c.clientTransferAuthorized }, to);
+    await this.stageMove.move({ id: c.id, displayName: c.displayName, stage: c.stage, clientTransferAuthorized: c.clientTransferAuthorized, capturedAt: c.capturedAt }, to);
   }
 
   /** Scheduled in the past and still «Pendiente». */

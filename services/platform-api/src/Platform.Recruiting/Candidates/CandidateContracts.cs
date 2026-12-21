@@ -78,16 +78,19 @@ public sealed record UpdateCandidateRequest(CandidateSource? Source, decimal? Of
 /// <summary>
 /// A Kanban move. No apto / Descartado take a motivo of their catalog (<see cref="ReasonId"/>, PLAN D147; «Otro» with the text
 /// in <see cref="Reason"/>; a bare text is kept as it is). <see cref="Reason"/> also explains a move out of Contratado (PLAN D109)
-/// or out of a decision (D132). <see cref="HiredAt"/> (fecha de ingreso) for Contratado.
+/// or out of a decision (D132). <see cref="HiredAt"/> (fecha de ingreso) for Contratado. <see cref="CloseOtherApplications"/>: the hire
+/// dialog's offer to close the person's other open applications as Descartado «Contratado en otra vacante» (PLAN D148).
 /// </summary>
-public sealed record MoveStageRequest(CandidateStage Stage, string? Reason, DateOnly? HiredAt, Guid? ReasonId = null);
+public sealed record MoveStageRequest(CandidateStage Stage, string? Reason, DateOnly? HiredAt, Guid? ReasonId = null,
+    bool CloseOtherApplications = false);
 
 /// <summary>
 /// The moved candidate and the vacante's counters, for the toast "HEB – Auxiliar de limpieza: 2 de 3 cubiertas".
 /// <see cref="InterviewsCancelled"/>: the application's upcoming interviews the move called off (PLAN D142).
+/// <see cref="OtherApplicationsClosed"/>: the person's other applications a hire closed (PLAN D148).
 /// </summary>
 public sealed record MoveStageResultDto(CandidateDetailDto Candidate, string OpeningName, int Hired, int HeadcountRequested,
-    OpeningStatus OpeningStatus, string? EmailedTo, int InterviewsCancelled = 0);
+    OpeningStatus OpeningStatus, string? EmailedTo, int InterviewsCancelled = 0, int OtherApplicationsClosed = 0);
 
 public enum TimelineKind
 {

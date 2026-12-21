@@ -49,6 +49,8 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Enviado a … (toast) | `OpeningCommentDto.clientRecipients` / `clientSees`, `replyToast` | Who will hear of a staff reply (D146). |
 | Sobre (comentario) | `opening_comments.candidate_id`, `candidateName` | The candidate a message is about (D145). |
 | Datos de la vacante (portal del cliente) | `ClientOpeningTermsDto`, `ClientOpeningDetailDto.terms` | The client-safe terms of the job order; never Sexo or Edad (D144). |
+| Otras postulaciones · Ya está en proceso en … con … | `OtherApplicationDto`, `GET /v1/candidates/{id}/other-applications`, `GET /v1/candidates/of-person/{personId}`, `inProcessWarning` | A person's other applications; a link only in scope, never their notes (D148). |
+| Cerrar sus otras postulaciones (Contratado en otra vacante) · fue contratado en … | `MoveStageRequest.closeOtherApplications`, `Reason.HiredElsewhereCode`, `NotificationKind.HiredElsewhere`, `HireDialog` | The hire's offer to close the others, and the bell to their recruiters (D148). |
 | Mi día | `/mi-dia`, `GET /v1/my-day` (`MyDayDto`), `MyDayPage` | The recruiter's start screen and work queue (D142). |
 | Entrevistas de hoy y mañana · Entrevistas sin resultado | `MyDayDto.interviews` / `awaitingResult` | Pending interviews today/tomorrow (Monterrey); pending ones before today (D142). |
 | Documentos por revisar | `MyDayDto.documentsToReview` | Current versions «Entregado» of people with an open application in scope (D142). |

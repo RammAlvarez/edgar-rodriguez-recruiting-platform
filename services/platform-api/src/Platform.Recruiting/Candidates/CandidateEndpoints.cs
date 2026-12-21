@@ -58,6 +58,7 @@ public static class CandidateEndpoints
         CandidateInterviews.Map(g);
         CandidateInvitation.Map(g);
         CandidateReminders.Map(g);
+        OtherApplications.Map(g);
         return v1;
     }
 
@@ -287,18 +288,28 @@ public static class CandidateEndpoints
             ? await CancelUpcomingInterviewsAsync(db, clock.UtcNow,
                 i => i.CandidateId != c.Uid && db.Set<Candidate>().Any(x => x.Uid == i.CandidateId && x.JobOpeningId == opening.Uid), ct)
             : [];
+        // PLAN D148: the person's other open applications — closed if the dialog said so — and their recruiters hear of the hire.
+        var elsewhere = (Closed: 0, Cancelled: new List<(Guid CandidateId, DateTimeOffset ScheduledAt)>());
+        if (c.IsHired)
+        {
+            var person = await db.Set<Person>().AsNoTracking().Where(p => p.Uid == c.PersonId)
+                .Select(p => new { p.FirstNames, p.LastNamePaternal, p.LastNameMaternal }).SingleAsync(ct);
+            var openingName = (await OpeningQueries.DisplayNames(db, [opening.Uid], ct))[opening.Uid];
+            elsewhere = await OtherApplications.AfterHireAsync(db, ctx, clock, c,
+                PersonText.Prose(person.FirstNames, person.LastNamePaternal, person.LastNameMaternal), openingName, r.CloseOtherApplications, ct);
+        }
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         // PLAN D107: the candidate hears of the hire and the fecha de ingreso, after the commit.
         var emailed = c.IsHired && await CandidateEmails.HiredAsync(db, email, links, logs, c.Uid, c.HiredAt!.Value, ct);
         // PLAN D119, D142: a called-off interview is told, except to the person just hired (the hire email says it all).
-        foreach (var i in (c.IsHired ? [] : cancelled).Concat(othersCancelled))
+        foreach (var i in (c.IsHired ? [] : cancelled).Concat(othersCancelled).Concat(elsewhere.Cancelled))
             await CandidateEmails.InterviewCancelledAsync(db, email, links, logs, i.CandidateId, i.ScheduledAt, ct, closing: true);
 
         var detail = (await Detail(db, ctx, id, clock, ct))!;
         var hiredNow = await db.Set<Candidate>().CountAsync(x => x.JobOpeningId == opening.Uid && x.IsHired, ct);
         return TypedResults.Ok(new MoveStageResultDto(detail, detail.OpeningName, hiredNow, opening.HeadcountRequested, opening.Status,
-            emailed ? detail.Person.Email : null, cancelled.Count));
+            emailed ? detail.Person.Email : null, cancelled.Count, elsewhere.Closed));
     }
 
     /// <summary>

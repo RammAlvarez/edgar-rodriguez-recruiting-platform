@@ -1218,6 +1218,38 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/candidates/{id}/other-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListOtherApplications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/candidates/of-person/{personId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListApplicationsOfPerson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/recruiters": {
         parameters: {
             query?: never;
@@ -3362,6 +3394,10 @@ export type components = {
             documentTypeName: string;
             /** Format: date */
             expiresAt: DateKey;
+            /** Format: uuid */
+            candidateId?: null | string;
+            openingName?: null | string;
+            stage?: null | components["schemas"]["CandidateStage"];
         };
         FunnelLossDto: {
             outcome: components["schemas"]["CandidateStage"];
@@ -3670,6 +3706,8 @@ export type components = {
             hiredAt: DateKey | null;
             /** Format: uuid */
             reasonId?: null | string;
+            /** @default false */
+            closeOtherApplications: boolean;
         };
         MoveStageResultDto: {
             candidate: components["schemas"]["CandidateDetailDto"];
@@ -3685,6 +3723,11 @@ export type components = {
              * @default 0
              */
             interviewsCancelled: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            otherApplicationsClosed: number | string;
         };
         MyDayCandidateDto: {
             /** Format: uuid */
@@ -3787,7 +3830,7 @@ export type components = {
             read: boolean;
         };
         /** @enum {unknown} */
-        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment" | "opening_status_changed" | "work_reassigned" | "profile_completed" | "unanswered_comments" | "client_response";
+        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment" | "opening_status_changed" | "work_reassigned" | "profile_completed" | "unanswered_comments" | "client_response" | "hired_elsewhere";
         NotificationsDto: {
             /** Format: int32 */
             unread: number | string;
@@ -4013,6 +4056,22 @@ export type components = {
             /** Format: int32 */
             staleAfterDays: number | string;
             openings: components["schemas"]["OpenOpeningDto"][];
+        };
+        OtherApplicationDto: {
+            /** Format: uuid */
+            candidateId: null | string;
+            openingName: string;
+            clientName: string;
+            stage: components["schemas"]["CandidateStage"];
+            openingStatus: components["schemas"]["OpeningStatus"];
+            recruiterName: null | string;
+            /** Format: date-time */
+            nextInterviewAt: Date | null;
+            /** Format: date */
+            capturedAt: DateKey;
+            /** Format: date */
+            hiredAt: DateKey | null;
+            isOpen: boolean;
         };
         PasswordEmailResultDto: {
             email: string;
@@ -5305,6 +5364,7 @@ export type OpeningStatus = components['schemas']['OpeningStatus'];
 export type OpeningStatusRequest = components['schemas']['OpeningStatusRequest'];
 export type OpenOpeningDto = components['schemas']['OpenOpeningDto'];
 export type OpenOpeningsReportDto = components['schemas']['OpenOpeningsReportDto'];
+export type OtherApplicationDto = components['schemas']['OtherApplicationDto'];
 export type PasswordEmailResultDto = components['schemas']['PasswordEmailResultDto'];
 export type PayingAccountDto = components['schemas']['PayingAccountDto'];
 export type PayingAccountRequest = components['schemas']['PayingAccountRequest'];
@@ -9192,6 +9252,68 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListOtherApplications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtherApplicationDto"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListApplicationsOfPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtherApplicationDto"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

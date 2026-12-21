@@ -3,6 +3,7 @@ import { API_CLIENT, liveQuery, uploadPersonDocument } from '@platform/ui';
 import { requiredDocuments } from '@platform/ui/document-status';
 import type {
   CatalogsDto,
+  OtherApplicationDto,
   ReasonDto,
   ExpiringDocumentDto,
   AssignmentRole,
@@ -200,6 +201,24 @@ export class CandidatesRepository {
     );
   }
 
+  /** «Otras postulaciones» of the person (PLAN D148): a link only in scope, never their notes. */
+  otherApplications(id: () => string) {
+    return liveQuery(
+      () => this.api.get<OtherApplicationDto[]>(`/v1/candidates/${id()}/other-applications`),
+      ['candidates'],
+    );
+  }
+
+  /** The same, read once (the hire dialog, PLAN D148). */
+  listOtherApplications(id: string): Promise<OtherApplicationDto[]> {
+    return this.api.get<OtherApplicationDto[]>(`/v1/candidates/${id}/other-applications`);
+  }
+
+  /** A person's applications, for «Ya está en proceso en … con …» at capture (PLAN D148). */
+  applicationsOf(personId: string): Promise<OtherApplicationDto[]> {
+    return this.api.get<OtherApplicationDto[]>(`/v1/candidates/of-person/${personId}`);
+  }
+
   notes(id: () => string) {
     return liveQuery(() => this.api.get<NoteDto[]>(`/v1/candidates/${id()}/notes`), ['candidates']);
   }
@@ -245,15 +264,19 @@ export class CandidatesRepository {
     return hireDocumentWarning(list);
   }
 
-  /** `reasonId`: a motivo of the No apto / Descartado catalogs (PLAN D147); `reason` its «Otro» text or another move's motivo. */
+  /**
+   * `reasonId`: a motivo of the No apto / Descartado catalogs (PLAN D147); `reason` its «Otro» text or another move's motivo.
+   * `closeOtherApplications`: the hire closes the person's other open applications (PLAN D148).
+   */
   move(
     id: string,
     stage: CandidateStage,
     reason: string | null,
     hiredAt: string | null,
     reasonId: string | null = null,
+    closeOtherApplications = false,
   ): Promise<MoveStageResultDto> {
-    return this.api.post(`/v1/candidates/${id}/stage`, { stage, reason, hiredAt, reasonId });
+    return this.api.post(`/v1/candidates/${id}/stage`, { stage, reason, hiredAt, reasonId, closeOtherApplications });
   }
 
   /** The active motivos of a reason catalog, in order (PLAN D147). */

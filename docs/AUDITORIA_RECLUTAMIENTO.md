@@ -739,7 +739,7 @@ Pass 2 re-ran the five High findings on a fresh **fin** restore, with a new vaca
    a reminder the day before, and candidate confirmation? (R-5)
 6. **One person, many applications.** When a person is hired, should their other open applications be closed
    automatically, offered for closing, or left alone with a notice? May a recruiter see another recruiter's notes on
-   the same person? (R-2, R-26)
+   the same person? (R-2, R-26) — **Answered: offered for closing, and their recruiters get a bell either way; another application's stage and recruiter are shown, its notes are not (PLAN D148).**
 7. **Recruiter attribution.** Who owns a candidate captured while the vacante had no leader? (R-12)
 8. **After the hire.** Does the owner want start confirmation and a guarantee period per client, given D101? Who
    collects the documents still missing after a hire, if anyone? (R-20, R-22)
@@ -1590,7 +1590,7 @@ and findings with a single fix share a row.
 
 | # | IDs | Problem | Proposal | Benefits | Effort | Decision |
 |---|---|---|---|---|---|---|
-| 11 | R-2, R-26, A-8, A-9 | A person's other applications are invisible: reuse after a hire, two recruiters blind to each other, one checklist for two processes, «Documentos por vencer» on the wrong application | «Otras postulaciones» card (vacante, stage, recruiter, interviews, notes link); on hire, offer to close the others and bell their recruiters; warn at capture; checklist per application; link expiring documents to the right one | Rec, Cand, Cli | M | Yes: §6 Q6 |
+| 11 | R-2, R-26, A-8, A-9 | A person's other applications are invisible: reuse after a hire, two recruiters blind to each other, one checklist for two processes, «Documentos por vencer» on the wrong application | «Otras postulaciones» card (vacante, stage, recruiter, interviews, notes link); on hire, offer to close the others and bell their recruiters; warn at capture; checklist per application; link expiring documents to the right one | Rec, Cand, Cli | M | Yes: §6 Q6 · **Done (D148, D151): «Otras postulaciones» card (no notes: owner), warning at capture, the hire offers to close the others and bells their recruiters, «Documentos por vencer» on the right application; one checklist per open application in the Candidates app (D151)** |
 | 12 | R-3, R-23 | No «Mi día»; lists are not work queues | «Mi día»: today's interviews, uploads to review, unanswered comments, stuck candidates; default «Activas»; stage age and «Última actividad» | Rec | M | No · **Done (D142)** |
 | 13 | R-4, R-18, A-10 | The bell opens the wrong tab on a stale page, is hard to scan, misses the apoyo, and is empty in cover mode | Deep links (`?tab=`) with a refetch; unread in bold, grouped, «volvió a subir»; upload bells to líder and apoyo; the covered recruiter's bell in cover mode; opt-in admin digest | Rec, Adm | M | No · **Done (D141)** |
 | 14 | R-10, C-2, C-7 | The client is never told anything after the invitation | Daily client digest: presented, replies, hires; unread badges in the portal; «Enviado a Mónica Soto» toast | Cli | M | Yes: §6 Q2 · **Done (D146): daily `client-digest` with opt-out, «nuevos» badges per vacante, «Enviado a …» toasts on both sides. Open: «Respondido / Sin respuesta» chip** |

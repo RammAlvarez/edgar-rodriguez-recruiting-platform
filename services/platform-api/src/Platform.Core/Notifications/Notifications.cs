@@ -42,6 +42,12 @@ public enum NotificationKind
     /// the vacante's líder and apoyo and the application's recruiter (PLAN D145).
     /// </summary>
     ClientResponse,
+
+    /// <summary>
+    /// The person was hired in another vacante: told to the recruiter and the líder of each of their other open applications, closed or
+    /// not (PLAN D148).
+    /// </summary>
+    HiredElsewhere,
 }
 
 /// <summary>

@@ -19,12 +19,19 @@ async function perfil(r: Page, persona: { nombre: string; prosa: string }): Prom
   await expect(r.getByRole('heading', { name: new RegExp(persona.prosa) })).toBeVisible();
 }
 
-/** «Mover a Contratado» from the profile's stage button, with the fecha de ingreso of today. */
+/** Today as yyyy-MM-dd in the presenter's machine (the demo runs in Monterrey). */
+function hoy(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** «Mover a Contratado» from the profile's stage button; the fecha de ingreso starts empty (PLAN D150), so the story fills today. */
 async function contratar(r: Page, nombre: string, etapaActual: string): Promise<void> {
   await click(r.getByRole('button').filter({ hasText: etapaActual }).first());
   await click(r.getByRole('menuitem', { name: 'Mover a Contratado' }));
   const dialogo = r.getByRole('dialog').filter({ hasText: `Contratar a ${nombre}` });
   await expect(dialogo.getByLabel('Fecha de ingreso')).toBeVisible();
+  await fill(dialogo.getByLabel('Fecha de ingreso'), hoy());
 }
 
 test('HU-R8 · Contratar', async ({ demo }) => {

@@ -8,6 +8,8 @@ import { DateKeyPipe } from '@platform/ui/pipes';
 import { PERIOD_STATUS, periodLabel } from '../data/payroll-labels';
 import { AttendanceRepository, EmployeesRepository, PrepayrollRepository } from '../data/payroll-repositories';
 import { CandidatesRepository, DashboardRepository, OpeningsRepository } from '../data/recruiting-repositories';
+import type { ExpiringDocumentDto } from '../data/api-types';
+import { STAGE } from '../data/recruiting-labels';
 
 const OPEN = ['open', 'in_progress'];
 /** Etapas where the candidate is still moving: not hired, not suitable, not discarded. */
@@ -90,10 +92,14 @@ const IN_PROCESS = ['new', 'contacted', 'interview', 'suitable'];
         <section class="list-card">
           <h2>Documentos por vencer</h2>
           @for (d of expiring.value() ?? []; track d.documentId) {
-            @if (documentLink(d.personId); as link) {
-              <a class="row" [routerLink]="link">
+            @if (documentLink(d); as link) {
+              <a class="row" [routerLink]="link" [queryParams]="d.candidateId ? { tab: 'documentos' } : null">
                 <mat-icon class="warn" fontSet="material-symbols-outlined">schedule</mat-icon>
-                <span class="grow">{{ d.fullName }} · {{ d.documentTypeName }}</span>
+                <span class="grow">{{ d.fullName }} · {{ d.documentTypeName }}
+                  @if (d.openingName) {
+                    <span class="muted"> · {{ d.openingName }} · {{ stageLabel(d.stage) }}</span>
+                  }
+                </span>
                 <span class="muted date">{{ d.expiresAt | dateKey }}</span>
               </a>
             } @else {
@@ -235,13 +241,15 @@ export class DashboardPage {
    * Where a document about to expire is fixed: the person's latest application (Candidatos), else their employee record
    * (Personal, with that grant). Null when neither is in reach: the row stays plain text.
    */
-  documentLink(personId: string): readonly string[] | null {
-    const application = (this.candidates.value() ?? [])
-      .filter((c) => c.personId === personId)
-      .sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))[0];
-    if (application) return ['/candidatos', application.id];
-    const employee = (this.employees?.value() ?? []).find((e) => e.personId === personId);
+  /** PLAN D148 (audit A-8): the application whose checklist asks for the document (the API picks it), else the employee. */
+  documentLink(d: ExpiringDocumentDto): readonly string[] | null {
+    if (d.candidateId) return ['/candidatos', d.candidateId];
+    const employee = (this.employees?.value() ?? []).find((e) => e.personId === d.personId);
     return employee ? ['/personal', employee.id] : null;
+  }
+
+  stageLabel(stage: ExpiringDocumentDto['stage']): string {
+    return stage ? STAGE[stage].label : '';
   }
 
   periodText(p: Parameters<typeof periodLabel>[0] & { weekly: boolean }): string {

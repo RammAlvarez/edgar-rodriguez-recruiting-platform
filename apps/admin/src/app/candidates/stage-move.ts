@@ -8,12 +8,9 @@ import type { InterviewDto, MoveStageResultDto } from '../data/api-types';
 import { STAGE, type CandidateStage } from '../data/recruiting-labels';
 import { CandidatesRepository } from '../data/recruiting-repositories';
 import { chooseReason, prompt } from '../openings/prompt-dialog';
+import { hire } from './hire-dialog';
 import { InterviewPanel, type InterviewPanelData } from './interview-panel';
-
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+import { closable } from './other-applications';
 
 /**
  * The documents part of the hire dialog (PLAN D114): what is missing and what nobody validated yet, by name.
@@ -71,6 +68,11 @@ export function cancelledInterviewsText(n: number): string {
   return n <= 0 ? '' : n === 1 ? ' Se canceló 1 entrevista pendiente.' : ` Se cancelaron ${n} entrevistas pendientes.`;
 }
 
+/** PLAN D148: the toast's line for the other applications a hire closed. */
+export function othersClosedText(n: number): string {
+  return n <= 0 ? '' : n === 1 ? ' Se cerró su otra postulación.' : ` Se cerraron sus otras ${n} postulaciones.`;
+}
+
 /** PLAN D142: a move to Entrevista opens «Programar entrevista» unless one is already pending and upcoming. */
 export function needsInterview(interviews: readonly Pick<InterviewDto, 'outcome' | 'scheduledAt'>[], now = new Date()): boolean {
   return !interviews.some((i) => i.outcome === 'pending' && new Date(i.scheduledAt).getTime() > now.getTime());
@@ -105,7 +107,7 @@ export class StageMove {
    * presentó a la entrevista»). A move to Entrevista then opens «Programar entrevista» (PLAN D142).
    */
   async move(
-    candidate: { id: string; displayName: string; stage: CandidateStage; clientTransferAuthorized?: boolean },
+    candidate: { id: string; displayName: string; stage: CandidateStage; clientTransferAuthorized?: boolean; capturedAt?: string },
     to: CandidateStage,
     options: { suggestedReason?: string } = {},
   ): Promise<MoveStageResultDto | null> {
@@ -150,29 +152,35 @@ export class StageMove {
       });
       if (reason === null) return null;
     }
+    let closeOthers = false;
     if (to === 'hired') {
       // Warn, never block (owner, 2026-11-25): a hire may go ahead with documents still to come.
-      const docs = await this.candidates.hireDocumentWarning(candidate.id).catch(() => ({ missing: [], unreviewed: [] }));
+      const [docs, others] = await Promise.all([
+        this.candidates.hireDocumentWarning(candidate.id).catch(() => ({ missing: [], unreviewed: [] })),
+        this.candidates.listOtherApplications(candidate.id).catch(() => []),
+      ]);
       const warning = hireWarning(docs.missing, docs.unreviewed);
-      hiredAt = await prompt(this.dialog, {
-        title: `Contratar a ${candidate.displayName}`,
+      // PLAN D150: the fecha de ingreso starts empty; PLAN D148: the other open applications may be closed.
+      const choice = await hire(this.dialog, {
+        name: candidate.displayName,
         body: `La vacante suma un contratado; al llegar a las solicitadas queda Cubierta.${warning}${privacy ? ` ${privacy}` : ''}`,
-        label: 'Fecha de ingreso',
-        confirm: 'Marcar como contratado',
-        kind: 'date',
-        initial: today(),
+        others: closable(others),
+        capturedAt: candidate.capturedAt,
       });
-      if (hiredAt === null) return null;
+      if (choice === null) return null;
+      hiredAt = choice.hiredAt;
+      closeOthers = choice.closeOthers;
     }
     try {
-      const result = await this.candidates.move(candidate.id, to, reason, hiredAt, reasonId);
+      const result = await this.candidates.move(candidate.id, to, reason, hiredAt, reasonId, closeOthers);
       const done =
         to === 'hired'
           ? `${result.openingName}: ${result.hired} de ${result.headcountRequested} cubiertas`
           : `${candidate.displayName} → ${STAGE[to].label}`;
       // PLAN D129: a warning, never a block — the move is already saved. PLAN D134: and whether the candidate was emailed.
       const emailed = result.emailedTo ? ` Le enviamos un correo a ${result.emailedTo}.` : '';
-      const calledOff = cancelledInterviewsText(Number(result.interviewsCancelled ?? 0));
+      const calledOff =
+        cancelledInterviewsText(Number(result.interviewsCancelled ?? 0)) + othersClosedText(Number(result.otherApplicationsClosed ?? 0));
       this.snack.open(`${done}.${emailed}${calledOff}${privacy ? ` ${privacy}` : ''}`, undefined,
         { duration: privacy || emailed || calledOff ? 10000 : 5000 });
       if (to === 'interview') await this.scheduleAfterMove(candidate);
