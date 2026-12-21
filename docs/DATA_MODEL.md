@@ -387,6 +387,7 @@ Every DTO that references a vacante carries `display_name`; the UI never shows i
 | is_suitable | boolean NULL | APTO: true at `suitable`/`hired`, false at `not_suitable` |
 | is_hired | boolean default false | CONTRATADO |
 | hired_at | date | FECHA_INGRESO |
+| hire_decided_on | date NULL | the day (Monterrey) of the move to Contratado; time-to-hire ends here (PLAN D149); backfilled from the stage history, else `hired_at`; cleared when it leaves Contratado |
 | offered_salary | numeric(12,2) | |
 | comments | text | |
 | discard_reason | text | required when `discarded` / `not_suitable` |
@@ -394,7 +395,7 @@ Every DTO that references a vacante carries `display_name`; the UI never shows i
 | start_confirmed_at, start_confirmed_by | timestamptz NULL, uuid NULL → users | «Ingreso confirmado» and who (PLAN D150); only on a hire (`ck_candidates_start_confirmed`), cleared when it leaves Contratado; a no-show is Descartado «No se presentó a su ingreso» instead |
 | UNIQUE | (person_id, job_opening_id) | |
 
-`days_in_process` = `(hired_at ?? current_date) - captured_at` (view).
+`days_in_process` = `(hire_decided_on ?? current_date) - captured_at` (PLAN D149; it was `hired_at`, the start date).
 
 ### 4.4 `candidate_stage_history`
 
@@ -531,6 +532,13 @@ SELECT c.uid AS candidate_id, c.source, o.client_id, c.recruiter_id, c.captured_
        c.hired_at - c.captured_at AS days_to_hire
 FROM platform.candidates c JOIN platform.job_openings o ON o.uid = c.job_opening_id;
 ```
+
+**Replaced in place by the migration `HireDecidedAndPresented` (PLAN D149,** `RecruitingReportsSql.PresentedUp`**):**
+`recruiter_performance` and `client_openings` gain `candidates_reached_suitable` (applications that ever reached Apto or
+Contratado — the stage history, or `is_suitable` for rows imported without one: «Presentados (Apto)»), while
+`candidates_presented` keeps counting every application («Capturados»); `platform.summary`'s `candidates_suitable` sums
+`candidates_reached_suitable`; `source_effectiveness.days_to_hire` becomes `hire_decided_on - captured_at` and gains
+`reached_suitable` and `days_to_start` (`hired_at - captured_at`). Conversion everywhere is contratados ÷ presentados.
 
 ## 5. Module `payroll`
 

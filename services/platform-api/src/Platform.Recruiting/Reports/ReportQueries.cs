@@ -25,7 +25,7 @@ public static class ReportQueries
 
     private sealed record PerformanceRow(Guid RecruiterId, Guid JobOpeningId, Guid ClientId, string PositionName, bool IsLead,
         DateOnly AssignedAt, DateOnly RequestedAt, DateOnly? FilledAt, OpeningStatus Status, int HeadcountRequested,
-        long CandidatesPresented, long CandidatesSuitable, long CandidatesHired, int? DaysToFill);
+        long CandidatesPresented, long CandidatesSuitable, long CandidatesHired, int? DaysToFill, long CandidatesReachedSuitable);
 
     private sealed record SummaryRow(Guid ClientId, int OpeningsTotal, int OpeningsOpen, int OpeningsInProgress, int OpeningsFilled,
         int OpeningsCancelled, int OpeningsPaused, int CandidatesTotal, int CandidatesSuitable, int CandidatesHired, int DaysToFillTotal);
@@ -38,10 +38,11 @@ public static class ReportQueries
         CandidateStage Stage, DateTimeOffset ChangedAt, string? Note, CandidateStage? NextStage, DateTimeOffset? NextChangedAt);
 
     private sealed record SourceRow(Guid CandidateId, CandidateSource? Source, Guid ClientId, Guid? RecruiterId, DateOnly CapturedAt,
-        bool? IsSuitable, bool IsHired, int? DaysToHire);
+        bool? IsSuitable, bool IsHired, int? DaysToHire, bool ReachedSuitable, int? DaysToStart);
 
     private sealed record ClientOpeningRow(Guid ClientId, Guid JobOpeningId, DateOnly RequestedAt, OpeningStatus Status,
-        int HeadcountRequested, DateOnly? FilledAt, long CandidatesPresented, long CandidatesSuitable, long Hired, int? DaysToFill);
+        int HeadcountRequested, DateOnly? FilledAt, long CandidatesPresented, long CandidatesSuitable, long Hired, int? DaysToFill,
+        long CandidatesReachedSuitable);
 
     // ---- 1 Rendimiento por reclutador ----
 
@@ -66,8 +67,8 @@ public static class ReportQueries
                     ReportMath.Rate(filled.Count, g.Count()), ReportMath.Average(filled.Select(r => (decimal?)r.DaysToFill)),
                     g.OrderByDescending(r => r.RequestedAt).ThenBy(r => openings[r.JobOpeningId], StringComparer.CurrentCulture)
                         .Select(r => new RecruiterPerformanceRowDto(r.JobOpeningId, openings[r.JobOpeningId], clients[r.ClientId],
-                            r.PositionName, r.IsLead, r.AssignedAt, r.Status, (int)r.CandidatesPresented, (int)r.CandidatesSuitable,
-                            (int)r.CandidatesHired, ReportMath.Rate((int)r.CandidatesHired, (int)r.CandidatesPresented),
+                            r.PositionName, r.IsLead, r.AssignedAt, r.Status, (int)r.CandidatesPresented, (int)r.CandidatesReachedSuitable,
+                            (int)r.CandidatesHired, ReportMath.Rate((int)r.CandidatesHired, (int)r.CandidatesReachedSuitable),
                             r.Status == OpeningStatus.Filled ? r.DaysToFill : null))
                         .ToList());
             })
@@ -98,11 +99,12 @@ public static class ReportQueries
     {
         int Sum(Func<SummaryRow, int> pick) => rows.Sum(pick);
         var filled = Sum(r => r.OpeningsFilled);
-        var candidates = Sum(r => r.CandidatesTotal);
+        var presented = Sum(r => r.CandidatesSuitable);
         var hired = Sum(r => r.CandidatesHired);
+        // PLAN D149: platform.summary's candidates_suitable counts those that ever reached Apto; conversion is over them.
         return new SummaryMetricsDto(Sum(r => r.OpeningsTotal), Sum(r => r.OpeningsOpen), Sum(r => r.OpeningsInProgress), filled,
-            Sum(r => r.OpeningsCancelled), Sum(r => r.OpeningsPaused), candidates, Sum(r => r.CandidatesSuitable), hired,
-            ReportMath.Rate(hired, candidates), ReportMath.Mean(Sum(r => r.DaysToFillTotal), filled));
+            Sum(r => r.OpeningsCancelled), Sum(r => r.OpeningsPaused), Sum(r => r.CandidatesTotal), presented, hired,
+            ReportMath.Rate(hired, presented), ReportMath.Mean(Sum(r => r.DaysToFillTotal), filled));
     }
 
     // ---- 3 Vacantes abiertas y envejecimiento ----
@@ -219,8 +221,9 @@ public static class ReportQueries
             {
                 var of = rows.Where(r => r.Source == source).ToList();
                 var hired = of.Where(r => r.IsHired).ToList();
-                return new SourceRowDto(source, of.Count, of.Count(r => r.IsSuitable == true), hired.Count,
-                    ReportMath.Rate(hired.Count, of.Count), ReportMath.Average(hired.Select(r => (decimal?)r.DaysToHire)));
+                var presented = of.Count(r => r.ReachedSuitable);
+                return new SourceRowDto(source, of.Count, presented, hired.Count, ReportMath.Rate(hired.Count, presented),
+                    ReportMath.Average(hired.Select(r => (decimal?)r.DaysToHire)), ReportMath.Average(hired.Select(r => (decimal?)r.DaysToStart)));
             })
             .OrderByDescending(s => s.Conversion ?? -1).ThenByDescending(s => s.Candidates).ToList();
         return new SourcesReportDto(f, list);

@@ -205,7 +205,7 @@ Mirrors `BD_CANDIDATOS`. A **candidate** is a *person applying to a vacante* (on
 | Etapa | **Nuevo → Contactado → Entrevista → Apto / No apto → Contratado / Descartado** (see 4.3) |
 | Apto | Sí / No (derived from etapa, kept as a column for the report) |
 | Contratado | Sí / No + Fecha de ingreso (required in the hire dialog, no default, PLAN D150); after that date «¿Se presentó?» — «Ingreso confirmado» or «No se presentó» (D150) |
-| Días de proceso | computed: `(fecha_ingreso ?? hoy) − fecha_captura` |
+| Días de proceso | computed: `(día de la contratación ?? hoy) − fecha_captura` — it ends at the move to Contratado, not at the fecha de ingreso (PLAN D149) |
 | Sueldo ofrecido | decimal |
 | Comentarios | recruiter notes, timeline |
 
@@ -229,7 +229,7 @@ Reversing a decision — a move out of Apto, No apto or Descartado to any stage 
 
 ### 4.4 Reclutadores
 
-Internal users with role Reclutador (today: Mónica Soto, Pricila de León, Belem González, Servando Moreno, Aarón Vázquez, Aarón Brandon). Admin screen: list, create/invite, activate/deactivate, see assigned vacantes and live KPIs.
+Internal users with role Reclutador (today: Mónica Soto, Pricila de León, Belem González, Servando Moreno, Aarón Vázquez, Aarón Brandon). Admin screen: list, create/invite, activate/deactivate, see assigned vacantes and live KPIs — «Capturados» (the applications she owns), «Presentados (Apto)» (those that ever reached Apto), «Contratados» and «Conversión» (contratados ÷ presentados), PLAN D149. An application captured while the vacante had no líder belongs to the líder named later.
 
 **Desactivar a un reclutador** (PLAN D122). Turning «Activo» off (here or in Usuarios) for a recruiter who still leads or supports a vacante that is open, in process or paused, or has candidates in process on one, first shows what she carries («Lidera 2 vacantes, apoya 1 y tiene 5 candidatos en proceso.») and asks which active Reclutador receives it (the only apoyo of her vacantes is preselected). On confirming, in one step: she is deactivated, the replacement becomes líder of her vacantes and the recruiter of her candidates in process, her apoyo places are removed (the replacement takes one only where nobody would be left or where the candidates she receives are), and the replacement gets one notification summarising it. Closed candidates and filled or cancelled vacantes keep her name as history. With no work, deactivation is one confirmation, as before. The candidate app and the client portal never show an inactive recruiter as the contact.
 
@@ -259,12 +259,12 @@ Same layout as Nómina reports: a **report selector** on the left, filters on to
 
 | # | Report | Content | Source tab |
 |---|---|---|---|
-| 1 | **Rendimiento por reclutador** | per reclutador × vacante: cliente, puesto, fecha de asignación, presentados, aptos, contratados, % conversión (`contratados / presentados`), días para cubrir; per-recruiter total row: vacantes asignadas, cubiertas, % efectividad, días promedio | `BD_RECLUTADORES` |
-| 2 | **Resumen de reclutamiento** | vacantes registradas / abiertas / en proceso / cubiertas / canceladas / pausadas; candidatos capturados / aptos / contratados; conversión global; días promedio de cobertura; the same per client; Δ vs previous equal range | `DASHBOARD` |
+| 1 | **Rendimiento por reclutador** | per reclutador × vacante: cliente, puesto, fecha de asignación, capturados, presentados (Apto: every application that ever reached Apto, PLAN D149), contratados, % conversión (`contratados / presentados`), días para cubrir; per-recruiter total row: vacantes asignadas, cubiertas, % efectividad, días promedio | `BD_RECLUTADORES` |
+| 2 | **Resumen de reclutamiento** | vacantes registradas / abiertas / en proceso / cubiertas / canceladas / pausadas; candidatos capturados / presentados (Apto) / contratados; conversión global (contratados ÷ presentados, PLAN D149); días promedio de cobertura; the same per client; Δ vs previous equal range | `DASHBOARD` |
 | 3 | **Vacantes abiertas y envejecimiento** | every open/in-process vacante: cliente, puesto, prioridad, solicitadas vs contratadas, días abierta, candidatos por etapa, último movimiento, reclutador; flag *sin actividad N días*; sorted by age | new |
 | 4 | **Embudo por etapa** | for the range: candidates entering each stage (Nuevo → Contactado → Entrevista → Apto → Contratado), drop-off per stage with motivo (No apto / Descartado, and «No le interesó al cliente»: the client's «No me interesa» in force, given in the range, by motivo — PLAN D145), días promedio por etapa; filterable by reclutador and cliente | new (stage history) |
-| 5 | **Fuentes de reclutamiento** | per fuente: candidatos, aptos, contratados, % conversión, días promedio a contratación | new |
-| 6 | **Vacantes por cliente** | per client: vacantes solicitadas, headcount solicitado vs contratado (fill rate), canceladas, días promedio de cobertura, candidatos presentados | new |
+| 5 | **Fuentes de reclutamiento** | per fuente: capturados, presentados (Apto), contratados, % conversión (÷ presentados), días promedio a contratación (to the move to Contratado) and días promedio al ingreso (to the fecha de ingreso) — PLAN D149 | new |
+| 6 | **Vacantes por cliente** | per client: vacantes solicitadas, headcount solicitado vs contratado (fill rate), canceladas, días promedio de cobertura, candidatos capturados | new |
 
 Deferred: quality of hire (contratados que causan baja ≤ 30 días, by recruiter/source — needs the payroll link), sueldo ofrecido vs vacante, talent pool of aptos no contratados.
 

@@ -63,8 +63,8 @@ const FORMAT = { percent, average: daysValue, count, days: daysValue, daysText }
       <table>
         <thead>
           <tr>
-            <th>Reclutador / vacante</th><th>Cliente</th><th>Puesto</th><th>Fecha de asignación</th><th class="num">Presentados</th>
-            <th class="num">Aptos</th><th class="num">Contratados</th><th class="num">Conversión</th><th class="num">Días para cubrir</th>
+            <th>Reclutador / vacante</th><th>Cliente</th><th>Puesto</th><th>Fecha de asignación</th><th class="num">Capturados</th>
+            <th class="num">Presentados (Apto)</th><th class="num">Contratados</th><th class="num">Conversión</th><th class="num">Días para cubrir</th>
           </tr>
         </thead>
         <tbody>
@@ -89,8 +89,8 @@ const FORMAT = { percent, average: daysValue, count, days: daysValue, daysText }
                 <td>{{ o.clientName }}</td>
                 <td>{{ o.positionName }}</td>
                 <td class="nowrap">{{ o.assignedAt | dateKey }}@if (o.isLead) { <span class="muted"> · líder</span> }</td>
+                <td class="num">{{ o.captured }}</td>
                 <td class="num">{{ o.presented }}</td>
-                <td class="num">{{ o.suitable }}</td>
                 <td class="num">{{ o.hired }}</td>
                 <td class="num">{{ f.percent(o.conversion) }}</td>
                 <td class="num">{{ f.days(o.daysToFill) }}</td>
@@ -135,8 +135,8 @@ const INDICATORS: readonly Indicator[] = [
   { label: 'Cubiertas', pick: (m) => m.filled, kind: 'count' },
   { label: 'Canceladas', pick: (m) => m.cancelled, kind: 'count' },
   { label: 'Pausadas', pick: (m) => m.paused, kind: 'count' },
-  { label: 'Candidatos capturados', pick: (m) => m.candidates, kind: 'count' },
-  { label: 'Aptos', pick: (m) => m.suitable, kind: 'count' },
+  { label: 'Capturados', pick: (m) => m.candidates, kind: 'count' },
+  { label: 'Presentados (Apto)', pick: (m) => m.presented, kind: 'count' },
   { label: 'Contratados', pick: (m) => m.hired, kind: 'count' },
   { label: 'Conversión', pick: (m) => m.conversion, kind: 'rate' },
   { label: 'Días promedio de cobertura', pick: (m) => m.avgDaysToFill, kind: 'average' },
@@ -372,8 +372,8 @@ export class StageFunnelBody {
       <table>
         <thead>
           <tr>
-            <th>Fuente</th><th class="num">Candidatos</th><th class="num">Aptos</th><th class="num">Contratados</th>
-            <th class="num">Conversión</th><th class="num">Días promedio a contratación</th>
+            <th>Fuente</th><th class="num">Capturados</th><th class="num">Presentados (Apto)</th><th class="num">Contratados</th>
+            <th class="num">Conversión</th><th class="num">Días promedio a contratación</th><th class="num">Días promedio al ingreso</th>
           </tr>
         </thead>
         <tbody>
@@ -381,7 +381,7 @@ export class StageFunnelBody {
             <tr>
               <td>{{ s.source ? source[s.source] : 'Sin fuente' }}</td>
               <td class="num">{{ s.candidates }}</td>
-              <td class="num">{{ s.suitable }}</td>
+              <td class="num">{{ s.presented }}</td>
               <td class="num">{{ s.hired }}</td>
               <td class="num">
                 <span class="bar-cell">
@@ -390,6 +390,7 @@ export class StageFunnelBody {
                 </span>
               </td>
               <td class="num">{{ f.average(s.avgDaysToHire) }}</td>
+              <td class="num">{{ f.average(s.avgDaysToStart) }}</td>
             </tr>
           }
         </tbody>
@@ -425,7 +426,7 @@ export class SourcesBody {
           <tr>
             <th>Cliente</th><th class="num">Vacantes</th><th class="num">Plazas solicitadas</th><th class="num">Contratados</th>
             <th class="num">Cobertura</th><th class="num">Canceladas</th><th class="num">Días promedio de cobertura</th>
-            <th class="num">Candidatos presentados</th>
+            <th class="num">Candidatos capturados</th>
           </tr>
         </thead>
         <tbody>
@@ -438,7 +439,7 @@ export class SourcesBody {
               <td class="num">{{ f.percent(c.fillRate) }}</td>
               <td class="num">{{ c.cancelled }}</td>
               <td class="num">{{ f.average(c.avgDaysToFill) }}</td>
-              <td class="num">{{ c.candidatesPresented }}</td>
+              <td class="num">{{ c.candidatesCaptured }}</td>
             </tr>
           }
         </tbody>

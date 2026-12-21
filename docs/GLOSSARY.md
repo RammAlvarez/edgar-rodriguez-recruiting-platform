@@ -56,6 +56,8 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | ¿Se presentó? · Ingreso confirmado · No se presentó (a su ingreso) | `POST /v1/candidates/{id}/start` (`StartRequest.showedUp`), `start_confirmed_at`, `OpeningEventKind.StartConfirmed` / `StartNoShow`, `NotificationKind.StartToConfirm`, `MyDayDto.startsToConfirm`, `Reason.NoShowCode` | After the fecha de ingreso (D150). |
 | Cerrar a los demás · Vacante cubierta (motivo) | `POST /v1/openings/{id}/close-remaining` (`CloseRemainingResultDto`), `Reason.OpeningFilledCode` | The leftover applications of a Cubierta vacante (D150). |
 | Falta entregar (portal) | `ClientCandidateDto.missingDocuments`, `missingDocumentsText` | A hire's required documents still missing, by name (D150). |
+| Capturados · Presentados (Apto) | `candidatesCaptured` / `captured`, `candidatesPresented` / `presented`, `candidates_reached_suitable`, `reached_suitable` | Every application vs those that ever reached Apto; conversion = contratados ÷ presentados (D149). |
+| Día de la contratación · Días promedio al ingreso | `Candidate.HireDecidedOn` (`hire_decided_on`), `SourceRowDto.avgDaysToStart` (`days_to_start`) | Time-to-hire ends at the move to Contratado; the start is a separate figure (D149). |
 | Mi día | `/mi-dia`, `GET /v1/my-day` (`MyDayDto`), `MyDayPage` | The recruiter's start screen and work queue (D142). |
 | Entrevistas de hoy y mañana · Entrevistas sin resultado | `MyDayDto.interviews` / `awaitingResult` | Pending interviews today/tomorrow (Monterrey); pending ones before today (D142). |
 | Documentos por revisar | `MyDayDto.documentsToReview` | Current versions «Entregado» of people with an open application in scope (D142). |

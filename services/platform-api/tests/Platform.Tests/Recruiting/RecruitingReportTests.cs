@@ -103,8 +103,9 @@ public sealed class RecruitingReportTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(30.0m, Dec(monica, "avgDaysToFill"));
         var o1 = monica.GetProperty("openings").EnumerateArray().Single();
         Assert.Equal("HEB – Cajero", o1.GetProperty("openingName").GetString());
-        Assert.Equal((3, 2, 2), (o1.GetProperty("presented").GetInt32(), o1.GetProperty("suitable").GetInt32(), o1.GetProperty("hired").GetInt32()));
-        Assert.Equal(0.66m, Dec(o1, "conversion")); // 2 of 3, truncated like the Reclutadores cards
+        // PLAN D149: 3 capturados, 2 presentados (reached Apto), 2 contratados; conversion over the presentados.
+        Assert.Equal((3, 2, 2), (o1.GetProperty("captured").GetInt32(), o1.GetProperty("presented").GetInt32(), o1.GetProperty("hired").GetInt32()));
+        Assert.Equal(1.00m, Dec(o1, "conversion"));
         Assert.Equal(30, o1.GetProperty("daysToFill").GetInt32());
         Assert.True(o1.GetProperty("isLead").GetBoolean());
 
@@ -112,7 +113,7 @@ public sealed class RecruitingReportTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(0.00m, Dec(pedro, "effectiveness"));
         Assert.Null(Str(pedro, "avgDaysToFill"));
         var o2 = pedro.GetProperty("openings").EnumerateArray().Single();
-        Assert.Equal((2, 1, 0), (o2.GetProperty("presented").GetInt32(), o2.GetProperty("suitable").GetInt32(), o2.GetProperty("hired").GetInt32()));
+        Assert.Equal((2, 1, 0), (o2.GetProperty("captured").GetInt32(), o2.GetProperty("presented").GetInt32(), o2.GetProperty("hired").GetInt32()));
         Assert.Null(Str(o2, "daysToFill"));
 
         var onlyPedro = (await Get($"recruiter-performance?{Range}&recruiterId={_pedro}")).GetProperty("recruiters").EnumerateArray();
@@ -130,8 +131,8 @@ public sealed class RecruitingReportTests(ApiFactory factory) : ApiTest(factory)
         var now = r.GetProperty("current");
         Assert.Equal((2, 0, 1, 1), (now.GetProperty("openings").GetInt32(), now.GetProperty("open").GetInt32(),
             now.GetProperty("inProgress").GetInt32(), now.GetProperty("filled").GetInt32()));
-        Assert.Equal((5, 3, 2), (now.GetProperty("candidates").GetInt32(), now.GetProperty("suitable").GetInt32(), now.GetProperty("hired").GetInt32()));
-        Assert.Equal(0.40m, Dec(now, "conversion"));
+        Assert.Equal((5, 3, 2), (now.GetProperty("candidates").GetInt32(), now.GetProperty("presented").GetInt32(), now.GetProperty("hired").GetInt32()));
+        Assert.Equal(0.66m, Dec(now, "conversion")); // 2 hired of 3 presentados (PLAN D149), truncated
         Assert.Equal(30.0m, Dec(now, "avgDaysToFill"));
 
         // The previous 61 days end the day before the range: O3 (90 days ago) and its one candidate.
@@ -215,9 +216,10 @@ public sealed class RecruitingReportTests(ApiFactory factory) : ApiTest(factory)
         var sources = (await Get($"sources?{Range}")).GetProperty("sources").EnumerateArray().ToList();
 
         var facebook = sources.Single(s => s.GetProperty("source").GetString() == "facebook");
-        Assert.Equal((5, 2, 2), (facebook.GetProperty("candidates").GetInt32(), facebook.GetProperty("suitable").GetInt32(), facebook.GetProperty("hired").GetInt32()));
-        Assert.Equal(0.40m, Dec(facebook, "conversion"));
+        Assert.Equal((5, 2, 2), (facebook.GetProperty("candidates").GetInt32(), facebook.GetProperty("presented").GetInt32(), facebook.GetProperty("hired").GetInt32()));
+        Assert.Equal(1.00m, Dec(facebook, "conversion"));
         Assert.Equal(0.0m, Dec(facebook, "avgDaysToHire")); // captured and hired today
+        Assert.Equal(0.0m, Dec(facebook, "avgDaysToStart"));
         var whatsapp = sources.Single(s => s.GetProperty("source").GetString() == "whatsapp");
         Assert.Equal(0.00m, Dec(whatsapp, "conversion"));
         Assert.Equal("facebook", sources[0].GetProperty("source").GetString());
@@ -231,7 +233,7 @@ public sealed class RecruitingReportTests(ApiFactory factory) : ApiTest(factory)
         var r = await Get($"client-openings?{Range}");
         var heb = Assert.Single(r.GetProperty("clients").EnumerateArray());
         Assert.Equal((2, 3, 2, 0, 5), (heb.GetProperty("openings").GetInt32(), heb.GetProperty("headcountRequested").GetInt32(),
-            heb.GetProperty("hired").GetInt32(), heb.GetProperty("cancelled").GetInt32(), heb.GetProperty("candidatesPresented").GetInt32()));
+            heb.GetProperty("hired").GetInt32(), heb.GetProperty("cancelled").GetInt32(), heb.GetProperty("candidatesCaptured").GetInt32()));
         Assert.Equal(0.66m, Dec(heb, "fillRate"));
         Assert.Equal(30.0m, Dec(heb, "avgDaysToFill"));
         var total = r.GetProperty("total");
@@ -304,7 +306,7 @@ public sealed class RecruitingReportTests(ApiFactory factory) : ApiTest(factory)
             var used = sheet.CellsUsed().ToList();
             Assert.Contains(used, c => c.GetString() == "Mónica Soto");
             var conversion = used.Single(c => c.GetString() == "HEB – Cajero").WorksheetRow().Cell(8);
-            Assert.Equal(0.66, conversion.GetDouble(), 6); // a number, formatted as a percentage
+            Assert.Equal(1.0, conversion.GetDouble(), 6); // a number, formatted as a percentage
             Assert.Equal("0%", conversion.Style.NumberFormat.Format);
         }
 

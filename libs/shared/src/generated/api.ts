@@ -2813,6 +2813,8 @@ export type components = {
             clientResponses?: null | components["schemas"]["ClientResponseDto"][];
             /** Format: date-time */
             startConfirmedAt?: Date | null;
+            /** Format: date */
+            hireDecidedOn?: DateKey | null;
         };
         CandidateDocumentsDto: {
             /** Format: uuid */
@@ -2859,6 +2861,8 @@ export type components = {
             /** Format: date-time */
             lastActivityAt?: Date | null;
             clientResponse?: null | components["schemas"]["ClientResponseKind"];
+            /** Format: date */
+            hireDecidedOn?: DateKey | null;
         };
         CandidateProfileDto: {
             /** Format: uuid */
@@ -3112,7 +3116,7 @@ export type components = {
             /** Format: decimal */
             avgDaysToFill: Decimal | null;
             /** Format: int32 */
-            candidatesPresented: number | string;
+            candidatesCaptured: number | string;
         };
         ClientOpeningTermsDto: {
             positionName: string;
@@ -4793,9 +4797,9 @@ export type components = {
             assignedAt: DateKey;
             status: components["schemas"]["OpeningStatus"];
             /** Format: int32 */
-            presented: number | string;
+            captured: number | string;
             /** Format: int32 */
-            suitable: number | string;
+            presented: number | string;
             /** Format: int32 */
             hired: number | string;
             /** Format: decimal */
@@ -4813,9 +4817,9 @@ export type components = {
             /** Format: int32 */
             openingsAssigned: number | string;
             /** Format: int32 */
-            candidatesPresented: number | string;
+            candidatesCaptured: number | string;
             /** Format: int32 */
-            candidatesSuitable: number | string;
+            candidatesPresented: number | string;
             /** Format: int32 */
             candidatesHired: number | string;
         };
@@ -4992,13 +4996,15 @@ export type components = {
             /** Format: int32 */
             candidates: number | string;
             /** Format: int32 */
-            suitable: number | string;
+            presented: number | string;
             /** Format: int32 */
             hired: number | string;
             /** Format: decimal */
             conversion: Decimal | null;
             /** Format: decimal */
             avgDaysToHire: Decimal | null;
+            /** Format: decimal */
+            avgDaysToStart: Decimal | null;
         };
         SourcesReportDto: {
             filters: components["schemas"]["ReportFiltersDto"];
@@ -5071,7 +5077,7 @@ export type components = {
             /** Format: int32 */
             candidates: number | string;
             /** Format: int32 */
-            suitable: number | string;
+            presented: number | string;
             /** Format: int32 */
             hired: number | string;
             /** Format: decimal */

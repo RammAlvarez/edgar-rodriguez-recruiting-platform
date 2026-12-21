@@ -119,7 +119,7 @@ public static class CandidateEndpoints
             names[r.c.JobOpeningId], r.Client, r.c.RecruiterId, r.Recruiter, r.c.Source, r.c.Stage, r.c.IsSuitable, r.c.IsHired,
             r.c.CapturedAt, r.c.HiredAt, r.c.DaysInProcess(today), r.c.OfferedSalary, authorized.Contains(r.c.PersonId), r.Curp,
             r.StageSince, Latest(r.StageSince, r.LastNote, r.LastInterview, r.LastEmail, r.LastUpload),
-            responses.TryGetValue(r.c.Uid, out var kind) ? kind : null)).ToList();
+            responses.TryGetValue(r.c.Uid, out var kind) ? kind : null, r.c.HireDecidedOn)).ToList();
     }
 
     private static DateTimeOffset? Latest(params DateTimeOffset?[] values) => values.Max();
@@ -142,7 +142,7 @@ public static class CandidateEndpoints
             c.RecruiterId, recruiter, c.Source, c.Stage, c.IsSuitable, c.IsHired, c.CapturedAt, c.HiredAt, c.DaysInProcess(clock.Today()),
             c.OfferedSalary, c.Comments, c.DiscardReason, PersonText.Prose(person.FirstNames, person.LastNamePaternal, person.LastNameMaternal),
             (await PrivacyNotices.TransferAuthorizedAsync(db, [c.PersonId], ct)).Count > 0, c.ReferredBy, invited, null,
-            (await Portal.ClientResponses.OfAsync(db, [c.Uid], ct))[c.Uid].ToList(), c.StartConfirmedAt);
+            (await Portal.ClientResponses.OfAsync(db, [c.Uid], ct))[c.Uid].ToList(), c.StartConfirmedAt, c.HireDecidedOn);
     }
 
     private static async Task<IResult> Create(CreateCandidateRequest r, DbContext db, RequestContext ctx, IClock clock,
@@ -275,6 +275,7 @@ public static class CandidateEndpoints
         };
         c.IsHired = r.Stage == CandidateStage.Hired;
         c.HiredAt = c.IsHired ? r.HiredAt : null;
+        c.HireDecidedOn = c.IsHired ? clock.Today() : null;
         if (!c.IsHired)
         {
             c.StartConfirmedAt = null;

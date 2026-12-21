@@ -99,6 +99,7 @@ public static class AfterHire
             c.IsHired = false;
             c.IsSuitable = null;
             c.HiredAt = null;
+            c.HireDecidedOn = null;
             c.DiscardReason = reason.Text;
             OpeningRules.AddEvent(db, ctx, clock, opening, OpeningEventKind.StartNoShow, reason: reason.Text, candidate: c.Uid);
             await db.SaveChangesAsync(ct);

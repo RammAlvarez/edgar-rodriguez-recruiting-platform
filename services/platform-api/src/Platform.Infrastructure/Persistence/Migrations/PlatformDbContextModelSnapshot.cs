@@ -4059,6 +4059,10 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("discard_reason");
 
+                    b.Property<DateOnly?>("HireDecidedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("hire_decided_on");
+
                     b.Property<DateOnly?>("HiredAt")
                         .HasColumnType("date")
                         .HasColumnName("hired_at");

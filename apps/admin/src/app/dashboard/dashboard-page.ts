@@ -213,7 +213,8 @@ export class DashboardPage {
   readonly openOpenings = computed(() => (this.openings.value() ?? []).filter((o) => OPEN.includes(o.status)));
   readonly positionsLeft = computed(() => this.openOpenings().reduce((n, o) => n + this.left(o), 0));
   readonly inProcess = computed(() => (this.candidates.value() ?? []).filter((c) => IN_PROCESS.includes(c.stage)).length);
-  readonly hiredThisMonth = computed(() => (this.candidates.value() ?? []).filter((c) => c.hiredAt?.startsWith(this.today.slice(0, 7))).length);
+  /** PLAN D149: hires decided this month (the move to Contratado), not those starting this month. */
+  readonly hiredThisMonth = computed(() => (this.candidates.value() ?? []).filter((c) => c.hireDecidedOn?.startsWith(this.today.slice(0, 7))).length);
   readonly toFill = computed(() =>
     this.openOpenings()
       .filter((o) => this.left(o) > 0)

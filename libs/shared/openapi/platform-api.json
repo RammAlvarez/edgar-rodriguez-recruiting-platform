@@ -11153,6 +11153,13 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "hireDecidedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -11347,6 +11354,13 @@
                 "$ref": "#/components/schemas/ClientResponseKind"
               }
             ]
+          },
+          "hireDecidedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -12401,7 +12415,7 @@
           "fillRate",
           "cancelled",
           "avgDaysToFill",
-          "candidatesPresented"
+          "candidatesCaptured"
         ],
         "type": "object",
         "properties": {
@@ -12463,7 +12477,7 @@
             ],
             "format": "decimal"
           },
-          "candidatesPresented": {
+          "candidatesCaptured": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -19280,8 +19294,8 @@
           "isLead",
           "assignedAt",
           "status",
+          "captured",
           "presented",
-          "suitable",
           "hired",
           "conversion",
           "daysToFill"
@@ -19311,7 +19325,7 @@
           "status": {
             "$ref": "#/components/schemas/OpeningStatus"
           },
-          "presented": {
+          "captured": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -19319,7 +19333,7 @@
             ],
             "format": "int32"
           },
-          "suitable": {
+          "presented": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -19362,8 +19376,8 @@
           "phone",
           "isActive",
           "openingsAssigned",
+          "candidatesCaptured",
           "candidatesPresented",
-          "candidatesSuitable",
           "candidatesHired"
         ],
         "type": "object",
@@ -19395,7 +19409,7 @@
             ],
             "format": "int32"
           },
-          "candidatesPresented": {
+          "candidatesCaptured": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -19403,7 +19417,7 @@
             ],
             "format": "int32"
           },
-          "candidatesSuitable": {
+          "candidatesPresented": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -20131,10 +20145,11 @@
         "required": [
           "source",
           "candidates",
-          "suitable",
+          "presented",
           "hired",
           "conversion",
-          "avgDaysToHire"
+          "avgDaysToHire",
+          "avgDaysToStart"
         ],
         "type": "object",
         "properties": {
@@ -20156,7 +20171,7 @@
             ],
             "format": "int32"
           },
-          "suitable": {
+          "presented": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -20181,6 +20196,14 @@
             "format": "decimal"
           },
           "avgDaysToHire": {
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "decimal"
+          },
+          "avgDaysToStart": {
             "pattern": "^-?\\d+(\\.\\d+)?$",
             "type": [
               "null",
@@ -20421,7 +20444,7 @@
           "cancelled",
           "paused",
           "candidates",
-          "suitable",
+          "presented",
           "hired",
           "conversion",
           "avgDaysToFill"
@@ -20484,7 +20507,7 @@
             ],
             "format": "int32"
           },
-          "suitable": {
+          "presented": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",

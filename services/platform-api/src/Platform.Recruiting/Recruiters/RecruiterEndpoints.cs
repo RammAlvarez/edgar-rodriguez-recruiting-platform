@@ -13,8 +13,12 @@ using Platform.Recruiting.Openings;
 namespace Platform.Recruiting.Recruiters;
 
 /// <summary>KPIs of a recruiter card; the UI derives % conversión = contratados / presentados (SPEC §4.4, report 1).</summary>
+/// <summary>
+/// A recruiter's card (PLAN D149): <see cref="CandidatesCaptured"/> the applications she owns, <see cref="CandidatesPresented"/> those
+/// that ever reached Apto, <see cref="CandidatesHired"/> the hires; conversion = contratados ÷ presentados.
+/// </summary>
 public sealed record RecruiterSummaryDto(Guid Id, string DisplayName, string Email, string? Phone, bool IsActive,
-    int OpeningsAssigned, int CandidatesPresented, int CandidatesSuitable, int CandidatesHired);
+    int OpeningsAssigned, int CandidatesCaptured, int CandidatesPresented, int CandidatesHired);
 
 public sealed record RecruiterAssignmentDto(Guid OpeningId, string DisplayName, bool IsLead, DateOnly AssignedAt, OpeningStatus Status,
     int DaysOpen, int Candidates);
@@ -81,7 +85,8 @@ public static class RecruiterEndpoints
         await users.OrderBy(u => u.DisplayName).Select(u => new RecruiterSummaryDto(u.Uid, u.DisplayName, u.Email, u.Phone, u.IsActive,
                 db.Set<JobOpeningRecruiter>().Count(r => r.UserId == u.Uid),
                 db.Set<Candidate>().Count(c => c.RecruiterId == u.Uid),
-                db.Set<Candidate>().Count(c => c.RecruiterId == u.Uid && c.IsSuitable == true),
+                db.Set<Candidate>().Count(c => c.RecruiterId == u.Uid && (c.IsSuitable == true || db.Set<CandidateStageChange>()
+                    .Any(h => h.CandidateId == c.Uid && (h.ToStage == CandidateStage.Suitable || h.ToStage == CandidateStage.Hired)))),
                 db.Set<Candidate>().Count(c => c.RecruiterId == u.Uid && c.IsHired)))
             .ToListAsync(ct);
 

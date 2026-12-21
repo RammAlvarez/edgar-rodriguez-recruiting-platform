@@ -43,6 +43,12 @@ public sealed class Candidate : IStamped
     public bool? IsSuitable { get; set; }
     public bool IsHired { get; set; }
     public DateOnly? HiredAt { get; set; }
+
+    /// <summary>
+    /// The day (Monterrey) the application moved to Contratado (PLAN D149): time-to-hire ends here, not at the fecha de ingreso
+    /// (<see cref="HiredAt"/>), which is a separate figure. Cleared when the application leaves Contratado.
+    /// </summary>
+    public DateOnly? HireDecidedOn { get; set; }
     public decimal? OfferedSalary { get; set; }
     public string? Comments { get; set; }
 
@@ -62,8 +68,8 @@ public sealed class Candidate : IStamped
     public DateTimeOffset UpdatedAt { get; set; }
     public Guid? UpdatedBy { get; set; }
 
-    /// <summary>Días de proceso: <c>(fecha de ingreso ?? hoy) − fecha de captura</c>.</summary>
-    public int DaysInProcess(DateOnly today) => (HiredAt ?? today).DayNumber - CapturedAt.DayNumber;
+    /// <summary>Días de proceso (PLAN D149): <c>(día de la contratación ?? hoy) − fecha de captura</c>.</summary>
+    public int DaysInProcess(DateOnly today) => (HireDecidedOn ?? (IsHired ? HiredAt : null) ?? today).DayNumber - CapturedAt.DayNumber;
 }
 
 /// <summary>DATA_MODEL §4.4: every stage move, for the Historial, the Kanban audit and report 4.</summary>

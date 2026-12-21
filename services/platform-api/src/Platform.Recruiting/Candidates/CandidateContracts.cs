@@ -35,7 +35,8 @@ public sealed record CandidateListItemDto(
     string? Curp,
     DateTimeOffset? StageSince = null,
     DateTimeOffset? LastActivityAt = null,
-    Platform.Recruiting.Portal.ClientResponseKind? ClientResponse = null);
+    Platform.Recruiting.Portal.ClientResponseKind? ClientResponse = null,
+    DateOnly? HireDecidedOn = null);
 
 /// <summary>«Perfil del candidato». <see cref="ClientResponses"/>: the client's answers from the portal, newest first (PLAN D145).</summary>
 public sealed record CandidateDetailDto(
@@ -65,7 +66,8 @@ public sealed record CandidateDetailDto(
     DateTimeOffset? InvitationSentAt,
     string? EmailedTo,
     IReadOnlyList<Platform.Recruiting.Portal.ClientResponseDto>? ClientResponses = null,
-    DateTimeOffset? StartConfirmedAt = null);
+    DateTimeOffset? StartConfirmedAt = null,
+    DateOnly? HireDecidedOn = null);
 
 /// <summary>
 /// «Nuevo candidato»: an existing person (<see cref="PersonId"/>) or a new one (<see cref="Person"/>, created in the same

@@ -212,6 +212,9 @@ public static class OpeningRules
         }
         row.IsLead = true;
         o.LeadRecruiterId = userId;
+        // PLAN D149 (audit R-12): applications nobody owns (captured while the vacante had no líder) count for the new líder.
+        foreach (var c in await db.Set<Candidate>().Where(c => c.JobOpeningId == o.Uid && c.RecruiterId == null).ToListAsync(ct))
+            c.RecruiterId = userId;
         AddEvent(db, ctx, clock, o, OpeningEventKind.LeadChanged, recruiter: userId);
         await NotifyAssignedAsync(db, clock, o, userId, lead: true, ct);
     }

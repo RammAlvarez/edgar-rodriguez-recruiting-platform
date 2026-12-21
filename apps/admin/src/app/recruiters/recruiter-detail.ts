@@ -103,7 +103,11 @@ import { DaysPipe } from '../data/days';
             <div class="value">{{ d.recruiter.openingsAssigned }}</div>
           </div>
           <div class="kpi">
-            <div class="label">Candidatos presentados</div>
+            <div class="label">Capturados</div>
+            <div class="value">{{ d.recruiter.candidatesCaptured }}</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Presentados (Apto)</div>
             <div class="value">{{ d.recruiter.candidatesPresented }}</div>
           </div>
           <div class="kpi">
