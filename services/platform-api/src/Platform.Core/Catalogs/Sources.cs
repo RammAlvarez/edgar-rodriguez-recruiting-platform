@@ -102,6 +102,23 @@ public static class RecruitingSources
         return Legacy.TryGetValue(t, out var name) ? name : (t.Length > 80 ? t[..80] : t);
     }
 
+    /// <summary>
+    /// A text fuente as the record stores it (review rounds 1–2): a former code or a catalog name in any case or accents reads as the
+    /// row's own name (deactivated rows too), anything else as typed. Used for the candidate and the person alike.
+    /// </summary>
+    public static async Task<string?> CanonicalAsync(DbContext db, string? text, CancellationToken ct) =>
+        (await MatchAsync(db, Normalize(text), ct))?.Name;
+
+    private static async Task<(string Name, bool IsReferral)?> MatchAsync(DbContext db, string? name, CancellationToken ct)
+    {
+        if (name is null)
+            return null;
+        var key = SearchText.Key(name);
+        var rows = await db.Set<RecruitingSource>().AsNoTracking().Select(s => new { s.NameEs, s.Code }).ToListAsync(ct);
+        var row = rows.FirstOrDefault(s => SearchText.Key(s.NameEs) == key);
+        return row is null ? (name, false) : (row.NameEs, row.Code == RecruitingSource.ReferralCode);
+    }
+
     /// <summary>What the record stores: the fuente's name, the «Otro» text, and whether it is «Referido».</summary>
     public sealed record Choice(string Name, string? Detail, bool IsReferral);
 
@@ -115,16 +132,8 @@ public static class RecruitingSources
     {
         if (sourceId is not { } id)
         {
-            var name = Normalize(text);
-            if (name is null)
-                return (null, null);
-            // Review round 1: «referido», «bolsa de trabajo» from an import is the catalog's row, stored by its own name.
-            var key = SearchText.Key(name);
-            var rows = await db.Set<RecruitingSource>().AsNoTracking().Select(s => new { s.NameEs, s.Code }).ToListAsync(ct);
-            var match = rows.FirstOrDefault(s => SearchText.Key(s.NameEs) == key);
-            return match is null
-                ? (new Choice(name, null, false), null)
-                : (new Choice(match.NameEs, null, match.Code == RecruitingSource.ReferralCode), null);
+            var match = await MatchAsync(db, Normalize(text), ct);
+            return match is null ? (null, null) : (new Choice(match.Value.Name, null, match.Value.IsReferral), null);
         }
         var row = await db.Set<RecruitingSource>().AsNoTracking().SingleOrDefaultAsync(s => s.Uid == id && s.IsActive, ct);
         if (row is null)

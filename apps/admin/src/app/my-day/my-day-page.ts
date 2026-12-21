@@ -344,6 +344,7 @@ export class MyDayPage {
   readonly saving = signal<string | null>(null);
 
   async record(i: MyDayInterviewDto, outcome: 'attended' | 'no_show'): Promise<void> {
+    if (this.saving()) return;
     this.saving.set(i.interviewId);
     try {
       await this.flow.recordResult(i.candidateId, i.interviewId, outcome);

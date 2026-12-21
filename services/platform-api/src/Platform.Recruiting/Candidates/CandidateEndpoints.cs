@@ -175,6 +175,7 @@ public static class CandidateEndpoints
         {
             var person = new Person { FirstNames = "", LastNamePaternal = "" };
             PeopleEndpoints.Apply(person, r.Person!);
+            person.Source = await RecruitingSources.CanonicalAsync(db, person.Source, ct);
             person.Source ??= source?.Name;
             if (await PeopleEndpoints.DuplicateConflict(db, person, ct) is { } conflict)
                 return conflict;

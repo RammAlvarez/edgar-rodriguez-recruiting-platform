@@ -4,7 +4,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { apiMessage } from '@platform/api-client';
 import { openSidePanel } from '@platform/ui';
 import type { InterviewDto } from '../data/api-types';
-import type { CandidateStage, InterviewOutcome } from '../data/recruiting-labels';
+import { OUTCOME, type CandidateStage, type InterviewOutcome } from '../data/recruiting-labels';
 import { choose } from '../openings/prompt-dialog';
 import { CandidatesRepository } from '../data/recruiting-repositories';
 import { InterviewPanel, type InterviewPanelData } from './interview-panel';
@@ -84,6 +84,11 @@ export class InterviewFlow {
       const i = interviews.find((x) => x.id === interviewId);
       if (!i) {
         this.snack.open('La entrevista ya no existe.', undefined, { duration: 5000 });
+        return;
+      }
+      // Someone recorded it meanwhile (a stale Mi día): say so instead of overwriting their result (review round 2).
+      if (i.outcome !== 'pending') {
+        this.snack.open(`La entrevista ya tiene resultado: ${OUTCOME[i.outcome]}.`, undefined, { duration: 6000 });
         return;
       }
       const saved = await this.candidates.saveInterview(candidateId, i.id, {

@@ -383,7 +383,7 @@ Every DTO that references a vacante carries `display_name`; the UI never shows i
 | person_id | uuid FK people | |
 | job_opening_id | uuid FK | |
 | recruiter_id | uuid FK users | defaults to opening lead; moved to the replacement when its recruiter is deactivated while the application is open (PLAN D122) |
-| source | varchar(80) NULL | the fuente's name (PLAN D153); an import may send a free text or a former code (`facebook` → «Facebook») |
+| source | varchar(80) NULL | the fuente's name (PLAN D153); an import may send a free text: a former code (`facebook`) or a catalog name in any case or accents is stored as the row's name, anything else as typed |
 | source_detail | varchar(200) NULL | what «Otro» was, as typed (PLAN D153) |
 | client_summary | varchar(500) NULL | «Resumen para el cliente» (PLAN D154): shown in the portal next to the name, only from Apto and with the candidate's consent |
 | stage | candidate_stage default `new` | |

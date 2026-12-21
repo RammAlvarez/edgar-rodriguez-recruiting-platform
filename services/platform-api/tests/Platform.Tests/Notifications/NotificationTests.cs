@@ -251,13 +251,31 @@ public sealed class NotificationTests(ApiFactory factory) : ApiTest(factory)
         // An internal note answers nobody; a reply the client sees does (PLAN D155, UX inspection R24).
         await _owner.PostAsJsonAsync($"/v1/openings/{_opening}/comments", new { body = "Revisar con Mónica", visibleToClient = false });
         Assert.Null(Assert.Single(await Of(_monica.Uid)).ReadAt);
-        // A reply «Sobre» a candidate answers only the comments about that candidate.
+        // A reply «Sobre» a candidate answers only the comments about that candidate (review rounds 1–2).
         var (other, _, _) = await Capture();
         await _owner.PostAsJsonAsync($"/v1/openings/{_opening}/comments", new { body = "Rosa ya hizo entrevista.", visibleToClient = true, candidateId = other });
         Assert.Null(Assert.Single(await Of(_monica.Uid)).ReadAt);
         var reply = await _owner.PostAsJsonAsync($"/v1/openings/{_opening}/comments", new { body = "Mañana le presentamos a dos.", visibleToClient = true });
         Assert.Contains("notifications", reply.Headers.GetValues("X-Invalidates").Single().Split(','));
         Assert.NotNull(Assert.Single(await Of(_monica.Uid)).ReadAt);
+    }
+
+    [Fact]
+    public async Task A_reply_about_a_candidate_reads_the_clients_comment_about_that_candidate()
+    {
+        await ArrangeRecruiting();
+        var laura = await WithDb(db => db.AddUser(UserRole.Client, "Laura (HEB)", clientId: _heb));
+        await WithDb(db => db.AcceptClientNotice(laura.Uid));
+        var heb = Client(laura.AuthUid);
+        var (rosa, person, _) = await Capture();
+        await WithDb(db => db.AcceptCandidateNotice(person));
+        Assert.Equal(HttpStatusCode.OK, (await _owner.PostAsJsonAsync($"/v1/candidates/{rosa}/stage", new { stage = "suitable" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await heb.PostAsJsonAsync($"/v1/client-portal/openings/{_opening}/comments",
+            new { body = "¿Rosa puede el lunes?", candidateId = rosa })).StatusCode);
+        Assert.Null(Assert.Single(await Of(_monica.Uid), n => n.Kind == NotificationKind.ClientComment).ReadAt);
+
+        await _owner.PostAsJsonAsync($"/v1/openings/{_opening}/comments", new { body = "Sí, a las 10.", visibleToClient = true, candidateId = rosa });
+        Assert.NotNull(Assert.Single(await Of(_monica.Uid), n => n.Kind == NotificationKind.ClientComment).ReadAt);
     }
 
     [Fact]

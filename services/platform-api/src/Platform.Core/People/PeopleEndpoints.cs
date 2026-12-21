@@ -63,6 +63,7 @@ public static class PeopleEndpoints
             {
                 var person = new Person { FirstNames = "", LastNamePaternal = "" };
                 Apply(person, r);
+                person.Source = await Catalogs.RecruitingSources.CanonicalAsync(db, person.Source, ct);
                 if (await DuplicateConflict(db, person, ct) is { } conflict)
                     return conflict;
                 db.Add(person);
@@ -81,6 +82,7 @@ public static class PeopleEndpoints
                 if (StaleEdit(person, r.Version) is { } stale)
                     return stale;
                 Apply(person, r);
+                person.Source = await Catalogs.RecruitingSources.CanonicalAsync(db, person.Source, ct);
                 if (await DuplicateConflict(db, person, ct) is { } conflict)
                     return conflict;
                 return await db.SaveOrConflictAsync(async () => TypedResults.Ok(await Reload(db, person.Uid, ct)),

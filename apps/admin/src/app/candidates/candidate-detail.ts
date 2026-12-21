@@ -238,8 +238,8 @@ import { prompt } from '../openings/prompt-dialog';
                       @if (awaitingOutcome(i)) {
                         <!-- A past interview still «Pendiente»: the result in place (UX inspection T3, PLAN D155). -->
                         <span class="result-actions">
-                          <button matButton="tonal" type="button" (click)="$event.stopPropagation(); record(c, i, 'attended')">Asistió</button>
-                          <button matButton type="button" (click)="$event.stopPropagation(); record(c, i, 'no_show')">No se presentó</button>
+                          <button matButton="tonal" type="button" [disabled]="recording() === i.id" (click)="$event.stopPropagation(); record(c, i, 'attended')">Asistió</button>
+                          <button matButton type="button" [disabled]="recording() === i.id" (click)="$event.stopPropagation(); record(c, i, 'no_show')">No se presentó</button>
                         </span>
                       } @else {
                         <span class="pill" [class.positive]="i.outcome === 'attended'" [class.negative]="i.outcome === 'no_show'">
@@ -512,8 +512,17 @@ export class CandidateDetail {
 
   readonly interviewerOf = interviewerLabel;
 
-  record(c: CandidateDetailDto, i: InterviewDto, outcome: 'attended' | 'no_show'): void {
-    void this.flow.recordResult(c.id, i.id, outcome);
+  /** The interview whose result is being saved: its buttons wait (a double click would propose the next step twice). */
+  readonly recording = signal<string | null>(null);
+
+  async record(c: CandidateDetailDto, i: InterviewDto, outcome: 'attended' | 'no_show'): Promise<void> {
+    if (this.recording()) return;
+    this.recording.set(i.id);
+    try {
+      await this.flow.recordResult(c.id, i.id, outcome);
+    } finally {
+      this.recording.set(null);
+    }
   }
 
   editNote(n: NoteDto): void {

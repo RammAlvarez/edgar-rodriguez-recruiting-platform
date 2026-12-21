@@ -200,6 +200,11 @@ public sealed class ClientPortalTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(JsonValueKind.Null, (await PortalCandidate(candidate)).GetProperty("summary").ValueKind);
         var tooLong = await _admin.PutAsJsonAsync($"/v1/candidates/{candidate}/client-summary", new { summary = new string('a', 501) });
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+
+        // A recruiter outside the vacante does not see the candidate (404, review round 2).
+        var pricila = await WithDb(db => db.AddUser(UserRole.Recruiter, "Pricila de León"));
+        Assert.Equal(HttpStatusCode.NotFound, (await Client(pricila.AuthUid).PutAsJsonAsync($"/v1/candidates/{candidate}/client-summary",
+            new { summary = "x" })).StatusCode);
     }
 
     [Fact]

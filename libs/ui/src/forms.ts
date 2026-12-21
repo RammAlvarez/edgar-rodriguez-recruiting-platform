@@ -80,7 +80,10 @@ export function focusFirstInvalid(): void {
   setTimeout(() => {
     const panels = document.querySelectorAll('.cdk-overlay-pane form');
     const root: ParentNode = panels.length ? panels[panels.length - 1]! : document;
-    const field = root.querySelector<HTMLElement>('input.ng-invalid, textarea.ng-invalid, mat-select.ng-invalid, .ng-invalid input');
+    // Not `.ng-invalid input`: Angular marks the <form> itself invalid, so that would match every field (review round 2).
+    const field = root.querySelector<HTMLElement>(
+      'input.ng-invalid, textarea.ng-invalid, mat-select.ng-invalid, .mat-form-field-invalid input, .mat-form-field-invalid mat-select',
+    );
     if (!field) return;
     field.scrollIntoView({ block: 'center', behavior: 'smooth' });
     field.focus({ preventScroll: true });
