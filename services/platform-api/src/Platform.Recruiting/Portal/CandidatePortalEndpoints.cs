@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Platform.Core.Abstractions;
 using Platform.Core.Access;
+using Platform.Core.Catalogs;
 using Platform.Core.Http;
 using Platform.Core.Notifications;
 using Platform.Core.People;
@@ -87,18 +88,47 @@ public static class CandidatePortalEndpoints
             .WithName("ListCandidateApplications").RequireAccess(AccessRule.Candidate);
 
         g.MapGet("/documents", async (RequestContext ctx, DbContext db, IClock clock, CancellationToken ct) =>
-            {
-                var personId = ctx.Candidate!.PersonId;
-                var current = (await Rows(db, personId, ct)).OrderBy(r => Outcome(r.Stage, r.Status) == ApplicationOutcome.Closed)
-                    .ThenByDescending(r => r.CapturedAt).ThenByDescending(r => r.Id).FirstOrDefault();
-                return await DocumentEndpoints.Checklist(db, personId, current?.TemplateId, clock.Today(), withReviewers: false, ct) is { } list
-                    ? TypedResults.Ok(list)
-                    : ApiResults.NotFound(PeopleEndpoints.NotFound);
-            })
-            .WithName("GetCandidateDocuments").Produces<DocumentChecklistDto>().ProducesProblem(StatusCodes.Status404NotFound)
+                await DocumentsAsync(db, ctx.Candidate!.PersonId, clock.Today(), ct) is { } docs
+                    ? TypedResults.Ok(docs)
+                    : ApiResults.NotFound(PeopleEndpoints.NotFound))
+            .WithName("GetCandidateDocuments").Produces<CandidateDocumentsDto>().ProducesProblem(StatusCodes.Status404NotFound)
             .RequireAccess(AccessRule.Candidate);
 
         return v1;
+    }
+
+    /// <summary>
+    /// PLAN D151 (audit A-9, E-12): one checklist per template of the open applications (in process, selected or paused), titled
+    /// with their vacantes, newest first; with none open, the latest application's (hired first) to read only. Null when the person
+    /// is gone.
+    /// </summary>
+    public static async Task<CandidateDocumentsDto?> DocumentsAsync(DbContext db, Guid personId, DateOnly today, CancellationToken ct)
+    {
+        var rows = (await Rows(db, personId, ct)).OrderByDescending(r => r.CapturedAt).ThenByDescending(r => r.Id).ToList();
+        var defaultTemplate = await db.Set<DocumentTemplate>().Where(t => t.Scope == DocumentTemplateScope.Candidate && t.IsDefault)
+            .Select(t => (Guid?)t.Uid).FirstOrDefaultAsync(ct);
+        var open = rows.Where(r => Outcome(r.Stage, r.Status) is ApplicationOutcome.InProcess or ApplicationOutcome.Selected or ApplicationOutcome.Paused)
+            .ToList();
+        var hired = open.Count == 0 && rows.Any(r => r.Stage == CandidateStage.Hired);
+        var shown = open.Count > 0
+            ? open
+            : rows.OrderByDescending(r => r.Stage == CandidateStage.Hired).Take(1).ToList();
+        var names = await OpeningQueries.PublicNames(db, shown.Select(r => r.OpeningId).Distinct().ToList(), ct);
+        var checklists = new List<CandidateChecklistDto>();
+        foreach (var group in shown.GroupBy(r => r.TemplateId ?? defaultTemplate))
+        {
+            if (await DocumentEndpoints.Checklist(db, personId, group.Key, today, withReviewers: false, ct) is not { } list)
+                return null;
+            checklists.Add(new CandidateChecklistDto(group.Select(r => names[r.OpeningId]).Distinct().ToList(), list));
+        }
+        if (checklists.Count == 0)
+        {
+            // Only in the registry (no application): the default checklist, to read.
+            if (await DocumentEndpoints.Checklist(db, personId, null, today, withReviewers: false, ct) is not { } list)
+                return null;
+            checklists.Add(new CandidateChecklistDto([], list));
+        }
+        return new CandidateDocumentsDto(personId, checklists, open.Count > 0, hired);
     }
 
     /// <summary>PLAN D136: what «completed the profile» means for the recruiter's bell: CURP, RFC, NSS and the address.</summary>

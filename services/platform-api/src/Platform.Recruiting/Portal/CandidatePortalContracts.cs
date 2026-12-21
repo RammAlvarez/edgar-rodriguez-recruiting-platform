@@ -112,3 +112,13 @@ internal sealed class CandidateProfileRequestValidator : AbstractValidator<Candi
                 context.AddFailure(e.PropertyName, e.ErrorMessage);
         });
 }
+
+/// <summary>One checklist of «Mis documentos»: the template of one or more open applications, titled with their vacantes (PLAN D151).</summary>
+public sealed record CandidateChecklistDto(IReadOnlyList<string> OpeningNames, Platform.Core.People.DocumentChecklistDto Checklist);
+
+/// <summary>
+/// «Mis documentos» (audit A-9, E-12; PLAN D151): one checklist per template of the open applications, each titled with its
+/// vacantes; with none open, the latest application's checklist to read only (<see cref="CanUpload"/> false). <see cref="Hired"/>:
+/// no application open and at least one hired («Tu reclutador te dirá si aún hace falta alguno»).
+/// </summary>
+public sealed record CandidateDocumentsDto(Guid PersonId, IReadOnlyList<CandidateChecklistDto> Checklists, bool CanUpload, bool Hired);

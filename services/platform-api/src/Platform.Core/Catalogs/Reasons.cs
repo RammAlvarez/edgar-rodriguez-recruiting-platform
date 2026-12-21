@@ -17,7 +17,7 @@ public static class Reasons
     public const string Duplicate = "Ya existe un motivo con ese nombre en esta lista.";
 
     /// <summary>The text a chosen motivo is stored as.</summary>
-    public sealed record Choice(Guid? ReasonId, string Text);
+    public sealed record Choice(Guid? ReasonId, string Text, string? Code = null);
 
     /// <summary>
     /// Resolves the chosen motivo of <paramref name="kind"/>: an active row of that list, «Otro» with its text («Otro: …», or the
@@ -35,17 +35,17 @@ public static class Reasons
         if (row is null)
             return (null, ApiResults.Validation(new Dictionary<string, string[]> { [idField] = [NotInList] }));
         if (!row.IsOther)
-            return (new Choice(row.Uid, row.NameEs), null);
+            return (new Choice(row.Uid, row.NameEs, row.Code), null);
         if (typed is null)
             return (null, ApiResults.Validation(new Dictionary<string, string[]> { [textField] = [OtherTextRequired] }));
-        return (new Choice(row.Uid, otherPrefix ? $"{row.NameEs}: {typed}" : typed), null);
+        return (new Choice(row.Uid, otherPrefix ? $"{row.NameEs}: {typed}" : typed, row.Code), null);
     }
 
     /// <summary>A row the platform writes on its own (<see cref="Reason.HiredElsewhereCode"/>, …), always present (seeded).</summary>
     public static async Task<Choice> SystemAsync(DbContext db, ReasonKind kind, string code, CancellationToken ct)
     {
         var row = await db.Set<Reason>().AsNoTracking().SingleAsync(r => r.Kind == kind && r.Code == code, ct);
-        return new Choice(row.Uid, row.NameEs);
+        return new Choice(row.Uid, row.NameEs, row.Code);
     }
 
     /// <summary>The active motivos of a list, in order (the portal's «No me interesa», PLAN D145).</summary>

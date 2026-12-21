@@ -116,7 +116,7 @@ public sealed class DemoPathTests(ApiFactory factory) : ApiTest(factory)
         // She accepts the aviso de privacidad and authorizes the company to see her data once selected (PLAN D129).
         Assert.Equal(HttpStatusCode.OK, (await candidate.PostAsJsonAsync("/v1/candidate-portal/privacy-notice",
             new { version = 1, dataUse = true, clientTransfer = true, talentPool = false })).StatusCode);
-        var ine = (await BodyOf(await candidate.GetAsync("/v1/candidate-portal/documents"))).GetProperty("items").EnumerateArray()
+        var ine = (await BodyOf(await candidate.GetAsync("/v1/candidate-portal/documents"))).GetProperty("checklists")[0].GetProperty("checklist").GetProperty("items").EnumerateArray()
             .Single(i => i.GetProperty("code").GetString() == "INE").GetProperty("documentTypeId").GetGuid();
         var presign = await BodyOf(await candidate.PostAsJsonAsync("/v1/files/presign-upload",
             new { personId, documentTypeId = ine, fileName = "ine-frente.jpg", contentType = "image/jpeg", sizeBytes = 350_000 }));
@@ -140,7 +140,7 @@ public sealed class DemoPathTests(ApiFactory factory) : ApiTest(factory)
         Assert.NotEqual("0.00", seen.GetProperty("documentsCompleteness").GetString());
         var mine = Assert.Single((await BodyOf(await candidate.GetAsync("/v1/candidate-portal/applications"))).EnumerateArray());
         Assert.Equal("selected", mine.GetProperty("outcome").GetString());
-        Assert.Equal("validated", (await BodyOf(await candidate.GetAsync("/v1/candidate-portal/documents"))).GetProperty("items")
+        Assert.Equal("validated", (await BodyOf(await candidate.GetAsync("/v1/candidate-portal/documents"))).GetProperty("checklists")[0].GetProperty("checklist").GetProperty("items")
             .EnumerateArray().Single(i => i.GetProperty("code").GetString() == "INE").GetProperty("current").GetProperty("status").GetString());
     }
 }

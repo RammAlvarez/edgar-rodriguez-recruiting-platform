@@ -83,6 +83,32 @@ public static partial class CandidateEmails
             .Where(c => !db.Set<JobOpening>().Any(o => o.Uid == c.JobOpeningId && o.Status == OpeningStatus.Paused))
             .Where(c => db.Set<Person>().Any(p => p.Uid == c.PersonId && p.Email != null));
 
+    /// <summary>
+    /// PLAN D151 (audit E-12): the application closed as No apto or Descartado. A short, neutral note — never the internal motivo —
+    /// that says whether the profile stays in the bolsa de talento (the person's latest consent, D128) or is kept only as the law
+    /// requires, and names the interviews the move called off (no separate cancellation email then). The caller decides it is due:
+    /// the application was in process, the vacante not cancelled, and the motivo is not one the person already heard of.
+    /// </summary>
+    public static async Task<bool> ClosedAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs, Guid candidateId,
+        IReadOnlyList<DateTimeOffset> cancelledInterviews, CancellationToken ct)
+    {
+        bool talentPool;
+        try
+        {
+            var personId = await db.Set<Candidate>().Where(c => c.Uid == candidateId).Select(c => c.PersonId).SingleAsync(ct);
+            talentPool = await Core.Privacy.PrivacyNotices.TalentPoolAsync(db, personId, ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Failed(logs.CreateLogger(typeof(CandidateEmails)), e, ClosedKind, candidateId);
+            return false;
+        }
+        return await SendAsync(db, email, logs, candidateId, ClosedKind, openOnly: false,
+            (to, first, opening) => Closed(to, first, opening, talentPool, cancelledInterviews, links.Candidates), ct);
+    }
+
+    public const string ClosedKind = "closed";
+
     /// <summary>The application was hired, starting on <paramref name="hiredAt"/>.</summary>
     public static Task<bool> HiredAsync(DbContext db, IEmailSender email, AppLinks links, ILoggerFactory logs, Guid candidateId,
         DateOnly hiredAt, CancellationToken ct) =>
@@ -192,6 +218,7 @@ public static partial class CandidateEmails
         "hired" => "contratación y fecha de ingreso",
         "document_rejected" => "documento rechazado",
         DocumentsReminderKind => "recordatorio de documentos pendientes",
+        ClosedKind => "cierre del proceso",
         _ => kind,
     };
 
@@ -344,6 +371,39 @@ public static partial class CandidateEmails
         var html = $"""
             <p>Hola {E(firstNames)}:</p>
             <p>La vacante <strong>{E(opening)}</strong> se canceló. Gracias por tu interés; te contactaremos si surge otra oportunidad.</p>
+            {Footer(to, appUrl)}
+            """;
+        return new EmailMessage(to, subject, html, text);
+    }
+
+    /// <summary>PLAN D151: «Gracias por tu interés…», no internal reason; the bolsa de talento or the legal retention.</summary>
+    public static EmailMessage Closed(string to, string firstNames, string opening, bool talentPool,
+        IReadOnlyList<DateTimeOffset> cancelledInterviews, string appUrl)
+    {
+        var subject = $"Gracias por tu interés: {opening}";
+        var keep = talentPool
+            ? "Como nos lo autorizaste, conservamos tu perfil para tomarte en cuenta en futuras vacantes. Puedes cambiarlo cuando quieras en «Mis autorizaciones»."
+            : "Conservaremos tus datos solo el tiempo que exige la ley, como lo dice nuestro aviso de privacidad.";
+        var interviews = cancelledInterviews.Select(at =>
+        {
+            var (date, time) = Local(at);
+            return $"Tu entrevista del {date} a las {time} h quedó cancelada.";
+        }).ToList();
+        var text = $"""
+            Hola {firstNames}:
+
+            Gracias por tu interés en la vacante {opening}. En esta ocasión el proceso concluyó y no seguiremos con tu postulación.
+            {string.Join("\n", interviews.Append(keep))}
+
+            {appUrl}
+
+            {SignIn(to)}
+            """;
+        var html = $"""
+            <p>Hola {E(firstNames)}:</p>
+            <p>Gracias por tu interés en la vacante <strong>{E(opening)}</strong>. En esta ocasión el proceso concluyó y no seguiremos con tu postulación.</p>
+            {string.Concat(interviews.Select(i => $"<p>{E(i)}</p>"))}
+            <p>{E(keep)}</p>
             {Footer(to, appUrl)}
             """;
         return new EmailMessage(to, subject, html, text);

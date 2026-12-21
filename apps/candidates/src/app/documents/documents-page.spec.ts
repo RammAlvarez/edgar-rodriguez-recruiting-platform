@@ -1,4 +1,4 @@
-import { hiredNote, uploadedMessage } from './documents-page';
+import { checklistTitle, noUploadNote, uploadedMessage } from './documents-page';
 
 describe('uploadedMessage (PLAN D117)', () => {
   it('promises a notice only while an application is open', () => {
@@ -10,10 +10,19 @@ describe('uploadedMessage (PLAN D117)', () => {
   });
 });
 
-describe('hiredNote (UX inspection §4)', () => {
-  it('tells a hire that the recruiter says what is still needed', () => {
-    expect(hiredNote([{ outcome: 'hired' }])).toContain('te dirá si aún hace falta alguno');
-    expect(hiredNote([{ outcome: 'hired' }, { outcome: 'in_process' }])).toBeNull();
-    expect(hiredNote(undefined)).toBeNull();
+describe('noUploadNote (PLAN D151)', () => {
+  it('says why there is nothing to upload, and nothing while a process is open', () => {
+    expect(noUploadNote({ canUpload: false, hired: true })).toBe('Ya te contrataron. Tu reclutador te dirá si aún hace falta alguno.');
+    expect(noUploadNote({ canUpload: false, hired: false })).toBe('No necesitas subir documentos por ahora: no tienes un proceso abierto.');
+    expect(noUploadNote({ canUpload: true, hired: false })).toBeNull();
+    expect(noUploadNote(undefined)).toBeNull();
+  });
+});
+
+describe('checklistTitle (PLAN D151, audit A-9)', () => {
+  it('names the vacantes a checklist is for', () => {
+    expect(checklistTitle({ openingNames: ['HEB – Cajero'] })).toBe('Para HEB – Cajero');
+    expect(checklistTitle({ openingNames: ['A', 'B', 'C'] })).toBe('Para A, B y C');
+    expect(checklistTitle({ openingNames: [] })).toBeNull();
   });
 });

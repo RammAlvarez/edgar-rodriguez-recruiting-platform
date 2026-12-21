@@ -752,7 +752,7 @@ Pass 2 re-ran the five High findings on a fresh **fin** restore, with a new vaca
     their own candidates'? (R-2 evidence) — **Answered: the full CURP, to any recruiter, no masking (PLAN D126).**
 12. **Metrics.** Is «días de proceso» meant to end at the hire decision or at the start date? (R-16)
 13. **Closing the loop with the candidate (pass 3).** May the platform send a short, neutral email when an application
-    closes (Descartado, No apto, vacante cancelada), and a notice when a vacante is paused? (E-4, E-12; D107)
+    closes (Descartado, No apto, vacante cancelada), and a notice when a vacante is paused? (E-4, E-12; D107) — **Answered: yes for No apto and Descartado (PLAN D151; a cancelled vacante already had one, D118); a pause stays silent.**
 14. **A recruiter who leaves (pass 3).** When a recruiter is deactivated, who inherits her vacantes and candidates by
     default: the Administrador who deactivates her, the apoyo, or a person chosen each time? (E-3) — **Answered: a person
     chosen each time, the only apoyo preselected (PLAN D122).**
@@ -1606,7 +1606,7 @@ and findings with a single fix share a row.
 | 24 | R-13, R-14, R-25 (email hint) | Side effects are invisible (emails, document decisions); «Reenviar invitación» when none was sent, shown on closed applications | Toasts end with «Le enviamos un correo a …»; «Historial» logs emails and document decisions; «Enviar / Reenviar» by state; hint under «Correo» | Rec | S | No · **Done (D134)** |
 | 25 | R-20, R-21 | No way to nudge missing documents; phones are not actionable | «Recordar documentos pendientes» email; `tel:` and `wa.me` links next to every phone | Rec, Cand | S | No (wa.me is only a link; no templated WhatsApp, §6 Q15 answered: D127) · **Done (D134)** |
 | 26 | R-22, C-5, A-12 | Nothing after the hire: no start confirmation or guarantee, leftover candidates, the client unaware of missing documents, start date defaulting to today | «Ingreso confirmado / No se presentó» after the date; optional guarantee per client; «Cerrar a los demás» on *Cubierta*; pending document names on the portal card; empty, required start date | Cli, Rec | L | Yes: §6 Q8, D105 |
-| 27 | E-12 | A closed process ends in silence and still asks for documents | Short closing email without the internal reason; hide uploads with no open application; talent-pool consent | Cand | S | Yes: §6 Q13, D107 |
+| 27 | E-12 | A closed process ends in silence and still asks for documents | Short closing email without the internal reason; hide uploads with no open application; talent-pool consent | Cand | S | Yes: §6 Q13, D107 · **Done (D151): closing email for No apto / Descartado without the reason, with the bolsa de talento (D128) or legal-retention wording; uploads hidden with no process open. Open: a notice when a paused vacante resumes** |
 | 28 | A-17 | Deactivating a client leaves its portal users and open vacantes untouched, with no warning | Confirmation with the consequences; offer to pause the vacantes and suspend portal access | Adm, Cli | S | Yes |
 | 29 | E-10 | Browser Back discards a half-filled side panel | History entry per panel; the dirty-check guard on navigation | Rec, Adm | S | No · **Done (D137)** |
 | 30 | C-4 | The client cannot see the terms of her own job order | «Datos de la vacante» card with client-safe fields (never sexo / edad) | Cli | S | Yes: which fields · **Done (D144): puesto, vacantes solicitadas, turno / horario, zona, sueldo, prestaciones, escolaridad; never sexo / edad** |

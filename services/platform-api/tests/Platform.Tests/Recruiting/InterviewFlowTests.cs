@@ -164,7 +164,7 @@ public sealed class InterviewFlowTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
-    public async Task No_apto_or_Descartado_call_off_the_upcoming_interviews_and_tell_the_candidate_but_keep_past_ones()
+    public async Task No_apto_or_Descartado_call_off_the_upcoming_interviews_and_tell_the_candidate_in_the_closing_note_but_keep_past_ones()
     {
         await Arrange();
         foreach (var stage in new[] { "not_suitable", "discarded" })
@@ -185,7 +185,10 @@ public sealed class InterviewFlowTests(ApiFactory factory) : ApiTest(factory)
             Assert.Equal(1, result.GetProperty("interviewsCancelled").GetInt32());
             Assert.Equal(InterviewOutcome.Cancelled, await OutcomeOf(upcoming));
             Assert.Equal(InterviewOutcome.Pending, await OutcomeOf(past));
-            Assert.Single(Factory.Email.To(email), m => m.Subject.StartsWith("Se canceló", StringComparison.Ordinal));
+            // PLAN D151: the closing note names the interview called off; no separate cancellation email.
+            Assert.DoesNotContain(Factory.Email.To(email), m => m.Subject.StartsWith("Se canceló", StringComparison.Ordinal));
+            Assert.Contains("quedó cancelada", Assert.Single(Factory.Email.To(email), m => m.Subject.StartsWith("Gracias por tu interés", StringComparison.Ordinal)).Text,
+                StringComparison.Ordinal);
         }
     }
 

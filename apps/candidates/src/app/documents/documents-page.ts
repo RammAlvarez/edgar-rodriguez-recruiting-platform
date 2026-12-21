@@ -5,7 +5,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { apiMessage } from '@platform/api-client';
 import { type ChecklistDocument, type ChecklistItem, DocumentChecklist } from '@platform/ui/document-checklist';
 import { confirm } from '@platform/ui/side-panel';
-import { type CandidateApplicationDto, CandidatePortal } from '../data/portal';
+import { type CandidateApplicationDto, type CandidateChecklistDto, type CandidateDocumentsDto, CandidatePortal } from '../data/portal';
 
 /**
  * The toast after an upload. «Te avisaremos» only while an application is open: a closed or hired one gets no email about
@@ -19,19 +19,25 @@ export function uploadedMessage(documentName: string, applications: readonly Pic
 }
 
 /**
- * UX inspection §4: a hired candidate (no open application) still sees the template's rows; whether one is still needed is
- * for the recruiter to say. Null while an application is open.
+ * The line over the checklist (PLAN D151, audit E-12, UX inspection §4): with no application in process the candidate reads the
+ * list only — a hire is told the recruiter says whether one is still needed. Null while an application is open.
  */
-export function hiredNote(applications: readonly Pick<CandidateApplicationDto, 'outcome'>[] | undefined): string | null {
-  const list = applications ?? [];
-  const open = list.some((a) => a.outcome === 'in_process' || a.outcome === 'selected' || a.outcome === 'paused');
-  return !open && list.some((a) => a.outcome === 'hired')
-    ? 'Ya te contrataron. Quien te acompaña en el proceso te dirá si aún hace falta alguno.'
-    : null;
+export function noUploadNote(docs: Pick<CandidateDocumentsDto, 'canUpload' | 'hired'> | undefined): string | null {
+  if (!docs || docs.canUpload) return null;
+  return docs.hired
+    ? 'Ya te contrataron. Tu reclutador te dirá si aún hace falta alguno.'
+    : 'No necesitas subir documentos por ahora: no tienes un proceso abierto.';
+}
+
+/** «Para HEB – Cajero» / «Para HEB – Cajero y LOGÍSTICA – Ayudante»: whose checklist it is (PLAN D151, audit A-9). */
+export function checklistTitle(c: Pick<CandidateChecklistDto, 'openingNames'>): string | null {
+  const names = c.openingNames;
+  if (!names.length) return null;
+  return `Para ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`}`;
 }
 
 /**
- * «Mis documentos» (SPEC §7): the checklist of the current application's template with each status — Pendiente,
+ * «Mis documentos» (SPEC §7): one checklist per open application's template, titled with its vacantes (PLAN D151), with each status — Pendiente,
  * En revisión, Validado, Rechazado (with the reason), Vencido (PLAN D114) — and «Subir foto o PDF»; on a phone the file
  * picker offers the camera. Replacing a validated document asks first: it goes back to review (D116).
  */
@@ -43,8 +49,8 @@ export function hiredNote(applications: readonly Pick<CandidateApplicationDto, '
     <div class="page narrow">
       <header class="page-header"><h1>Mis documentos</h1></header>
       <p class="muted intro">Sube una foto clara o un PDF de cada documento (máximo 10 MB). Desde el celular puedes tomar la foto en ese momento.</p>
-      @if (hired(); as note) {
-        <p class="muted intro">{{ note }}</p>
+      @if (note(); as text) {
+        <p class="muted intro">{{ text }}</p>
       }
       @if (docs.loading() && !docs.value()) {
         <mat-progress-bar mode="indeterminate" />
@@ -52,10 +58,17 @@ export function hiredNote(applications: readonly Pick<CandidateApplicationDto, '
       @if (docs.error(); as e) {
         <p class="form-alert" role="alert">{{ e.message }}</p>
       }
-      @if (docs.value(); as list) {
-        <ui-document-checklist [checklist]="list" [uploading]="uploading()" [showTemplateName]="false" audience="candidate"
-                               uploadLabel="Subir foto o PDF" replaceLabel="Subir otra vez"
-                               (upload)="upload(list.personId, $event.item, $event.file)" (view)="view($event)" />
+      @if (docs.value(); as d) {
+        @for (c of d.checklists; track $index) {
+          @if (d.checklists.length > 1 || d.canUpload) {
+            @if (title(c); as t) {
+              <h2 class="section">{{ t }}</h2>
+            }
+          }
+          <ui-document-checklist [checklist]="c.checklist" [uploading]="uploading()" [showTemplateName]="false" audience="candidate"
+                                 [canUpload]="d.canUpload" uploadLabel="Subir foto o PDF" replaceLabel="Subir otra vez"
+                                 (upload)="upload(d.personId, $event.item, $event.file)" (view)="view($event)" />
+        }
       }
     </div>
   `,
@@ -66,6 +79,10 @@ export function hiredNote(applications: readonly Pick<CandidateApplicationDto, '
     .intro {
       margin: 0 0 8px;
     }
+    .section {
+      margin: 16px 0 4px;
+      font: var(--mat-sys-title-small);
+    }
   `,
 })
 export class DocumentsPage {
@@ -74,7 +91,8 @@ export class DocumentsPage {
   private readonly dialog = inject(MatDialog);
   readonly docs = this.portal.documents();
   private readonly applications = this.portal.applications();
-  readonly hired = computed(() => hiredNote(this.applications.value()));
+  readonly note = computed(() => noUploadNote(this.docs.value()));
+  readonly title = checklistTitle;
   readonly uploading = signal<{ documentTypeId: string; progress: number } | null>(null);
 
   async upload(personId: string, item: ChecklistItem, file: File): Promise<void> {

@@ -62,7 +62,8 @@ describe('interviews and the stage (PLAN D142)', () => {
 
 describe('closingBody (PLAN D147)', () => {
   it('says the effects, and what a reversal or an undone hire means', () => {
-    expect(closingBody('interview', 'discarded', true)).toBe('Sus entrevistas pendientes se cancelan y se le avisa por correo.');
+    expect(closingBody('interview', 'discarded', true)).toBe('Sus entrevistas pendientes se cancelan y le enviamos un correo breve de cierre, sin el motivo.');
+    expect(closingBody('not_suitable', 'discarded', true)).toContain('No se le envía otro correo.');
     expect(closingBody('suitable', 'not_suitable', true)).toContain('El cliente ya vio su nombre.');
     expect(closingBody('hired', 'discarded', true)).toMatch(/^Deshace la contratación/);
   });

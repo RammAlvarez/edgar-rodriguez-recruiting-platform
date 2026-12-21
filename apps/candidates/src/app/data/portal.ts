@@ -11,6 +11,8 @@ export type CandidateApplicationDto = S['CandidateApplicationDto'];
 export type ApplicationStep = S['ApplicationStep'];
 export type ApplicationOutcome = S['ApplicationOutcome'];
 export type DocumentChecklistDto = S['DocumentChecklistDto'];
+export type CandidateDocumentsDto = S['CandidateDocumentsDto'];
+export type CandidateChecklistDto = S['CandidateChecklistDto'];
 export type ChecklistItemDto = S['ChecklistItemDto'];
 export type PersonDocumentDto = S['PersonDocumentDto'];
 type DocumentUrlDto = S['DocumentUrlDto'];
@@ -59,7 +61,7 @@ export class CandidatePortal {
   }
 
   documents() {
-    return liveQuery(() => this.api.get<DocumentChecklistDto>('/v1/candidate-portal/documents'), ['documents', 'candidate-portal']);
+    return liveQuery(() => this.api.get<CandidateDocumentsDto>('/v1/candidate-portal/documents'), ['documents', 'candidate-portal']);
   }
 
   upload(personId: string, item: ChecklistItemDto, file: File, onProgress?: (f: number) => void): Promise<PersonDocumentDto> {

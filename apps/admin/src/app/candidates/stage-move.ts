@@ -58,8 +58,10 @@ export function reverseBody(from: CandidateStage, to: CandidateStage, authorized
  * that means.
  */
 export function closingBody(from: CandidateStage, to: CandidateStage, authorized: boolean | undefined): string {
-  const effects = 'Sus entrevistas pendientes se cancelan y se le avisa por correo.';
-  if (from === 'hired') return `Deshace la contratación: la vacante puede volver a quedar en proceso. ${effects}`;
+  // PLAN D151: an application still in process gets a short closing email, never the motivo.
+  const effects = 'Sus entrevistas pendientes se cancelan y le enviamos un correo breve de cierre, sin el motivo.';
+  if (from === 'hired') return 'Deshace la contratación: la vacante puede volver a quedar en proceso. No se le envía correo.';
+  if (from === 'not_suitable' || from === 'discarded') return `${reverseBody(from, to, authorized)} No se le envía otro correo.`;
   return reversesDecision(from, to) ? `${reverseBody(from, to, authorized)} ${effects}` : effects;
 }
 

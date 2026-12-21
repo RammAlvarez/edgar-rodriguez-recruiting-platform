@@ -258,6 +258,10 @@ public static class CandidateEndpoints
                 return ApiResults.Conflict(CandidateMessages.HeadcountReached(opening.HeadcountRequested));
         }
 
+        // PLAN D151: closing an application still in process tells the candidate, in a short note without the motivo — not when
+        // the motivo is the hire elsewhere (the person just got the hire email, D148).
+        var closes = discards && c.Stage is CandidateStage.New or CandidateStage.Contacted or CandidateStage.Interview or CandidateStage.Suitable
+            && chosen?.Code != Reason.HiredElsewhereCode;
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var reason = discards ? chosen?.Text : undoesHire || reverses ? r.Reason.Clean() : null;
         db.Add(StageChange(ctx, clock, c, c.Stage, r.Stage, reason));
@@ -302,8 +306,11 @@ public static class CandidateEndpoints
         await tx.CommitAsync(ct);
         // PLAN D107: the candidate hears of the hire and the fecha de ingreso, after the commit.
         var emailed = c.IsHired && await CandidateEmails.HiredAsync(db, email, links, logs, c.Uid, c.HiredAt!.Value, ct);
-        // PLAN D119, D142: a called-off interview is told, except to the person just hired (the hire email says it all).
-        foreach (var i in (c.IsHired ? [] : cancelled).Concat(othersCancelled).Concat(elsewhere.Cancelled))
+        if (closes)
+            emailed = await CandidateEmails.ClosedAsync(db, email, links, logs, c.Uid, cancelled.Select(i => i.ScheduledAt).ToList(), ct);
+        // PLAN D119, D142: a called-off interview is told, except to the person just hired (the hire email says it all) or closed
+        // (the closing note names it, D151).
+        foreach (var i in (c.IsHired || closes ? [] : cancelled).Concat(othersCancelled).Concat(elsewhere.Cancelled))
             await CandidateEmails.InterviewCancelledAsync(db, email, links, logs, i.CandidateId, i.ScheduledAt, ct, closing: true);
 
         var detail = (await Detail(db, ctx, id, clock, ct))!;

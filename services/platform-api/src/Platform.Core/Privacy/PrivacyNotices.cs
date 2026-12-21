@@ -311,6 +311,14 @@ public static class PrivacyNotices
     }
 
     /// <summary>
+    /// PLAN D151: whether the person's latest acceptance (any version) keeps them in the bolsa de talento (D128), for the closing
+    /// email's wording.
+    /// </summary>
+    public static async Task<bool> TalentPoolAsync(DbContext db, Guid personId, CancellationToken ct) =>
+        await db.Set<PrivacyNoticeAcceptance>().AsNoTracking().Where(x => x.PersonId == personId)
+            .OrderByDescending(x => x.AcceptedAt).ThenByDescending(x => x.Id).Select(x => (bool?)x.TalentPool).FirstOrDefaultAsync(ct) == true;
+
+    /// <summary>
     /// PLAN D129: of <paramref name="personIds"/>, those whose latest acceptance (any version) authorizes the transfer to the
     /// vacante's company. A consent once given stays while a newer version is pending; only one never given or withdrawn hides.
     /// </summary>

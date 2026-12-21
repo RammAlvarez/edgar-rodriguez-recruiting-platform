@@ -2738,6 +2738,10 @@ export type components = {
             nextInterviewAt: Date | null;
             nextInterviewLocation: null | string;
         };
+        CandidateChecklistDto: {
+            openingNames: string[];
+            checklist: components["schemas"]["DocumentChecklistDto"];
+        };
         CandidateDetailDto: {
             /** Format: uuid */
             id: string;
@@ -2775,6 +2779,13 @@ export type components = {
             invitationSentAt: Date | null;
             emailedTo: null | string;
             clientResponses?: null | components["schemas"]["ClientResponseDto"][];
+        };
+        CandidateDocumentsDto: {
+            /** Format: uuid */
+            personId: string;
+            checklists: components["schemas"]["CandidateChecklistDto"][];
+            canUpload: boolean;
+            hired: boolean;
         };
         CandidateInvitationResultDto: {
             sent: boolean;
@@ -5234,7 +5245,9 @@ export type CalendarDayDto = components['schemas']['CalendarDayDto'];
 export type CalendarEntryDto = components['schemas']['CalendarEntryDto'];
 export type CalendarSiteDto = components['schemas']['CalendarSiteDto'];
 export type CandidateApplicationDto = components['schemas']['CandidateApplicationDto'];
+export type CandidateChecklistDto = components['schemas']['CandidateChecklistDto'];
 export type CandidateDetailDto = components['schemas']['CandidateDetailDto'];
+export type CandidateDocumentsDto = components['schemas']['CandidateDocumentsDto'];
 export type CandidateInvitationResultDto = components['schemas']['CandidateInvitationResultDto'];
 export type CandidateListItemDto = components['schemas']['CandidateListItemDto'];
 export type CandidateProfileDto = components['schemas']['CandidateProfileDto'];
@@ -9604,7 +9617,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DocumentChecklistDto"];
+                    "application/json": components["schemas"]["CandidateDocumentsDto"];
                 };
             };
             /** @description Not Found */

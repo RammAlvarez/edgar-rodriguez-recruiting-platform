@@ -89,11 +89,13 @@ export type ChecklistDocument = S['PersonDocumentDto'];
                 <button matButton type="button" class="destructive" (click)="reject.emit(item)">Rechazar</button>
               }
             }
-            <label class="upload">
-              <input type="file" accept="application/pdf,image/jpeg,image/png" [disabled]="!!uploading()"
-                     (change)="pick(item, $event)" />
-              <span>{{ item.current ? replaceLabel() : uploadLabel() }}</span>
-            </label>
+            @if (canUpload()) {
+              <label class="upload">
+                <input type="file" accept="application/pdf,image/jpeg,image/png" [disabled]="!!uploading()"
+                       (change)="pick(item, $event)" />
+                <span>{{ item.current ? replaceLabel() : uploadLabel() }}</span>
+              </label>
+            }
           </div>
         </div>
       }
@@ -186,6 +188,8 @@ export class DocumentChecklist {
   readonly uploadLabel = input('Subir');
   readonly replaceLabel = input('Reemplazar');
   readonly uploading = input<{ documentTypeId: string; progress: number } | null>(null);
+  /** PLAN D151: false hides «Subir» (the candidate with no application in process reads the list only). */
+  readonly canUpload = input(true);
 
   readonly upload = output<{ item: ChecklistItem; file: File }>();
   readonly view = output<ChecklistDocument>();

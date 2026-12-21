@@ -167,7 +167,7 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
 
         var mine = await BodyOf(await me.GetAsync("/v1/candidate-portal/documents"));
         Assert.Equal(personId, mine.GetProperty("personId").GetGuid());
-        Assert.Equal("delivered", mine.GetProperty("items").EnumerateArray()
+        Assert.Equal("delivered", mine.GetProperty("checklists")[0].GetProperty("checklist").GetProperty("items").EnumerateArray()
             .Single(i => i.GetProperty("code").GetString() == "INE").GetProperty("current").GetProperty("status").GetString());
         Assert.Equal(HttpStatusCode.OK, (await me.GetAsync($"/v1/people/{personId}/documents")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await me.GetAsync($"/v1/documents/{docId}/url")).StatusCode);
@@ -197,7 +197,8 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
         var doc = await Upload(me, personId, (await DocumentTypes())["INE"]);
         await _admin.PostAsJsonAsync($"/v1/documents/{doc.GetProperty("id").GetGuid()}/reject", new { reason = "Imagen ilegible", seenStatus = "delivered" });
 
-        var ine = (await BodyOf(await me.GetAsync("/v1/candidate-portal/documents"))).GetProperty("items").EnumerateArray()
+        var ine = (await BodyOf(await me.GetAsync("/v1/candidate-portal/documents"))).GetProperty("checklists")[0].GetProperty("checklist")
+            .GetProperty("items").EnumerateArray()
             .Single(i => i.GetProperty("code").GetString() == "INE").GetProperty("current");
         Assert.Equal("rejected", ine.GetProperty("status").GetString());
         Assert.Equal("Imagen ilegible", ine.GetProperty("rejectionReason").GetString());
