@@ -50,3 +50,20 @@ export const CARLOS = { nombre: 'RANGEL PÉREZ CARLOS', prosa: 'Carlos Rangel P�
 /** The seed's background recruiter and vacante (not HEB). */
 export const LAURA = { nombre: 'Laura Treviño', correo: 'laura.trevino@demo.test', celular: '8115550177' };
 export const OTRA_VACANTE = 'DISTRIBUIDORA NORTE – Operador de montacargas';
+
+/**
+ * A third candidate for HEB, prepared in section D (HU-R8 Apto): he accepted the aviso and authorised sharing his data, so the
+ * client sees him by name and answers «No me interesa» (HU-K6); «Cerrar a los demás» closes him in section E (HU-A10).
+ */
+export const PEDRO = {
+  nombres: 'Pedro',
+  paterno: 'Sánchez',
+  materno: 'Leal',
+  nombre: 'SÁNCHEZ LEAL PEDRO',
+  prosa: 'Pedro Sánchez Leal',
+  correo: 'pedro.sanchez@demo.test',
+  celular: '8120000013',
+};
+
+/** The seed's other client vacante (Laura's), where Ana also applies in section E (HU-R8, «Otras postulaciones»). */
+export const VACANTE_CUMBRES = 'LOGÍSTICA CUMBRES – Ayudante general';

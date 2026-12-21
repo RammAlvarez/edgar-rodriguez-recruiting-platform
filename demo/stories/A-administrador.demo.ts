@@ -102,6 +102,11 @@ test('HU-A2 · Ajustar catálogos', async ({ page }) => {
   await expect(panel(page).getByRole('heading', { name: 'Editar plantilla' })).toBeVisible();
   await paso(page, 'Cierro la plantilla sin cambios');
   await click(panel(page).getByRole('button', { name: 'Cancelar' }));
+
+  await paso(page, 'Los motivos también son catálogos: No apto, Descartado, rechazo de documento y «No me interesa» del cliente');
+  await pestana(page, 'Motivos de No apto');
+  await expect(page.getByRole('tabpanel').getByText('No cumple el perfil')).toBeVisible();
+  await nota(page, 'Los reclutadores los eligen de una lista; «Otro» pide escribirlo. El aviso de privacidad también está aquí (HU-A13)');
 });
 
 test('HU-A3 · Dar de alta un cliente', async ({ page }) => {
@@ -158,9 +163,10 @@ test('HU-A4 · Invitar al contacto del cliente al portal', async ({ page, demo }
   await expect(usuario).toContainText('Cliente');
   await expect(usuario).toContainText(HEB.nombreCorto);
 
-  await paso(page, 'Le llega el correo «Tu acceso al Portal de clientes»; no menciona nómina');
+  await paso(page, 'Le llega el correo «Tu acceso al Portal de clientes», con el aviso de privacidad simplificado; no menciona nómina');
   const mail = await correo(demo, HEB.contacto.correo, 'Portal de clientes', since);
   expect(mail.texto.toLowerCase()).not.toContain('nómina');
+  expect(mail.texto).toContain('Aviso de privacidad');
   await paso(page, 'De vuelta en la App Administración');
 });
 
@@ -219,6 +225,8 @@ test('HU-A6 · Crear una vacante', async ({ page }) => {
   await aviso(page, 'Vacante creada');
   await expect(page.getByRole('heading', { name: VACANTE.nombre })).toBeVisible();
   await expect(page.getByText('Abierta').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: VACANTE.nombre })).toContainText('Visible para el cliente');
+  await nota(page, 'El encabezado dice si el cliente la ve y cuántos usuarios tiene en el portal');
 
   await paso(page, 'Se llama «HEB – Auxiliar de limpieza» (nunca un código) y aparece en la pestaña Vacantes del cliente');
   await menu(page, 'Clientes');

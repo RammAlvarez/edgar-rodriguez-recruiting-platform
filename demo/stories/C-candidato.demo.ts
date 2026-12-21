@@ -32,14 +32,17 @@ test('HU-C1 · Entrar sin contraseña', async ({ page, demo }) => {
   await mostrarCorreo(demo, JUAN.correo, 'Inicia sesión en Mi postulación', `Para entrar a Mi postulación, abre este enlace:\n\n${link}\n\nSi no lo pediste, ignora este correo.`);
   await navega(phone, link);
 
-  await paso(phone, 'La primera vez acepta el aviso de privacidad y autoriza que la empresa vea sus datos cuando lo seleccionen');
+  await paso(phone, 'La primera vez lee el aviso de privacidad: «Continuar» se activa solo al aceptar el tratamiento de sus datos');
   await expect(phone.getByText('Aviso de privacidad integral para candidatos')).toBeVisible();
-  await expect(phone.getByText(/trabajarás para la empresa de la vacante/)).toBeAttached();
+  await expect(phone.getByRole('button', { name: 'Continuar' })).toBeDisabled();
   await marcar(phone.getByRole('checkbox', { name: /He leído el aviso de privacidad/ }));
+
+  await paso(phone, 'Dos autorizaciones opcionales: que la empresa vea sus datos cuando lo seleccionen (la marca) y la bolsa de talento (no)');
   await marcar(phone.getByRole('checkbox', { name: /Autorizo que, cuando me seleccionen/ }));
+  await expect(phone.getByRole('checkbox', { name: /bolsa de talento/ })).not.toBeChecked();
   await click(phone.getByRole('button', { name: 'Continuar' }));
   await expect(phone.getByRole('heading', { name: 'Mi avance' })).toBeVisible();
-  await nota(phone, 'La app abre en Mi avance: lo primero que quiere ver un candidato');
+  await nota(phone, 'La app abre en Mi avance: lo primero que quiere ver un candidato. Las autorizaciones se cambian en Mi perfil');
 
   await paso(page, 'Un enlace ya usado no sirve otra vez: la app deja pedir uno nuevo con el correo');
   const viejo = await demo.ventana('correo');
@@ -68,8 +71,10 @@ test('HU-C2 · Completar mi perfil', async ({ demo }) => {
   await fill(phone.getByLabel('Código postal', { exact: true }), '64000');
   await fill(phone.getByLabel('Municipio', { exact: true }), 'Monterrey');
   await fill(phone.getByLabel('Estado', { exact: true }), 'Nuevo León');
-  await click(phone.getByRole('button', { name: 'Guardar' }));
+  await click(phone.getByRole('button', { name: 'Guardar', exact: true }));
   await aviso(phone, 'Tus datos se guardaron');
+  await expect(phone.getByRole('heading', { name: 'Mis autorizaciones' })).toBeAttached();
+  await nota(phone, 'Más abajo, «Mis autorizaciones»: puede cambiar lo que autorizó en el aviso cuando quiera');
 
   await paso(phone, 'No hay ninguna sección de cuenta bancaria ni menciones de nómina o pago');
   // Inside the app only: the caption itself names what must not be there.
@@ -103,7 +108,7 @@ test('HU-C4 · Seguir mi postulación', async ({ demo }) => {
   await pestanaApp(phone, 'Mi avance');
   await expect(phone.getByRole('heading', { name: VACANTE.nombre })).toBeVisible();
   await expect(phone.getByText('Estás en la etapa de entrevista.')).toBeVisible();
-  await expect(phone.getByText(/Entrevista:.*HEB Monterrey Centro/)).toBeVisible();
+  await expect(phone.getByText(/Entrevista:.*Monterrey Centro/)).toBeVisible();
 
   await paso(phone, 'Abajo, «Te acompaña»: el nombre, el celular y el correo de Mónica');
   await expect(phone.getByText('Te acompaña')).toBeVisible();

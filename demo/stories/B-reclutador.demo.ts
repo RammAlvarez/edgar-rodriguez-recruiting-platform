@@ -1,12 +1,12 @@
 /**
- * Sección B · Reclutador — el día a día (HU-R1 → R2 → A8/R3 → R4 → R5). Mónica works in her own window («reclutadora»);
+ * Sección B · Reclutador — el día a día (HU-R1 → A8/R3 → R4 → R5 → R2 «Mi día»). Mónica works in her own window («reclutadora»);
  * the presenter's window is the Administrador. Snapshot «B» = after section A.
  */
 import { as, firstLink, mails, setupLinkWorks } from '../lib/api.mjs';
 import { monica } from './roles';
 import { ANA, JUAN, LAURA, MONICA, OTRA_VACANTE, VACANTE } from './datos';
 import {
-  DEMO_PASSWORD, ahora, arrastrar, cerrarTodo, aviso, click, correo, escribe, expect, fill, menu, navega, nota, opcion, panel, paso, pestana,
+  DEMO_PASSWORD, ahora, arrastrar, cerrarLista, cerrarTodo, aviso, click, correo, escribe, expect, fill, menu, navega, nota, opcion, panel, paso, pestana,
   presentador, preparado, test, type Page,
 } from './demo';
 
@@ -50,34 +50,12 @@ test('HU-R1 · Activar mi cuenta', async ({ page, demo }) => {
   const menuLateral = r.locator('mat-sidenav');
   await expect(menuLateral).toBeVisible();
 
-  await paso(r, 'Su menú muestra solo Mis vacantes y Mis candidatos: no ve Clientes, Reportes, Usuarios ni Nómina');
+  await paso(r, 'Entra a «Mi día». Su menú muestra solo Mi día, Mis vacantes y Mis candidatos: no ve Clientes, Reportes, Usuarios ni Nómina');
+  await expect(r.getByRole('heading', { name: /^Mi día/ })).toBeVisible();
+  await expect(menuLateral.getByRole('link', { name: 'Mi día' })).toBeVisible();
   await expect(menuLateral.getByRole('link', { name: 'Mis vacantes' })).toBeVisible();
   await expect(menuLateral.getByRole('link', { name: 'Mis candidatos' })).toBeVisible();
   for (const oculto of ['Clientes', 'Reportes', 'Usuarios', 'Nómina']) await expect(menuLateral.getByText(oculto, { exact: true })).toHaveCount(0);
-});
-
-test('HU-R2 · Empezar el día con mis vacantes', async ({ demo }) => {
-  const r = await monica(demo);
-
-  await paso(r, 'Mis vacantes lista solo las vacantes donde Mónica es líder o apoyo');
-  await menu(r, 'Mis vacantes');
-  await expect(r.locator('tr').filter({ hasText: VACANTE.puesto })).toBeVisible();
-  await expect(r.locator('tr').filter({ hasText: OTRA_VACANTE.split(' – ')[1] })).toHaveCount(0);
-
-  await paso(r, 'Cada una muestra estatus, solicitadas contra contratadas y días abierta');
-  const fila = r.locator('tr').filter({ hasText: VACANTE.puesto });
-  await expect(fila).toContainText('Abierta');
-
-  await paso(r, 'La campana muestra sus avisos: «Te asignaron … como líder»');
-  await click(r.getByRole('button', { name: 'Avisos' }));
-  await expect(r.getByRole('menuitem').filter({ hasText: /Te asignaron/ }).first()).toBeVisible();
-  await cerrarTodo(r);
-
-  await paso(r, 'Al abrir la vacante, el Pipeline cuenta los candidatos de cada etapa; no puede crear ni editar vacantes');
-  await click(fila);
-  await expect(r.getByRole('heading', { name: VACANTE.nombre })).toBeVisible();
-  await expect(r.getByRole('button', { name: 'Editar' })).toHaveCount(0);
-  await expect(r.getByRole('button', { name: 'Nueva vacante' })).toHaveCount(0);
 });
 
 test('HU-A8 · Capturar el primer candidato (Administrador)', async ({ page, demo }) => {
@@ -164,54 +142,53 @@ test('HU-R4 · Mover candidatos en el Kanban', async ({ demo }) => {
   await arrastrar(tarjeta(r, JUAN.prosa), columna(r, 'contacted'));
   await expect(columna(r, 'contacted')).toContainText(JUAN.prosa);
 
-  await paso(r, 'Y de Contactado a Entrevista: se abre «Programar entrevista» (aquí lo cierra; la programa en el perfil)');
-  await arrastrar(tarjeta(r, JUAN.prosa), columna(r, 'interview'));
-  await expect(columna(r, 'interview')).toContainText(JUAN.prosa);
-  await click(panel(r).getByRole('button', { name: 'Cancelar' }));
-  await aviso(r, 'quedó en Entrevista sin entrevista programada');
-
-  await paso(r, 'Mover a No apto o Descartado pide un motivo (aquí lo cancela: Ana sigue en proceso)');
+  await paso(r, 'No apto y Descartado están juntos en «Cerrados». Soltar ahí pide un motivo de una lista (aquí lo cancela: Ana sigue en proceso)');
   await arrastrar(tarjeta(r, ANA.prosa), columna(r, 'not_suitable'));
   const dialogo = r.getByRole('dialog').filter({ hasText: `No apto: ${ANA.prosa}` });
-  await expect(dialogo.getByLabel('Motivo')).toBeVisible();
+  await click(dialogo.getByRole('combobox', { name: 'Motivo' }));
+  await expect(r.getByRole('option', { name: 'No cumple el perfil' })).toBeVisible();
+  await expect(r.getByRole('option', { name: 'Otro' })).toBeVisible();
+  await cerrarLista(r);
   await click(dialogo.getByRole('button', { name: 'Cancelar' }));
   await expect(columna(r, 'new')).toContainText(ANA.prosa);
+  await nota(r, 'Los motivos son un catálogo que el Administrador edita en Catálogos; «Otro» pide el texto');
 
-  await paso(r, 'La pestaña Historial de Juan muestra cada cambio de etapa con fecha y autor');
-  await click(tarjeta(r, JUAN.prosa).getByRole('button', { name: 'Ver perfil' }));
-  await pestana(r, 'Historial');
-  await expect(r.getByRole('tabpanel').getByText(/Entrevista/).first()).toBeVisible();
-  await expect(r.getByRole('tabpanel').getByText(MONICA.nombre).first()).toBeVisible();
+  await paso(r, 'Sin arrastrar: «Mover a…» en la tarjeta de Ana → Contactado');
+  await click(r.getByRole('button', { name: `Mover a… ${ANA.prosa}` }));
+  await click(r.getByRole('menuitem', { name: 'Mover a Contactado' }));
+  await expect(columna(r, 'contacted')).toContainText(ANA.prosa);
 });
 
 test('HU-R5 · Programar una entrevista y escribir notas', async ({ demo }) => {
   const r = await monica(demo);
-  if ((await r.getByRole('heading', { name: new RegExp(JUAN.prosa) }).count()) === 0) {
-    await menu(r, 'Mis candidatos');
-    await click(r.locator('tr').filter({ hasText: JUAN.nombre }).first());
-  }
+  await abrirVacante(r, true);
+  await pestana(r, 'Pipeline');
 
-  await paso(r, 'Perfil del candidato → Entrevistas → Programar entrevista: fecha y entrevistador');
-  await pestana(r, 'Entrevistas');
-  await click(r.getByRole('button', { name: 'Programar entrevista' }));
+  await paso(r, 'Arrastra a Juan a Entrevista: se abre «Programar entrevista», con Mónica como entrevistadora y el sitio de HEB como lugar');
+  await arrastrar(tarjeta(r, JUAN.prosa), columna(r, 'interview'));
+  await expect(columna(r, 'interview')).toContainText(JUAN.prosa);
   const p = panel(r);
+  await expect(p.getByRole('heading', { name: 'Programar entrevista' })).toBeVisible();
+  await expect(p.getByRole('combobox', { name: 'Lugar' })).toHaveValue(/Monterrey Centro/);
   const manana = new Date(Date.now() + 86_400_000);
   const fecha = `${manana.getFullYear()}-${String(manana.getMonth() + 1).padStart(2, '0')}-${String(manana.getDate()).padStart(2, '0')}T10:00`;
   await fill(p.getByLabel('Fecha y hora'), fecha);
 
-  await paso(r, 'La lista de entrevistadores es solo el equipo de reclutamiento');
+  await paso(r, 'Entrevistador: el equipo de reclutamiento o «Con el cliente». Aquí entrevista Gabriela, la gerente de HEB');
   await click(p.getByRole('combobox', { name: 'Entrevistador' }));
   await expect(r.getByRole('option', { name: MONICA.nombre })).toBeVisible();
   await expect(r.getByRole('option', { name: LAURA.nombre })).toBeVisible();
   await expect(r.getByRole('option', { name: /Gabriela/ })).toHaveCount(0);
-  await r.getByRole('option', { name: MONICA.nombre }).click();
-  await fill(p.getByLabel('Lugar'), 'HEB Monterrey Centro, recepción');
+  await r.getByRole('option', { name: 'Con el cliente' }).click();
+  await opcion(p.getByRole('combobox', { name: 'Contacto del cliente' }), /Gabriela Villarreal/);
   await click(p.getByRole('button', { name: 'Guardar' }));
   await aviso(r, 'Entrevista programada');
   await correo(demo, JUAN.correo, 'Tu entrevista');
   await nota(r, 'A Juan le llegó el correo con la fecha, la hora y el lugar ✓');
 
-  await paso(r, 'En Notas escribe una nota con título, lista y negritas');
+  await paso(r, 'En el perfil de Juan, Notas: escribe una nota con título, lista y negritas');
+  await click(tarjeta(r, JUAN.prosa).getByRole('button', { name: 'Ver perfil' }));
+  await expect(r.getByRole('heading', { name: new RegExp(JUAN.prosa) })).toBeVisible();
   const editor = r.locator('[aria-label="Nota"] .ProseMirror');
   await click(editor);
   await click(r.getByRole('button', { name: 'Subtítulo' }));
@@ -233,5 +210,44 @@ test('HU-R5 · Programar una entrevista y escribir notas', async ({ demo }) => {
   const notaGuardada = r.locator('article.note').first();
   await expect(notaGuardada).toContainText('Llamada de primer contacto');
   await expect(notaGuardada).toContainText(MONICA.nombre);
-  await nota(r, 'Nota guardada ✓');
+
+  await paso(r, 'La pestaña Historial muestra cada cambio de etapa con fecha y autor, y los correos que se le enviaron');
+  await pestana(r, 'Historial');
+  await expect(r.getByRole('tabpanel').getByText(/Entrevista/).first()).toBeVisible();
+  await expect(r.getByRole('tabpanel').getByText(MONICA.nombre).first()).toBeVisible();
+  await expect(r.getByRole('tabpanel').getByText(/Correo a/).first()).toBeVisible();
+});
+
+test('HU-R2 · Empezar el día con «Mi día»', async ({ demo }) => {
+  const r = await monica(demo);
+
+  await paso(r, '«Mi día» es su pantalla de inicio: lo que le toca hoy. Mañana entrevistan a Juan');
+  await menu(r, 'Mi día');
+  const entrevistas = r.locator('section').filter({ has: r.getByRole('heading', { name: /Entrevistas de hoy y mañana/ }) });
+  await expect(entrevistas).toContainText(JUAN.prosa);
+  await expect(r.getByRole('heading', { name: /Documentos por revisar/ })).toBeVisible();
+  await expect(r.getByRole('heading', { name: /Comentarios del cliente sin responder/ })).toBeVisible();
+  await expect(r.getByRole('heading', { name: /Respuestas del cliente/ })).toBeVisible();
+  await nota(r, 'También: candidatos detenidos 5 días o más y los que faltan de autorizar sus datos');
+
+  await paso(r, 'Mis vacantes abre en «Activas»: solo las suyas, con su rol y si el cliente las ve («Visible»)');
+  await menu(r, 'Mis vacantes');
+  const fila = r.locator('tr').filter({ hasText: VACANTE.puesto });
+  await expect(fila).toContainText('Visible');
+  await expect(fila).toContainText('Líder');
+  await expect(r.locator('tr').filter({ hasText: OTRA_VACANTE.split(' – ')[1] })).toHaveCount(0);
+  await expect(r.getByRole('button', { name: 'Nueva vacante' })).toHaveCount(0);
+
+  await paso(r, 'La campana: «Te asignaron … como líder». Cada aviso abre la vacante o el candidato en la pestaña correcta');
+  await click(r.getByRole('button', { name: /^Avisos/ }));
+  const asignada = r.getByRole('menuitem').filter({ hasText: /Te asignaron/ }).first();
+  await expect(asignada).toBeVisible();
+  await click(asignada);
+
+  await paso(r, 'En la vacante ve el Pipeline y «Datos de la vacante»; no puede editarla (solo comentar)');
+  await expect(r.getByRole('heading', { name: VACANTE.nombre })).toBeVisible();
+  await expect(r.getByRole('button', { name: 'Editar' })).toHaveCount(0);
+  await pestana(r, 'Datos de la vacante');
+  await expect(r.getByRole('tabpanel').getByText(VACANTE.horario)).toBeVisible();
+  await pestana(r, 'Pipeline');
 });

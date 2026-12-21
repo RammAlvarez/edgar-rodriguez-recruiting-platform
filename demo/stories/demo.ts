@@ -273,6 +273,13 @@ export async function fill(target: Locator, value: string): Promise<void> {
   else await target.fill(value);
 }
 
+/** Pastes a long text into a field at once (a person pastes it; typing it key by key would take minutes). */
+export async function pega(target: Locator, value: string): Promise<void> {
+  await senalar(target);
+  await target.focus();
+  await target.fill(value);
+}
+
 /** Picks an option of a mat-select or a native select (the option itself is not delayed: the list is already open). */
 export async function opcion(select: Locator, option: string | RegExp): Promise<void> {
   await senalar(select);
@@ -366,7 +373,7 @@ async function identity(method: string, body: object): Promise<Record<string, un
 }
 
 /** Tokens for an account: with the demo password (staff), or through an email link (candidates and clients). */
-async function tokens(email: string): Promise<{ idToken: string; refreshToken: string; expiresIn: string }> {
+export async function tokens(email: string): Promise<{ idToken: string; refreshToken: string; expiresIn: string }> {
   try {
     return (await signIn(email)) as { idToken: string; refreshToken: string; expiresIn: string };
   } catch {
