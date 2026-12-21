@@ -9,7 +9,8 @@ import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
-import { DateKeyPipe, MoneyPipe, openSidePanel, TimestampPipe, UiPhone } from '@platform/ui';
+import { confirm, DateKeyPipe, MoneyPipe, openSidePanel, TimestampPipe, UiPhone } from '@platform/ui';
+import { NO_SHOW_BODY, startDue } from './start-check';
 import { DocumentReview } from './document-review';
 import { DocumentChecklist, type ChecklistDocument, type ChecklistItem } from '@platform/ui/document-checklist';
 import type { CandidateDetailDto, InterviewDto, NoteDto, TimelineEntryDto } from '../data/api-types';
@@ -107,6 +108,18 @@ import { urlTab } from '../shell/tab-param';
           <p class="consent-chip">
             <span class="pill negative" matTooltip="El cliente verá solo sus iniciales hasta que el candidato lo autorice en Mi postulación.">Pendiente de autorización</span>
           </p>
+        }
+        @if (startDue(c)) {
+          <!-- PLAN D150 (audit R-22): once the fecha de ingreso arrived. -->
+          <section class="card start-check" role="group" aria-label="¿Se presentó?">
+            <p><strong>¿Se presentó a su ingreso?</strong> <span class="muted">Fecha de ingreso: {{ c.hiredAt | dateKey }}</span></p>
+            <div class="start-actions">
+              <button matButton="filled" type="button" [disabled]="recordingStart()" (click)="recordStart(c, true)">Ingreso confirmado</button>
+              <button matButton="outlined" type="button" class="destructive" [disabled]="recordingStart()" (click)="recordStart(c, false)">No se presentó</button>
+            </div>
+          </section>
+        } @else if (c.startConfirmedAt) {
+          <p class="muted reason">Ingreso confirmado el {{ c.startConfirmedAt | timestamp }}</p>
         }
         @if (c.discardReason) {
           <p class="muted reason">Motivo: {{ c.discardReason }}</p>
@@ -242,6 +255,21 @@ import { urlTab } from '../shell/tab-param';
     }
     .reason {
       margin: -16px 0 16px;
+    }
+    .start-check {
+      margin: -8px 0 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      p {
+        margin: 0;
+      }
+    }
+    .start-actions {
+      display: flex;
+      gap: 8px;
     }
     .client-answers {
       margin: -8px 0 16px;
@@ -488,6 +516,23 @@ export class CandidateDetail {
   };
 
   readonly inviting = signal(false);
+  readonly recordingStart = signal(false);
+  readonly startDue = (c: CandidateDetailDto) => startDue(c);
+
+  /** «¿Se presentó?» (PLAN D150): a no-show asks first; it reopens the plaza. */
+  async recordStart(c: CandidateDetailDto, showedUp: boolean): Promise<void> {
+    if (!showedUp && !(await confirm(this.dialog, { title: `¿${c.displayName} no se presentó?`, body: NO_SHOW_BODY, confirm: 'No se presentó', destructive: true })))
+      return;
+    this.recordingStart.set(true);
+    try {
+      await this.repo.recordStart(c.id, showedUp);
+      this.snack.open(showedUp ? 'Ingreso confirmado.' : 'Registrado: no se presentó. La plaza vuelve a estar en proceso.', undefined, { duration: 5000 });
+    } catch (e) {
+      this.snack.open(apiMessage(e, 'No se pudo registrar el ingreso.'), undefined, { duration: 6000 });
+    } finally {
+      this.recordingStart.set(false);
+    }
+  }
 
   /** PLAN D134: emails the missing, rejected or expired required documents; once a day (the API says so otherwise). */
   async remind(c: CandidateDetailDto): Promise<void> {

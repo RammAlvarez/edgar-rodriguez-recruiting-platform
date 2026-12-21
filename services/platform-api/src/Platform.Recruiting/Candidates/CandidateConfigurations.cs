@@ -18,6 +18,7 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
                 "stage NOT IN ('not_suitable', 'discarded') OR discard_reason IS NOT NULL");
             t.HasCheckConstraint("ck_candidates_hired", "is_hired = (stage = 'hired') AND (stage <> 'hired' OR hired_at IS NOT NULL)");
             t.HasCheckConstraint("ck_candidates_salary", "offered_salary IS NULL OR offered_salary >= 0");
+            t.HasCheckConstraint("ck_candidates_start_confirmed", "start_confirmed_at IS NULL OR stage = 'hired'");
         });
         b.HasIdentityAndUid();
         b.HasStamps();
@@ -32,6 +33,7 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         b.HasOne<Person>().WithMany().HasForeignKey(c => c.PersonId).HasPrincipalKey(p => p.Uid).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<JobOpening>().WithMany().HasForeignKey(c => c.JobOpeningId).HasPrincipalKey(o => o.Uid).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<User>().WithMany().HasForeignKey(c => c.RecruiterId).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<User>().WithMany().HasForeignKey(c => c.StartConfirmedBy).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

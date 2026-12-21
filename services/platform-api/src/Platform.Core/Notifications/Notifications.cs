@@ -48,6 +48,12 @@ public enum NotificationKind
     /// not (PLAN D148).
     /// </summary>
     HiredElsewhere,
+
+    /// <summary>
+    /// «¿Se presentó …?»: the fecha de ingreso of a hire passed with no start recorded; told once to the application's recruiter and the
+    /// vacante's líder by the daily job (PLAN D150).
+    /// </summary>
+    StartToConfirm,
 }
 
 /// <summary>

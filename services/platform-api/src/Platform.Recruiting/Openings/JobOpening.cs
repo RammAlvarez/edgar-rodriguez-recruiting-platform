@@ -36,6 +36,12 @@ public enum OpeningEventKind
 
     /// <summary>PLAN D133: a hire was undone (D109); the reason is kept.</summary>
     HireUndone,
+
+    /// <summary>PLAN D150: the hire started on the fecha de ingreso («Ingreso confirmado»).</summary>
+    StartConfirmed,
+
+    /// <summary>PLAN D150: the hire did not show up on the fecha de ingreso; the plaza opens again. Told in the client digest.</summary>
+    StartNoShow,
 }
 
 /// <summary>

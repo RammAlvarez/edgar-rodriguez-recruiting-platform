@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
@@ -31,6 +31,7 @@ import { DaysPipe } from '../data/days';
 import { urlTab } from '../shell/tab-param';
 import { replyToast } from './reply-toast';
 import { visibilityChip } from './visibility';
+import { closeRemainingBody, closeRemainingToast } from '../candidates/start-check';
 
 /**
  * «Detalle de vacante» (SPEC §4.1, ARCHITECTURE §9 2a): "Cliente – Puesto", status, counters, líder; tabs Pipeline (Kanban),
@@ -111,6 +112,12 @@ import { visibilityChip } from './visibility';
               @if (o.status === 'open' || o.status === 'in_progress' || o.status === 'paused') {
                 <button mat-menu-item type="button" (click)="setStatus(o, 'cancelled')">
                   <mat-icon fontSet="material-symbols-outlined">cancel</mat-icon><span>Cancelar vacante</span>
+                </button>
+              }
+              @if (o.status === 'filled' && remaining().length) {
+                <!-- PLAN D150: the leftover applications of a Cubierta vacante. -->
+                <button mat-menu-item type="button" (click)="closeRemaining(o)">
+                  <mat-icon fontSet="material-symbols-outlined">group_remove</mat-icon><span>Cerrar a los demás ({{ remaining().length }})</span>
                 </button>
               }
               @if (o.status === 'paused' || o.status === 'cancelled') {
@@ -360,7 +367,11 @@ export class OpeningDetail {
     days: (c) => c.daysInProcess,
   };
   readonly pager = new Pager();
-  readonly candidates = inject(CandidatesRepository).list(() => this.openingId);
+  private readonly candidatesRepo = inject(CandidatesRepository);
+  readonly candidates = this.candidatesRepo.list(() => this.openingId);
+  /** Applications still in process (Nuevo … Apto), for «Cerrar a los demás» (PLAN D150). */
+  readonly remaining = computed(() =>
+    (this.candidates.value() ?? []).filter((c) => ['new', 'contacted', 'interview', 'suitable'].includes(c.stage)));
   readonly events = this.repo.events(() => this.openingId);
   readonly comments = this.repo.comments(() => this.openingId);
   private readonly catalogs = inject(CatalogsRepository).catalogs();
@@ -445,6 +456,8 @@ export class OpeningDetail {
       lead_changed: 'star',
       candidate_hired: 'how_to_reg',
       hire_undone: 'undo',
+      start_confirmed: 'badge',
+      start_no_show: 'person_off',
     };
     return icons[e.kind];
   }
@@ -468,6 +481,10 @@ export class OpeningDetail {
         return `${e.candidateName ?? 'Candidato'} contratado`;
       case 'hire_undone':
         return `Contratación deshecha: ${e.candidateName ?? 'candidato'}` + (e.reason ? ` · ${e.reason}` : '');
+      case 'start_confirmed':
+        return `Ingreso confirmado: ${e.candidateName ?? 'candidato'}`;
+      case 'start_no_show':
+        return `${e.candidateName ?? 'Candidato'} no se presentó a su ingreso; la plaza vuelve a estar en proceso`;
       default:
         return '';
     }
@@ -502,6 +519,19 @@ export class OpeningDetail {
   }
 
   /** Each confirmation says what happens to the candidates and the interviews; reopening asks too (PLAN D118). */
+  /** «Cerrar a los demás» (PLAN D150, audit A-12): Descartado «Vacante cubierta», with a closing email each (D151). */
+  async closeRemaining(o: OpeningDetailDto): Promise<void> {
+    if (!(await confirm(this.dialog, { title: '¿Cerrar a los demás candidatos?', body: closeRemainingBody(this.remaining().length),
+      confirm: 'Cerrar a los demás', destructive: true })))
+      return;
+    try {
+      const r = await this.candidatesRepo.closeRemaining(o.id);
+      this.snack.open(closeRemainingToast(Number(r.closed), Number(r.emailed)), undefined, { duration: 6000 });
+    } catch (e) {
+      this.snack.open(apiMessage(e, 'No se pudieron cerrar las postulaciones.'), undefined, { duration: 6000 });
+    }
+  }
+
   async setStatus(o: OpeningDetailDto, status: OpeningStatus): Promise<void> {
     let reason: string | null = null;
     if (status === 'paused' || status === 'cancelled') {

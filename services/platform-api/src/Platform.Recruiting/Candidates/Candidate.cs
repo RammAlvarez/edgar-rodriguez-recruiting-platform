@@ -50,6 +50,13 @@ public sealed class Candidate : IStamped
     public string? ReferredBy { get; set; }
     public string? DiscardReason { get; set; }
 
+    /// <summary>
+    /// «Ingreso confirmado» (PLAN D150, audit R-22): when staff recorded that the hire started on the fecha de ingreso, and who. A
+    /// no-show is not stored here: the application becomes Descartado «No se presentó a su ingreso».
+    /// </summary>
+    public DateTimeOffset? StartConfirmedAt { get; set; }
+    public Guid? StartConfirmedBy { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }

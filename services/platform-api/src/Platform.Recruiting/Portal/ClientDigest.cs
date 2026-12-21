@@ -41,7 +41,7 @@ internal sealed class ClientOpeningVisitConfiguration : IEntityTypeConfiguration
 
 /// <summary>A vacante's news in one client digest (PLAN D146).</summary>
 public sealed record ClientDigestOpening(Guid OpeningId, string Name, IReadOnlyList<string> Presented, int Replies,
-    IReadOnlyList<ClientDigestHire> Hires, OpeningStatus? Status, string? StatusReason);
+    IReadOnlyList<ClientDigestHire> Hires, OpeningStatus? Status, string? StatusReason, IReadOnlyList<string>? NoShows = null);
 
 public sealed record ClientDigestHire(string Name, DateOnly? StartsAt);
 
@@ -147,14 +147,23 @@ public static class ClientDigest
             .OrderByDescending(e => e.OccurredAt).ThenByDescending(e => e.Id)
             .Select(e => new { e.JobOpeningId, e.ToStatus, e.Reason }).ToListAsync(ct);
 
-        var people = await db.Set<Candidate>().AsNoTracking().Where(c => fresh.Contains(c.Uid) || hireEvents.Contains(c.Uid))
+        // PLAN D150: a hire who did not show up on the fecha de ingreso; the plaza is open again.
+        var noShowEvents = await db.Set<JobOpeningEvent>().AsNoTracking()
+            .Where(e => ids.Contains(e.JobOpeningId) && e.Kind == OpeningEventKind.StartNoShow && e.CandidateId != null
+                && e.OccurredAt > since && e.OccurredAt <= until)
+            .Select(e => e.CandidateId!.Value).Distinct().ToListAsync(ct);
+
+        var people = await db.Set<Candidate>().AsNoTracking()
+            .Where(c => fresh.Contains(c.Uid) || hireEvents.Contains(c.Uid) || noShowEvents.Contains(c.Uid))
             .Join(db.Set<Person>(), c => c.PersonId, p => p.Uid,
-                (c, p) => new { c.Uid, c.JobOpeningId, c.Stage, c.HiredAt, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal })
+                (c, p) => new { c.Uid, c.PersonId, c.JobOpeningId, c.Stage, c.HiredAt, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal })
             .ToListAsync(ct);
+        var authorized = await PrivacyNotices.TransferAuthorizedAsync(db,
+            people.Where(p => noShowEvents.Contains(p.Uid)).Select(p => p.PersonId).Distinct().ToList(), ct);
         string NameOf(Guid id)
         {
             var p = people.Single(x => x.Uid == id);
-            return presentedAt.ContainsKey(id)
+            return presentedAt.ContainsKey(id) || (noShowEvents.Contains(id) && authorized.Contains(p.PersonId))
                 ? PersonText.Prose(p.FirstNames, p.LastNamePaternal, p.LastNameMaternal)
                 : ClientPortalEndpoints.Initials(p.FirstNames, p.LastNamePaternal);
         }
@@ -170,10 +179,12 @@ public static class ClientDigest
             var status = statusEvents.FirstOrDefault(e => e.JobOpeningId == o.Uid);
             var told = status is not null && status.ToStatus == o.Status ? status : null;
             var count = replies.GetValueOrDefault(o.Uid);
-            if (presented.Count == 0 && hires.Count == 0 && count == 0 && told is null)
+            var noShows = people.Where(p => p.JobOpeningId == o.Uid && noShowEvents.Contains(p.Uid) && p.Stage == CandidateStage.Discarded)
+                .Select(p => NameOf(p.Uid)).Order(StringComparer.CurrentCulture).ToList();
+            if (presented.Count == 0 && hires.Count == 0 && count == 0 && told is null && noShows.Count == 0)
                 continue;
             result.Add(new ClientDigestOpening(o.Uid, o.PositionName, presented, count, hires, told?.ToStatus,
-                told?.ToStatus == OpeningStatus.Filled ? null : told?.Reason));
+                told?.ToStatus == OpeningStatus.Filled ? null : told?.Reason, noShows));
         }
         return result;
     }
@@ -223,6 +234,8 @@ public static class ClientDigest
                 lines.Add($"{o.Replies} {People(o.Replies, "mensaje nuevo del equipo", "mensajes nuevos del equipo")} en Comentarios");
             foreach (var h in o.Hires)
                 lines.Add(h.StartsAt is { } d ? $"Contratado: {h.Name}, ingresa el {d.ToString("dd/MM/yyyy", es)}" : $"Contratado: {h.Name}");
+            foreach (var n in o.NoShows ?? [])
+                lines.Add($"No se presentó a su ingreso: {n}. La plaza vuelve a estar en proceso; seguimos buscando.");
             if (o.Status is { } s)
                 lines.Add((s switch
                 {

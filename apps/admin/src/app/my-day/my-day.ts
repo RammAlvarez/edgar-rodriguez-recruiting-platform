@@ -33,6 +33,13 @@ export const MY_DAY_EMPTY = {
   authorization: 'Todos tus candidatos Apto o Contratado autorizaron compartir sus datos con el cliente.',
 } as const;
 
+/** «Fecha de ingreso: lunes 4/1»: the fecha de ingreso of a «¿Se presentó?» row (PLAN D150). */
+export function startLine(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const weekday = new Intl.DateTimeFormat('es-MX', { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)));
+  return `Fecha de ingreso: ${weekday} ${d}/${m}`;
+}
+
 /** The page's line under the title: what needs attention today, or that nothing does. */
 export function myDaySummary(counts: {
   interviews: number;
@@ -40,10 +47,12 @@ export function myDaySummary(counts: {
   documents: number;
   comments: number;
   responses?: number;
+  starts?: number;
   stalled: number;
   authorization: number;
 }): string {
   const parts = [
+    counts.starts ? `${counts.starts} ${counts.starts === 1 ? 'ingreso' : 'ingresos'} por confirmar` : null,
     counts.interviews ? `${counts.interviews} ${counts.interviews === 1 ? 'entrevista' : 'entrevistas'}` : null,
     counts.awaiting ? `${counts.awaiting} sin resultado` : null,
     counts.documents ? `${counts.documents} con documentos por revisar` : null,

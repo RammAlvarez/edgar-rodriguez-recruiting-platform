@@ -10,6 +10,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 import { ClientPortal, OPENING_STATUS, SOURCE, STAGE, type ClientCandidateDto } from '../data/portal';
 import { CandidateResponse } from './candidate-response';
 import { CommentThread } from './comment-thread';
+import { missingDocumentsText } from './news';
 
 /**
  * Vacante detail of the portal (SPEC §4.6): the candidate list — before Apto only initials, fuente, etapa and fecha de
@@ -94,6 +95,9 @@ import { CommentThread } from './comment-thread';
                         }
                         @if (c.offeredSalary) {
                           <span>Sueldo ofrecido: <strong>{{ c.offeredSalary | money: true }}</strong></span>
+                        }
+                        @if (missing(c); as text) {
+                          <span class="pending">{{ text }}</span>
                         }
                       </div>
                     } @else if (c.pendingAuthorization) {
@@ -249,6 +253,11 @@ export class OpeningDetail {
 
   stageOf(c: ClientCandidateDto) {
     return STAGE[c.stage];
+  }
+
+  /** PLAN D150: a hire's required documents still missing, by name. */
+  missing(c: ClientCandidateDto): string | null {
+    return missingDocumentsText(c.missingDocuments);
   }
 
   sourceOf(c: ClientCandidateDto): string {

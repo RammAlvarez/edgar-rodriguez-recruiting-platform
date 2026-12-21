@@ -71,8 +71,21 @@ public sealed class DocumentExpiryJob(DbContext db, IClock clock) : IJob
                     $"{clients.GetValueOrDefault(o.ClientId)} – {o.PositionName}: {days} días sin actividad",
                     "Nadie movió candidatos ni editó la vacante en más de una semana.", await OpeningLinkAsync(o.LeadRecruiterId.Value, o.Id, ct)), now, ct);
         }
+        // PLAN D150: «¿Se presentó …?» once a hire's fecha de ingreso arrived with no start recorded — once per hire, to the
+        // application's recruiter and the vacante's líder.
+        var starts = await AfterHire.ToConfirm(db, db.Set<Candidate>(), today)
+            .Join(db.Set<JobOpening>(), c => c.JobOpeningId, o => o.Uid, (c, o) => new { c.Uid, c.PersonId, c.RecruiterId, o.LeadRecruiterId, c.HiredAt })
+            .Join(db.Set<Person>(), x => x.PersonId, p => p.Uid, (x, p) => new { x.Uid, x.RecruiterId, x.LeadRecruiterId, x.HiredAt, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal })
+            .AsNoTracking().ToListAsync(ct);
+        var startsTold = 0;
+        foreach (var c in starts)
+            foreach (var user in new[] { c.RecruiterId, c.LeadRecruiterId }.OfType<Guid>().Distinct())
+                startsTold += await Notifier.NotifyAsync(db, [user],
+                    new NotificationDraft(NotificationKind.StartToConfirm, $"start-to-confirm:{c.Uid}",
+                        $"¿Se presentó {PersonText.Prose(c.FirstNames, c.LastNamePaternal, c.LastNameMaternal)}?", $"Su fecha de ingreso fue el {c.HiredAt:dd/MM/yyyy}. Registra si ingresó o no se presentó.",
+                        await CandidateLinkAsync(user, c.Uid, ct)), now, ct);
         await db.SaveChangesAsync(ct);
-        return new { documentsTold = told, idleOpeningsTold = idleTold };
+        return new { documentsTold = told, idleOpeningsTold = idleTold, startsTold };
     }
 
     private async Task<string> CandidateLinkAsync(Guid userId, Guid candidateId, CancellationToken ct) =>

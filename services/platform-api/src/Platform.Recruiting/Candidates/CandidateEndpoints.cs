@@ -59,6 +59,7 @@ public static class CandidateEndpoints
         CandidateInvitation.Map(g);
         CandidateReminders.Map(g);
         OtherApplications.Map(g);
+        AfterHire.Map(g, v1);
         return v1;
     }
 
@@ -141,7 +142,7 @@ public static class CandidateEndpoints
             c.RecruiterId, recruiter, c.Source, c.Stage, c.IsSuitable, c.IsHired, c.CapturedAt, c.HiredAt, c.DaysInProcess(clock.Today()),
             c.OfferedSalary, c.Comments, c.DiscardReason, PersonText.Prose(person.FirstNames, person.LastNamePaternal, person.LastNameMaternal),
             (await PrivacyNotices.TransferAuthorizedAsync(db, [c.PersonId], ct)).Count > 0, c.ReferredBy, invited, null,
-            (await Portal.ClientResponses.OfAsync(db, [c.Uid], ct))[c.Uid].ToList());
+            (await Portal.ClientResponses.OfAsync(db, [c.Uid], ct))[c.Uid].ToList(), c.StartConfirmedAt);
     }
 
     private static async Task<IResult> Create(CreateCandidateRequest r, DbContext db, RequestContext ctx, IClock clock,
@@ -274,6 +275,11 @@ public static class CandidateEndpoints
         };
         c.IsHired = r.Stage == CandidateStage.Hired;
         c.HiredAt = c.IsHired ? r.HiredAt : null;
+        if (!c.IsHired)
+        {
+            c.StartConfirmedAt = null;
+            c.StartConfirmedBy = null;
+        }
         c.DiscardReason = discards ? reason : null;
         // PLAN D133: the vacante's «Actividad» logs its hires and undone hires.
         if (c.IsHired)

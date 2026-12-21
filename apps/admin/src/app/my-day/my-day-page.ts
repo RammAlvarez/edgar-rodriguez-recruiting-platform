@@ -8,11 +8,11 @@ import type { MyDayCandidateDto } from '../data/api-types';
 import { STAGE } from '../data/recruiting-labels';
 import { MyDayRepository } from '../data/recruiting-repositories';
 import { CoverMode } from '../shell/cover-mode';
-import { interviewWhen, isPast, MY_DAY_EMPTY, myDaySummary, stageAge } from './my-day';
+import { interviewWhen, isPast, MY_DAY_EMPTY, myDaySummary, stageAge, startLine } from './my-day';
 
 /**
  * «Mi día» (PLAN D142, audit §9 #12: R-3, R-23): the recruiter's start screen — today's and tomorrow's interviews (and those
- * waiting for a result), uploads to review, client comments without a reply, the client's answers about Apto candidates (D145), candidates stalled for 5 days or more, and Apto
+ * waiting for a result), hires whose start is to confirm («¿Se presentó?», D150), uploads to review, client comments without a reply, the client's answers about Apto candidates (D145), candidates stalled for 5 days or more, and Apto
  * without the client-transfer consent (D129). Every row opens the screen and tab where the work is done. An Administrador
  * covering a recruiter sees hers (the API scopes it by X-Acting-For).
  */
@@ -37,6 +37,23 @@ import { interviewWhen, isPast, MY_DAY_EMPTY, myDaySummary, stageAge } from './m
       @if (day.value(); as d) {
         <p class="summary">{{ summary() }}</p>
         <div class="sections">
+          @if (d.startsToConfirm.length) {
+            <!-- PLAN D150 (audit R-22): hires whose fecha de ingreso arrived; answered on the profile. -->
+            <section class="list-card" aria-labelledby="h-starts">
+              <h2 id="h-starts"><mat-icon fontSet="material-symbols-outlined">how_to_reg</mat-icon>¿Se presentó?
+                <span class="count">{{ d.startsToConfirm.length }}</span></h2>
+              @for (s of d.startsToConfirm; track s.candidateId) {
+                <a class="row" [routerLink]="['/mis-candidatos', s.candidateId]">
+                  <span class="grow">
+                    <strong>{{ s.candidateName }}</strong>
+                    <span class="muted line">{{ s.openingName }} · {{ startLine(s.startDate) }}</span>
+                  </span>
+                  <span class="pill tertiary">Confirmar ingreso</span>
+                </a>
+              }
+            </section>
+          }
+
           <section class="list-card" aria-labelledby="h-interviews">
             <h2 id="h-interviews"><mat-icon fontSet="material-symbols-outlined">event</mat-icon>Entrevistas de hoy y mañana
               <span class="count">{{ d.interviews.length }}</span></h2>
@@ -261,6 +278,7 @@ export class MyDayPage {
     const d = this.day.value();
     return d
       ? myDaySummary({
+          starts: d.startsToConfirm.length,
           interviews: d.interviews.length,
           awaiting: d.awaitingResult.length,
           documents: d.documentsToReview.length,
@@ -271,6 +289,8 @@ export class MyDayPage {
         })
       : '';
   });
+
+  readonly startLine = startLine;
 
   when(at: Date | string): string {
     return interviewWhen(at);

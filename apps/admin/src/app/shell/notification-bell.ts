@@ -27,6 +27,7 @@ const ICON = {
   unanswered_comments: 'mark_chat_unread',
   client_response: 'thumbs_up_down',
   hired_elsewhere: 'work_history',
+  start_to_confirm: 'how_to_reg',
 } as const;
 
 export interface NotificationDay {

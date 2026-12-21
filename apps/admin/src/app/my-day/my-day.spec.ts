@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interviewWhen, isPast, myDaySummary, MY_DAY_EMPTY, stageAge } from './my-day';
+import { interviewWhen, isPast, myDaySummary, MY_DAY_EMPTY, stageAge, startLine } from './my-day';
 
 describe('Mi día helpers (PLAN D142)', () => {
   // Monday 4 January 2027, 9:00 in Monterrey.
@@ -26,6 +26,10 @@ describe('Mi día helpers (PLAN D142)', () => {
     expect(myDaySummary({ interviews: 2, awaiting: 0, documents: 1, comments: 1, stalled: 3, authorization: 0 })).toBe(
       'Pendientes: 2 entrevistas · 1 con documentos por revisar · 1 comentario del cliente · 3 detenidos.',
     );
+    expect(myDaySummary({ starts: 1, interviews: 0, awaiting: 0, documents: 0, comments: 0, stalled: 0, authorization: 0 })).toBe(
+      'Pendientes: 1 ingreso por confirmar.',
+    );
+    expect(startLine('2027-01-04')).toBe('Fecha de ingreso: lunes 4/1');
     expect(myDaySummary({ interviews: 0, awaiting: 0, documents: 0, comments: 0, stalled: 0, authorization: 0 })).toBe(
       'Todo al día. Revisa tus vacantes para capturar más candidatos.',
     );

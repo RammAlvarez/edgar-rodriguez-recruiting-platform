@@ -50,6 +50,8 @@ public sealed record ClientOpeningDto(
 /// <see cref="PendingAuthorization"/> true («Pendiente de autorización del candidato»), with the fecha de ingreso of a hire.
 /// <see cref="Response"/>: the client's answer in force about an identified candidate; <see cref="CanRespond"/>: an identified
 /// Apto on a vacante not cancelled may be answered (PLAN D145). <see cref="IsNew"/>: presented since the user's last visit (D146).
+/// <see cref="MissingDocuments"/>: for an identified hire, the names of the template's required documents not yet delivered
+/// (pending, rejected or expired) — names only, never the files nor the reasons (PLAN D150, audit C-5).
 /// </summary>
 public sealed record ClientCandidateDto(
     Guid Id,
@@ -65,7 +67,8 @@ public sealed record ClientCandidateDto(
     bool PendingAuthorization = false,
     ClientResponseDto? Response = null,
     bool CanRespond = false,
-    bool IsNew = false);
+    bool IsNew = false,
+    IReadOnlyList<string>? MissingDocuments = null);
 
 /// <summary>
 /// «Datos de la vacante» in the portal (audit C-4, PLAN D144): the client-safe terms of their own job order — puesto, vacantes
@@ -405,8 +408,13 @@ public static class ClientPortalEndpoints
             // A hire shows the fecha de ingreso, not the past interview nor the documents % (PLAN D105).
             if (r.c.Stage == CandidateStage.Hired)
             {
+                var missing = await DocumentEndpoints.Checklist(db, r.c.PersonId, templateId, clock.Today(), withReviewers: false, ct) is { } list
+                    ? list.Items.Where(i => i.InTemplate && i.IsRequired
+                        && i.Current?.Status is not (DocumentStatus.Delivered or DocumentStatus.Validated)).Select(i => i.NameEs).ToList()
+                    : [];
                 candidates.Add(new ClientCandidateDto(r.c.Uid, true, name, r.c.Source, r.c.Stage, r.c.CapturedAt, r.c.OfferedSalary,
-                    null, null, r.c.HiredAt, Response: responses[r.c.Uid].FirstOrDefault(), IsNew: fresh.Contains(r.c.Uid)));
+                    null, null, r.c.HiredAt, Response: responses[r.c.Uid].FirstOrDefault(), IsNew: fresh.Contains(r.c.Uid),
+                    MissingDocuments: missing));
                 continue;
             }
             // The next pending interview, otherwise the latest one held (never a cancelled one: filtered above).

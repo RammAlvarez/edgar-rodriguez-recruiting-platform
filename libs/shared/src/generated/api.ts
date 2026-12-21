@@ -82,6 +82,22 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/openings/{id}/close-remaining": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CloseRemainingCandidates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff": {
         parameters: {
             query?: never;
@@ -1244,6 +1260,22 @@ export type paths = {
         get: operations["ListApplicationsOfPerson"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/candidates/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecordCandidateStart"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2779,6 +2811,8 @@ export type components = {
             invitationSentAt: Date | null;
             emailedTo: null | string;
             clientResponses?: null | components["schemas"]["ClientResponseDto"][];
+            /** Format: date-time */
+            startConfirmedAt?: Date | null;
         };
         CandidateDocumentsDto: {
             /** Format: uuid */
@@ -2965,6 +2999,7 @@ export type components = {
             canRespond: boolean;
             /** @default false */
             isNew: boolean;
+            missingDocuments?: null | string[];
         };
         ClientCommentDto: {
             /** Format: uuid */
@@ -3125,6 +3160,12 @@ export type components = {
             clientId: string;
             clientName: string;
             metrics: components["schemas"]["SummaryMetricsDto"];
+        };
+        CloseRemainingResultDto: {
+            /** Format: int32 */
+            closed: number | string;
+            /** Format: int32 */
+            emailed: number | string;
         };
         /** @enum {unknown} */
         ConceptCalc: "fixed_amount" | "qty_times_hourly_rate" | "qty_times_hourly_rate_x2" | "qty_times_hourly_rate_x3" | "qty_times_daily_salary_x2" | "percent_of_daily_salary" | "per_day_worked" | "manual";
@@ -3790,6 +3831,7 @@ export type components = {
             pendingAuthorization: components["schemas"]["MyDayCandidateDto"][];
             /** Format: int32 */
             stalledDays: number | string;
+            startsToConfirm: components["schemas"]["MyDayStartDto"][];
         };
         MyDayInterviewDto: {
             /** Format: uuid */
@@ -3805,6 +3847,16 @@ export type components = {
             location: null | string;
             interviewer: null | string;
             tomorrow: boolean;
+        };
+        MyDayStartDto: {
+            /** Format: uuid */
+            candidateId: string;
+            candidateName: string;
+            /** Format: uuid */
+            openingId: string;
+            openingName: string;
+            /** Format: date */
+            startDate: DateKey;
         };
         NewContactFields: {
             fullName: string;
@@ -3841,7 +3893,7 @@ export type components = {
             read: boolean;
         };
         /** @enum {unknown} */
-        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment" | "opening_status_changed" | "work_reassigned" | "profile_completed" | "unanswered_comments" | "client_response" | "hired_elsewhere";
+        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment" | "opening_status_changed" | "work_reassigned" | "profile_completed" | "unanswered_comments" | "client_response" | "hired_elsewhere" | "start_to_confirm";
         NotificationsDto: {
             /** Format: int32 */
             unread: number | string;
@@ -3937,7 +3989,7 @@ export type components = {
             candidateName: null | string;
         };
         /** @enum {unknown} */
-        OpeningEventKind: "created" | "edited" | "status_changed" | "recruiter_assigned" | "recruiter_removed" | "lead_changed" | "candidate_hired" | "hire_undone";
+        OpeningEventKind: "created" | "edited" | "status_changed" | "recruiter_assigned" | "recruiter_removed" | "lead_changed" | "candidate_hired" | "hire_undone" | "start_confirmed" | "start_no_show";
         OpeningListItemDto: {
             /** Format: uuid */
             id: string;
@@ -4969,6 +5021,9 @@ export type components = {
             losses: components["schemas"]["FunnelLossDto"][];
             clientDeclines: components["schemas"]["ClientDeclinesDto"];
         };
+        StartRequest: {
+            showedUp: boolean;
+        };
         StatusPeriodDto: {
             /** Format: uuid */
             id: string;
@@ -5279,6 +5334,7 @@ export type ClientResponseDto = components['schemas']['ClientResponseDto'];
 export type ClientResponseKind = components['schemas']['ClientResponseKind'];
 export type ClientResponseRequest = components['schemas']['ClientResponseRequest'];
 export type ClientSummaryDto = components['schemas']['ClientSummaryDto'];
+export type CloseRemainingResultDto = components['schemas']['CloseRemainingResultDto'];
 export type ConceptCalc = components['schemas']['ConceptCalc'];
 export type ConceptKind = components['schemas']['ConceptKind'];
 export type ConfirmDocumentRequest = components['schemas']['ConfirmDocumentRequest'];
@@ -5357,6 +5413,7 @@ export type MyDayCommentDto = components['schemas']['MyDayCommentDto'];
 export type MyDayDocumentsDto = components['schemas']['MyDayDocumentsDto'];
 export type MyDayDto = components['schemas']['MyDayDto'];
 export type MyDayInterviewDto = components['schemas']['MyDayInterviewDto'];
+export type MyDayStartDto = components['schemas']['MyDayStartDto'];
 export type NewContactFields = components['schemas']['NewContactFields'];
 export type NoteDto = components['schemas']['NoteDto'];
 export type NoteRequest = components['schemas']['NoteRequest'];
@@ -5470,6 +5527,7 @@ export type SourcesReportDto = components['schemas']['SourcesReportDto'];
 export type StaffOptionDto = components['schemas']['StaffOptionDto'];
 export type StageCountDto = components['schemas']['StageCountDto'];
 export type StageFunnelReportDto = components['schemas']['StageFunnelReportDto'];
+export type StartRequest = components['schemas']['StartRequest'];
 export type StatusPeriodDto = components['schemas']['StatusPeriodDto'];
 export type StatusPeriodRequest = components['schemas']['StatusPeriodRequest'];
 export type StatutoryHolidaysRequest = components['schemas']['StatutoryHolidaysRequest'];
@@ -5623,6 +5681,46 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CloseRemainingCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseRemainingResultDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9327,6 +9425,59 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RecordCandidateStart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

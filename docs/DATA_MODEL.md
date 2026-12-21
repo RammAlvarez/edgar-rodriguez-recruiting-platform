@@ -92,7 +92,7 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | `interview_outcome` | `pending`, `attended`, `no_show`, `cancelled` (PLAN D118, D119) |
 | `document_type_scope` | `both`, `candidate`, `employee` (PLAN D135) |
 | `reason_kind` | `not_suitable`, `discarded`, `document_rejection`, `client_decline` — which list a motivo belongs to (§3.11, PLAN D147) |
-| `opening_event_kind` | `created`, `edited`, `status_changed`, `recruiter_assigned`, `recruiter_removed`, `lead_changed`, `candidate_hired`, `hire_undone` (PLAN D133) |
+| `opening_event_kind` | `created`, `edited`, `status_changed`, `recruiter_assigned`, `recruiter_removed`, `lead_changed`, `candidate_hired`, `hire_undone` (PLAN D133), `start_confirmed`, `start_no_show` (PLAN D150) |
 | `candidate_source` | `facebook`, `linkedin`, `whatsapp`, `referral`, `job_board`, `other` |
 | `employee_status` | `active`, `vacation`, `sick_leave`, `suspended`, `terminated` — current value, derived from `employee_status_periods` |
 | `period_type` | `weekly`, `biweekly` |
@@ -110,7 +110,7 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | `manual_payment_method` | `cash`, `check`, `other` — how a line was paid outside the bank files (PLAN D94) |
 | `privacy_audience` | `candidate`, `client` — who an aviso de privacidad is for (§3.12, PLAN D128) |
 | `client_response_kind` | `interested` («Me interesa»), `interview_requested` («Agendar entrevista»), `not_interested` («No me interesa») — the client's answer about a presented candidate (§4.6b, PLAN D145) |
-| `notification_kind` | `document_expiring`, `document_uploaded`, `opening_idle`, `attendance_missing`, `period_in_review`, `user_invited`, `opening_assigned` (D102), `client_comment` (D107: a client's comment in the Clients app, to the vacante's líder and apoyo), `opening_status_changed` (D118: a vacante paused, cancelled or reopened, to its líder and apoyo), `work_reassigned` (D122: a deactivated recruiter's work handed to the user, one item), `profile_completed` (D136: the candidate completed «Mi perfil» the first time, to the líder and apoyo of each open application, once per person), `unanswered_comments` (D141: the daily line of an opted-in Administrador, vacantes whose last client comment has no reply), `client_response` (D145: the client answered about a presented candidate, to the vacante's líder and apoyo and the application's recruiter), `hired_elsewhere` (D148: the person was hired in another vacante, to the recruiter and líder of each of their other open applications) — as built; `comment_posted` was never added |
+| `notification_kind` | `document_expiring`, `document_uploaded`, `opening_idle`, `attendance_missing`, `period_in_review`, `user_invited`, `opening_assigned` (D102), `client_comment` (D107: a client's comment in the Clients app, to the vacante's líder and apoyo), `opening_status_changed` (D118: a vacante paused, cancelled or reopened, to its líder and apoyo), `work_reassigned` (D122: a deactivated recruiter's work handed to the user, one item), `profile_completed` (D136: the candidate completed «Mi perfil» the first time, to the líder and apoyo of each open application, once per person), `unanswered_comments` (D141: the daily line of an opted-in Administrador, vacantes whose last client comment has no reply), `client_response` (D145: the client answered about a presented candidate, to the vacante's líder and apoyo and the application's recruiter), `hired_elsewhere` (D148: the person was hired in another vacante, to the recruiter and líder of each of their other open applications), `start_to_confirm` (D150: «¿Se presentó …?» once a hire's fecha de ingreso arrived, to the application's recruiter and the vacante's líder) — as built; `comment_posted` was never added |
 
 ---
 
@@ -391,6 +391,7 @@ Every DTO that references a vacante carries `display_name`; the UI never shows i
 | comments | text | |
 | discard_reason | text | required when `discarded` / `not_suitable` |
 | referred_by | text NULL ≤ 120 | «Referido por», kept only when `source = referral` (PLAN D134) |
+| start_confirmed_at, start_confirmed_by | timestamptz NULL, uuid NULL → users | «Ingreso confirmado» and who (PLAN D150); only on a hire (`ck_candidates_start_confirmed`), cleared when it leaves Contratado; a no-show is Descartado «No se presentó a su ingreso» instead |
 | UNIQUE | (person_id, job_opening_id) | |
 
 `days_in_process` = `(hired_at ?? current_date) - captured_at` (view).

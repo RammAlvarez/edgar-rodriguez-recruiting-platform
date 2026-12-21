@@ -35,6 +35,9 @@ public sealed record MyDayClientResponseDto(Guid CandidateId, string CandidateNa
 public sealed record MyDayCandidateDto(Guid CandidateId, string CandidateName, Guid OpeningId, string OpeningName, CandidateStage Stage,
     int DaysInStage);
 
+/// <summary>«¿Se presentó?» (PLAN D150): a hire whose fecha de ingreso arrived with no start recorded.</summary>
+public sealed record MyDayStartDto(Guid CandidateId, string CandidateName, Guid OpeningId, string OpeningName, DateOnly StartDate);
+
 /// <summary>
 /// «Mi día» (audit §9 #12, PLAN D142, D145): the recruiter's work queue — each list already in the caller's scope, oldest first where
 /// waiting matters.
@@ -47,7 +50,8 @@ public sealed record MyDayDto(
     IReadOnlyList<MyDayClientResponseDto> ClientResponses,
     IReadOnlyList<MyDayCandidateDto> Stalled,
     IReadOnlyList<MyDayCandidateDto> PendingAuthorization,
-    int StalledDays);
+    int StalledDays,
+    IReadOnlyList<MyDayStartDto> StartsToConfirm);
 
 /// <summary>
 /// <c>GET /v1/my-day</c> (PLAN D142, audit R-3, R-23): one read for the recruiter's start screen, scoped like every recruiting list
@@ -143,13 +147,17 @@ public static class MyDayEndpoints
             .Where(x => !db.Set<Interview>().Any(i => i.CandidateId == x.r.CandidateId && i.CreatedAt > x.r.CreatedAt))
             .OrderBy(x => x.r.CreatedAt).Take(Limit).AsNoTracking().ToListAsync(ct);
 
+        // PLAN D150: «¿Se presentó?» once the fecha de ingreso arrived.
+        var starts = await AfterHire.ToConfirm(db, scope, today).OrderBy(c => c.HiredAt).Take(Limit)
+            .Select(c => new { c.Uid, c.PersonId, c.JobOpeningId, Start = c.HiredAt!.Value }).AsNoTracking().ToListAsync(ct);
+
         // Names, once.
-        var people = interviews.Select(i => i.PersonId).Concat(documents.Select(d => d.PersonId)).Concat(stalled.Select(s => s.PersonId))
+        var people = starts.Select(s => s.PersonId).Concat(interviews.Select(i => i.PersonId)).Concat(documents.Select(d => d.PersonId)).Concat(stalled.Select(s => s.PersonId))
             .Concat(unauthorized.Select(u => u.PersonId)).Concat(answers.Select(a => a.PersonId)).Distinct().ToList();
         var names = await db.Set<Person>().Where(p => people.Contains(p.Uid))
             .Select(p => new { p.Uid, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal }).AsNoTracking()
             .ToDictionaryAsync(p => p.Uid, p => PersonText.Prose(p.FirstNames, p.LastNamePaternal, p.LastNameMaternal), ct);
-        var openingIds = interviews.Select(i => i.JobOpeningId).Concat(stages.Select(s => s.JobOpeningId))
+        var openingIds = starts.Select(s => s.JobOpeningId).Concat(interviews.Select(i => i.JobOpeningId)).Concat(stages.Select(s => s.JobOpeningId))
             .Concat(unauthorized.Select(u => u.JobOpeningId)).Concat(comments.Select(c => c.OpeningId))
             .Concat(answers.Select(a => a.JobOpeningId)).Distinct().ToList();
         var openings = await OpeningQueries.DisplayNames(db, openingIds, ct);
@@ -193,6 +201,8 @@ public static class MyDayEndpoints
                 openings.GetValueOrDefault(s.JobOpeningId) ?? "", s.Stage, Days(s.Since))).ToList(),
             unauthorized.Select(u => new MyDayCandidateDto(u.Uid, names.GetValueOrDefault(u.PersonId) ?? "", u.JobOpeningId,
                 openings.GetValueOrDefault(u.JobOpeningId) ?? "", u.Stage, Days(u.Since))).ToList(),
-            StalledDays));
+            StalledDays,
+            starts.Select(s => new MyDayStartDto(s.Uid, names.GetValueOrDefault(s.PersonId) ?? "", s.JobOpeningId,
+                openings.GetValueOrDefault(s.JobOpeningId) ?? "", s.Start)).ToList()));
     }
 }

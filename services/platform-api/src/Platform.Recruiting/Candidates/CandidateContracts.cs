@@ -64,7 +64,8 @@ public sealed record CandidateDetailDto(
     string? ReferredBy,
     DateTimeOffset? InvitationSentAt,
     string? EmailedTo,
-    IReadOnlyList<Platform.Recruiting.Portal.ClientResponseDto>? ClientResponses = null);
+    IReadOnlyList<Platform.Recruiting.Portal.ClientResponseDto>? ClientResponses = null,
+    DateTimeOffset? StartConfirmedAt = null);
 
 /// <summary>
 /// «Nuevo candidato»: an existing person (<see cref="PersonId"/>) or a new one (<see cref="Person"/>, created in the same

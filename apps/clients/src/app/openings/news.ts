@@ -24,3 +24,11 @@ export function emptyThreadText(lead: string | null | undefined): string {
     ? `Aún no hay comentarios. Escribe aquí a ${lead}, responsable de la vacante.`
     : 'Aún no hay comentarios. Escribe aquí al equipo de reclutamiento de la vacante.';
 }
+
+/**
+ * PLAN D150 (audit C-5): the required documents a hire still has to deliver, by name only — «Falta entregar: INE, CURP.»; null
+ * when nothing is missing.
+ */
+export function missingDocumentsText(names: readonly string[] | null | undefined): string | null {
+  return names?.length ? `Falta entregar: ${names.join(', ')}.` : null;
+}

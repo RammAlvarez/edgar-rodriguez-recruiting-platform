@@ -57,8 +57,8 @@ namespace Platform.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "interview_outcome", new[] { "pending", "attended", "no_show", "cancelled" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "item_source", new[] { "attendance", "incident", "position", "manual" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "manual_payment_method", new[] { "cash", "check", "other" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "notification_kind", new[] { "document_expiring", "document_uploaded", "opening_idle", "attendance_missing", "period_in_review", "user_invited", "opening_assigned", "client_comment", "opening_status_changed", "work_reassigned", "profile_completed", "unanswered_comments", "client_response", "hired_elsewhere" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "opening_event_kind", new[] { "created", "edited", "status_changed", "recruiter_assigned", "recruiter_removed", "lead_changed", "candidate_hired", "hire_undone" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "notification_kind", new[] { "document_expiring", "document_uploaded", "opening_idle", "attendance_missing", "period_in_review", "user_invited", "opening_assigned", "client_comment", "opening_status_changed", "work_reassigned", "profile_completed", "unanswered_comments", "client_response", "hired_elsewhere", "start_to_confirm" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "opening_event_kind", new[] { "created", "edited", "status_changed", "recruiter_assigned", "recruiter_removed", "lead_changed", "candidate_hired", "hire_undone", "start_confirmed", "start_no_show" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "opening_priority", new[] { "high", "medium", "low" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "opening_status", new[] { "open", "in_progress", "filled", "cancelled", "paused" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "payment_batch_kind", new[] { "period_payment", "pending_payment", "frequent_accounts" });
@@ -4108,6 +4108,14 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(CandidateStage.New)
                         .HasColumnName("stage");
 
+                    b.Property<DateTimeOffset?>("StartConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("start_confirmed_at");
+
+                    b.Property<Guid?>("StartConfirmedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("start_confirmed_by");
+
                     b.Property<Guid>("Uid")
                         .HasColumnType("uuid")
                         .HasColumnName("uid")
@@ -4137,6 +4145,9 @@ namespace Platform.Infrastructure.Persistence.Migrations
                     b.HasIndex("RecruiterId")
                         .HasDatabaseName("ix_candidates_recruiter_id");
 
+                    b.HasIndex("StartConfirmedBy")
+                        .HasDatabaseName("ix_candidates_start_confirmed_by");
+
                     b.HasIndex("JobOpeningId", "Stage")
                         .HasDatabaseName("ix_candidates_job_opening_id_stage");
 
@@ -4151,6 +4162,8 @@ namespace Platform.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_candidates_reason", "stage NOT IN ('not_suitable', 'discarded') OR discard_reason IS NOT NULL");
 
                             t.HasCheckConstraint("ck_candidates_salary", "offered_salary IS NULL OR offered_salary >= 0");
+
+                            t.HasCheckConstraint("ck_candidates_start_confirmed", "start_confirmed_at IS NULL OR stage = 'hired'");
                         });
                 });
 
@@ -5650,6 +5663,13 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("Uid")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_candidates_users_recruiter_id");
+
+                    b.HasOne("Platform.Core.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("StartConfirmedBy")
+                        .HasPrincipalKey("Uid")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_candidates_users_start_confirmed_by");
                 });
 
             modelBuilder.Entity("Platform.Recruiting.Candidates.CandidateEmail", b =>

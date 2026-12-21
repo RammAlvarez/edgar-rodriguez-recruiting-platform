@@ -4,6 +4,7 @@ import { requiredDocuments } from '@platform/ui/document-status';
 import type {
   CatalogsDto,
   OtherApplicationDto,
+  CloseRemainingResultDto,
   ReasonDto,
   ExpiringDocumentDto,
   AssignmentRole,
@@ -262,6 +263,16 @@ export class CandidatesRepository {
       c.documentTemplateId ? { templateId: c.documentTemplateId } : undefined,
     );
     return hireDocumentWarning(list);
+  }
+
+  /** «¿Se presentó?» (PLAN D150): «Ingreso confirmado» or «No se presentó». */
+  recordStart(id: string, showedUp: boolean): Promise<CandidateDetailDto> {
+    return this.api.post(`/v1/candidates/${id}/start`, { showedUp });
+  }
+
+  /** «Cerrar a los demás» on a Cubierta vacante (PLAN D150). */
+  closeRemaining(openingId: string): Promise<CloseRemainingResultDto> {
+    return this.api.post(`/v1/openings/${openingId}/close-remaining`, {});
   }
 
   /**
