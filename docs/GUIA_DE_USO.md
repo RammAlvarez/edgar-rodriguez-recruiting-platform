@@ -10,6 +10,27 @@ Esta guía explica cómo usar la plataforma y, al mismo tiempo, sirve como lista
 
 ---
 
+## Empiece aquí según su rol
+
+No hace falta leer toda la guía. Busque su rol y siga solo sus secciones, en ese orden.
+
+| Si usted es… | Entre a | Lea |
+|---|---|---|
+| **Dueño** | Administración | [2](#2-antes-de-empezar) → [3](#3-configuración-inicial-una-sola-vez) → [4](#4-negocio-1--reclutamiento) → [5](#5-negocio-2--servicios-profesionales--nómina) |
+| **Reclutador(a)** | Administración | [4.4 Mi día](#44-mi-día-de-la-reclutadora) → [4.5 Candidatos](#45-candidato-y-kanban) → [4.8 Documentos y contratación](#48-documentos-apto-y-contratación) → [4.9 ¿Se presentó?](#49-se-presentó-y-cierre-de-la-vacante) |
+| **Encargado(a) de nómina** | Administración | [5](#5-negocio-2--servicios-profesionales--nómina), solo los módulos que el dueño le dio |
+| **Quien captura asistencia** | Administración | [5.4 Asistencia diaria](#54-asistencia-diaria) |
+| **Contacto de un cliente** | Clientes | [4.7 App Clientes](#47-app-clientes) |
+| **Candidato(a)** | Candidatos | [4.6 App Candidatos](#46-app-candidatos) |
+
+Las direcciones de las tres apps están en la [sección 1](#1-la-plataforma-en-una-página). Si va a hacer la prueba
+completa, siga la guía de principio a fin: cada sección usa lo que se creó en la anterior.
+
+**Cómo leer los pasos:** antes de la flecha (→) está lo que hay que hacer; después, lo que debe aparecer. Los recuadros
+**«Detalles»** explican reglas y excepciones: puede saltárselos la primera vez.
+
+---
+
 ## Índice
 
 1. [La plataforma en una página](#1-la-plataforma-en-una-página)
