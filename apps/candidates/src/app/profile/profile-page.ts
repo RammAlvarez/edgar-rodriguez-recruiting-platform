@@ -13,6 +13,7 @@ import { PanelState, zodValidator } from '@platform/ui/forms';
 import { z } from 'zod';
 import { CandidatePortal, type CandidateProfileDto } from '../data/portal';
 import { ConsentsCard } from '../privacy/consents-card';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 const digits = (n: number, message: string) =>
   z
@@ -37,8 +38,9 @@ interface Field {
  * The email is how they sign in, so it is shown read-only. Mobile-first, one column.
  */
 @Component({
+  providers: [provideDateKeyPicker()],
   selector: 'app-profile-page',
-  imports: [
+  imports: [...DATE_PICKER, 
     ReactiveFormsModule,
     MatFormField,
     MatLabel,
@@ -66,14 +68,30 @@ interface Field {
           @for (f of identity; track f.name) {
             <mat-form-field [class.full]="f.full">
               <mat-label>{{ f.label }}</mat-label>
-              <input
-                matInput
-                [formControlName]="f.name"
-                [type]="f.type ?? 'text'"
-                [class.mono]="f.mono"
-                [attr.autocomplete]="f.autocomplete ?? 'off'"
-                [attr.inputmode]="f.inputmode ?? null"
-              />
+              @if (f.type === 'date') {
+                <input
+                  matInput
+                  [formControlName]="f.name"
+                  [matDatepicker]="birthPicker"
+                  placeholder="dd/mm/aaaa"
+                  [class.mono]="f.mono"
+                  [attr.autocomplete]="f.autocomplete ?? 'off'"
+                  [attr.inputmode]="f.inputmode ?? null"
+                />
+              } @else {
+                <input
+                  matInput
+                  [formControlName]="f.name"
+                  [type]="f.type ?? 'text'"
+                  [class.mono]="f.mono"
+                  [attr.autocomplete]="f.autocomplete ?? 'off'"
+                  [attr.inputmode]="f.inputmode ?? null"
+                />
+              }
+              @if (f.type === 'date') {
+                <mat-datepicker-toggle matIconSuffix [for]="birthPicker" />
+              }
+              <mat-datepicker #birthPicker startView="multi-year" />
               @if (f.hint) {
                 <mat-hint>{{ f.hint }}</mat-hint>
               }
@@ -249,7 +267,7 @@ export class ProfilePage {
   save(current: CandidateProfileDto): Promise<void> {
     return this.s.run(async () => {
       const v = this.form.getRawValue();
-      const text = (x: string) => (x.trim() === '' ? null : x.trim());
+      const text = (x: string | null) => (x == null || x.trim() === '' ? null : x.trim());
       let saved: CandidateProfileDto;
       try {
         saved = await this.portal.saveProfile({

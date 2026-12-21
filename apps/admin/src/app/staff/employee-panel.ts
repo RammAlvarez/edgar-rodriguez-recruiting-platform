@@ -21,6 +21,7 @@ import { EmployeesRepository } from '../data/payroll-repositories';
 import { PeopleRepository } from '../data/recruiting-repositories';
 import { CatalogsRepository } from '../data/repositories';
 import { PanelState } from '../clients/panel-base';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 export interface EmployeePanelData {
   /** alta: from Personal · rehire: «Reingreso» after a baja. */
@@ -36,8 +37,9 @@ const hourly = z.string().trim().regex(/^\d{1,6}(\.\d{1,4})?$/, 'Importe con has
  * Banregio (the «Tarjetas por solicitar» queue, SPEC §5.5).
  */
 @Component({
+  providers: [provideDateKeyPicker()],
   selector: 'app-employee-panel',
-  imports: [
+  imports: [...DATE_PICKER, 
     ReactiveFormsModule,
     MatDialogTitle,
     MatDialogContent,
@@ -148,7 +150,9 @@ const hourly = z.string().trim().regex(/^\d{1,6}(\.\d{1,4})?$/, 'Importe con has
         </div>
         <mat-form-field>
           <mat-label>Fecha de ingreso</mat-label>
-          <input matInput type="date" formControlName="hiredAt" />
+          <input matInput [matDatepicker]="hiredPicker" placeholder="dd/mm/aaaa" autocomplete="off" formControlName="hiredAt" />
+          <mat-datepicker-toggle matIconSuffix [for]="hiredPicker" />
+          <mat-datepicker #hiredPicker />
           <mat-error>{{ s.msg('hiredAt') }}</mat-error>
         </mat-form-field>
         @if (selectedPosition()?.rates; as r) {

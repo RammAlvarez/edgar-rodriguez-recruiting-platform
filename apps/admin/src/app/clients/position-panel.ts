@@ -12,6 +12,7 @@ import { z } from 'zod';
 import type { PositionDto } from '../data/api-types';
 import { PayrollGroupsRepository } from '../data/payroll-repositories';
 import { PanelState } from './panel-base';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 export interface PositionPanelData {
   readonly groupId: string;
@@ -29,8 +30,9 @@ const hourly = z.string().trim().regex(/^\d{1,6}(\.\d{1,4})?$/, 'Importe con has
  * day before, so past periods keep the rates they were paid at.
  */
 @Component({
+  providers: [provideDateKeyPicker()],
   selector: 'app-position-panel',
-  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatPrefix, MatInput, MatSlideToggle, MatButton],
+  imports: [...DATE_PICKER, ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatPrefix, MatInput, MatSlideToggle, MatButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ title }}</h2>
@@ -76,7 +78,9 @@ const hourly = z.string().trim().regex(/^\d{1,6}(\.\d{1,4})?$/, 'Importe con has
           </div>
           <mat-form-field>
             <mat-label>Vigentes desde</mat-label>
-            <input matInput type="date" formControlName="validFrom" />
+            <input matInput [matDatepicker]="validFromPicker" placeholder="dd/mm/aaaa" autocomplete="off" formControlName="validFrom" />
+            <mat-datepicker-toggle matIconSuffix [for]="validFromPicker" />
+            <mat-datepicker #validFromPicker />
             @if (data.mode === 'rates' && data.position?.current; as c) {
               <mat-hint>Las tarifas actuales rigen desde el {{ formatDate(c.validFrom) }}; terminarán un día antes de esta fecha.</mat-hint>
             }

@@ -12,6 +12,7 @@ import type { SiteOptionDto, WorkScheduleDto } from '../data/api-types';
 import { ISO_WEEKDAYS } from '../data/payroll-labels';
 import { EmployeesRepository } from '../data/payroll-repositories';
 import { PanelState } from '../clients/panel-base';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 export interface SchedulePanelData {
   readonly employeeId: string;
@@ -25,8 +26,9 @@ export interface SchedulePanelData {
  * HEB, L–V 07:00–15:00») or once on a date («mantenimiento 12/10/2026»). The Calendario shows them by day.
  */
 @Component({
+  providers: [provideDateKeyPicker()],
   selector: 'app-schedule-panel',
-  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatButtonToggleGroup, MatButtonToggle, MatButton],
+  imports: [...DATE_PICKER, ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatButtonToggleGroup, MatButtonToggle, MatButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ data.schedule ? 'Editar horario' : 'Nuevo horario' }}</h2>
@@ -56,7 +58,9 @@ export interface SchedulePanelData {
         } @else {
           <mat-form-field>
             <mat-label>Fecha</mat-label>
-            <input matInput type="date" formControlName="oneOffDate" />
+            <input matInput [matDatepicker]="oneOffPicker" placeholder="dd/mm/aaaa" autocomplete="off" formControlName="oneOffDate" />
+            <mat-datepicker-toggle matIconSuffix [for]="oneOffPicker" />
+            <mat-datepicker #oneOffPicker />
             <mat-error>{{ s.msg('oneOffDate') }}</mat-error>
           </mat-form-field>
         }

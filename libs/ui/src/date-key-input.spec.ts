@@ -13,3 +13,11 @@ describe('date field', () => {
     expect(dateFromKey('')).toBeNull();
   });
 });
+
+describe('date field, other inputs', () => {
+  it('also takes the API form, and a timestamp by its date', () => {
+    expect(keyFromDate(parseTypedDate('2026-03-05'))).toBe('2026-03-05');
+    expect(keyFromDate(dateFromKey('2026-03-05T14:00:00Z'))).toBe('2026-03-05');
+    expect(dateFromKey('2026-02-31')).toBeNull();
+  });
+});

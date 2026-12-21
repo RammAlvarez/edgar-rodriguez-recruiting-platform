@@ -21,8 +21,8 @@ import { OpeningPanel, type OpeningPanelData } from './opening-panel';
 import { DaysPipe } from '../data/days';
 import { isActiveOpening } from '../data/work-queue';
 import { visibilityChip } from './visibility';
-import { DateField } from '@platform/ui/date-field';
 import { providePlatformSelect } from '@platform/ui/select-config';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 /**
  * Reclutamiento → Vacantes (SPEC §4.1, ARCHITECTURE §9 2a) and the recruiter's «Mis vacantes» (route data `workspace`):
@@ -30,9 +30,9 @@ import { providePlatformSelect } from '@platform/ui/select-config';
  */
 @Component({
   // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
-  providers: [providePlatformSelect()],
+  providers: [...provideDateKeyPicker(), providePlatformSelect()],
   selector: 'app-openings-page',
-  imports: [DateField, DaysPipe, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, MatTooltip, TimestampPipe],
+  imports: [...DATE_PICKER, DaysPipe, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, MatTooltip, TimestampPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .pill.small {
@@ -87,8 +87,20 @@ import { providePlatformSelect } from '@platform/ui/select-config';
             </mat-select>
           </mat-form-field>
         }
-        <ui-date-field class="date" label="Solicitada desde" [value]="from()" (valueChange)="from.set($event)" />
-        <ui-date-field class="date" label="Hasta" [value]="to()" (valueChange)="to.set($event)" />
+        <mat-form-field subscriptSizing="dynamic" class="date">
+          <mat-label>Solicitada desde</mat-label>
+          <input matInput [matDatepicker]="fromPicker" placeholder="dd/mm/aaaa" autocomplete="off" [value]="from()"
+                 (dateChange)="from.set($event.value ?? '')" />
+          <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+          <mat-datepicker #fromPicker />
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" class="date">
+          <mat-label>Hasta</mat-label>
+          <input matInput [matDatepicker]="toPicker" placeholder="dd/mm/aaaa" autocomplete="off" [value]="to()"
+                 (dateChange)="to.set($event.value ?? '')" />
+          <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+          <mat-datepicker #toPicker />
+        </mat-form-field>
       </div>
       @if (openings.loading() && !openings.value()) {
         <mat-progress-bar mode="indeterminate" />

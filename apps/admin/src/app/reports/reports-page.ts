@@ -21,6 +21,7 @@ import {
 } from './report-bodies';
 import { PRESETS, presetRange, type RangePreset, REPORTS } from './report-format';
 import { providePlatformSelect } from '@platform/ui/select-config';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 /**
  * Reclutamiento → Reportes (SPEC §4.7, prototype «Reportes de reclutamiento»): the selector on the left, the filters on top —
@@ -29,9 +30,9 @@ import { providePlatformSelect } from '@platform/ui/select-config';
  */
 @Component({
   // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
-  providers: [providePlatformSelect()],
+  providers: [...provideDateKeyPicker(), providePlatformSelect()],
   selector: 'app-reports-page',
-  imports: [
+  imports: [...DATE_PICKER, 
     MatButton,
     MatChipListbox,
     MatChipOption,
@@ -91,11 +92,15 @@ import { providePlatformSelect } from '@platform/ui/select-config';
               </mat-chip-listbox>
               <mat-form-field subscriptSizing="dynamic" class="date">
                 <mat-label>Desde</mat-label>
-                <input matInput type="date" [value]="from()" [max]="to()" (change)="setFrom($event)" />
+                <input matInput [matDatepicker]="fromPicker" placeholder="dd/mm/aaaa" autocomplete="off" [value]="from()" [max]="to()" (dateChange)="setFrom($event.value)" />
+                <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+                <mat-datepicker #fromPicker />
               </mat-form-field>
               <mat-form-field subscriptSizing="dynamic" class="date">
                 <mat-label>Hasta</mat-label>
-                <input matInput type="date" [value]="to()" [min]="from()" (change)="setTo($event)" />
+                <input matInput [matDatepicker]="toPicker" placeholder="dd/mm/aaaa" autocomplete="off" [value]="to()" [min]="from()" (dateChange)="setTo($event.value)" />
+                <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+                <mat-datepicker #toPicker />
               </mat-form-field>
             }
             <span class="actions">
@@ -256,17 +261,15 @@ export class ReportsPage {
     this.to.set(range.to);
   }
 
-  setFrom(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    if (isDateKey(value) && value <= this.to()) {
+  setFrom(value: string | null): void {
+    if (value && isDateKey(value) && value <= this.to()) {
       this.preset.set(null);
       this.from.set(value);
     }
   }
 
-  setTo(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    if (isDateKey(value) && value >= this.from()) {
+  setTo(value: string | null): void {
+    if (value && isDateKey(value) && value >= this.from()) {
       this.preset.set(null);
       this.to.set(value);
     }

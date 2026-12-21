@@ -17,6 +17,7 @@ import { MANUAL_PAYMENT_METHODS, money, PAYMENT_STATE } from '../data/payroll-la
 import { PaymentsRepository } from '../data/payroll-repositories';
 import { AccountPanel, type AccountPanelData } from '../staff/account-panel';
 import { PayingAccountPanel } from './paying-account-panel';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 export interface PaymentPanelData {
   readonly periodId: string;
@@ -32,8 +33,9 @@ const BATCH_STATUS = { generated: 'Generado', uploaded_to_bank: 'Subido al banco
  * al banco», a row the bank rejected, and the deposit date. The period's one total is the grid's; a file shows only what it pays.
  */
 @Component({
+  providers: [provideDateKeyPicker()],
   selector: 'app-payment-panel',
-  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatHint, MatError, MatInput, MatSelect, MatOption],
+  imports: [...DATE_PICKER, ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatHint, MatError, MatInput, MatSelect, MatOption],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>Pagar · {{ data.label }}</h2>
@@ -130,7 +132,9 @@ const BATCH_STATUS = { generated: 'Generado', uploaded_to_bank: 'Subido al banco
                 </mat-form-field>
                 <mat-form-field subscriptSizing="dynamic">
                   <mat-label>Fecha de pago</mat-label>
-                  <input matInput type="date" formControlName="paidOn" [max]="today" />
+                  <input matInput [matDatepicker]="paidOnPicker" placeholder="dd/mm/aaaa" autocomplete="off" formControlName="paidOn" [max]="today" />
+                  <mat-datepicker-toggle matIconSuffix [for]="paidOnPicker" />
+                  <mat-datepicker #paidOnPicker />
                   <mat-error>{{ msg('paidOn') }}</mat-error>
                 </mat-form-field>
                 <button matButton="filled" type="submit" [disabled]="busy()">Registrar pago</button>
@@ -204,10 +208,12 @@ const BATCH_STATUS = { generated: 'Generado', uploaded_to_bank: 'Subido al banco
           <div class="reject">
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>Fecha de depósito</mat-label>
-              <input matInput type="date" #deposit [value]="p.depositDate ?? ''" />
+              <input matInput [matDatepicker]="depositPicker" placeholder="dd/mm/aaaa" autocomplete="off" #deposit="matDatepickerInput" [value]="p.depositDate ?? ''" />
+              <mat-datepicker-toggle matIconSuffix [for]="depositPicker" />
+              <mat-datepicker #depositPicker />
               <mat-hint>Cuando el banco dispersó los pagos</mat-hint>
             </mat-form-field>
-            <button matButton="tonal" type="button" (click)="setDeposit(deposit.value)" [disabled]="busy()">Guardar</button>
+            <button matButton="tonal" type="button" (click)="setDeposit(deposit.value ?? '')" [disabled]="busy()">Guardar</button>
           </div>
         }
       }

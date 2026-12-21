@@ -13,6 +13,7 @@ import type { BankAccountDto, BankAccountType, BankDto } from '../data/api-types
 import { ACCOUNT_TYPE, ACCOUNT_TYPES } from '../data/payroll-labels';
 import { EmployeesRepository } from '../data/payroll-repositories';
 import { PanelState } from '../clients/panel-base';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 export interface AccountPanelData {
   readonly employeeId: string;
@@ -28,8 +29,9 @@ export interface AccountPanelData {
  * stored encrypted; afterwards only its last four digits are shown.
  */
 @Component({
+  providers: [provideDateKeyPicker()],
   selector: 'app-account-panel',
-  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatCheckbox, MatButton],
+  imports: [...DATE_PICKER, ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatCheckbox, MatButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ a ? 'Editar cuenta' : 'Agregar cuenta' }}</h2>
@@ -78,7 +80,9 @@ export interface AccountPanelData {
         @if (a) {
           <mat-form-field>
             <mat-label>Vigente hasta</mat-label>
-            <input matInput type="date" formControlName="validTo" />
+            <input matInput [matDatepicker]="validToPicker" placeholder="dd/mm/aaaa" autocomplete="off" formControlName="validTo" />
+            <mat-datepicker-toggle matIconSuffix [for]="validToPicker" />
+            <mat-datepicker #validToPicker />
             <mat-hint>Al cerrar una cuenta deja de ser la principal y queda en el historial</mat-hint>
             <mat-error>{{ s.msg('validTo') }}</mat-error>
           </mat-form-field>
@@ -131,7 +135,7 @@ export class AccountPanel {
   save(): Promise<void> {
     return this.s.run(async () => {
       const v = this.form.getRawValue();
-      const text = (x: string) => (x.trim() === '' ? null : x.trim());
+      const text = (x: string | null) => (x == null || x.trim() === '' ? null : x.trim());
       if (this.a)
         await this.employees.updateAccount(this.data.employeeId, this.a.id, {
           holderName: text(v.holderName) ?? this.a.holderName,

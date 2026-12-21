@@ -47,7 +47,7 @@ test('HU-R6 · Revisar y validar documentos', async ({ demo }) => {
   // UX inspection R21: the preview beside the date, and «¿Solo trae el año?».
   await expect(r.getByRole('dialog').locator('iframe[title="Documento"]')).toBeVisible();
   await fill(r.getByRole('dialog').getByLabel('¿Solo trae el año?'), '2031');
-  await expect(r.getByRole('dialog').getByLabel('Vigente hasta')).toHaveValue('2031-12-31');
+  await expect(r.getByRole('dialog').getByLabel('Vigente hasta')).toHaveValue('31/12/2031');
   await click(r.getByRole('dialog').getByRole('button', { name: 'Validar' }));
   await aviso(r, 'Documento validado');
   await expect(filaDoc(r, /Identificación oficial/)).toContainText('Validado');

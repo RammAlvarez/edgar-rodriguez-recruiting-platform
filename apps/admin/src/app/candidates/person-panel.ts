@@ -23,6 +23,7 @@ import { GENDER, type Gender } from '../data/recruiting-labels';
 import { CatalogsRepository } from '../data/repositories';
 import { PanelState } from '../clients/panel-base';
 import { providePlatformSelect } from '@platform/ui/select-config';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 export interface PersonPanelData {
   readonly person: PersonDto;
@@ -37,9 +38,9 @@ const digits = (n: number, message: string) =>
 /** «Editar datos personales» of the candidate detail (SPEC §3.1): identity, contact and address; names are stored uppercase. */
 @Component({
   // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
-  providers: [providePlatformSelect()],
+  providers: [...provideDateKeyPicker(), providePlatformSelect()],
   selector: 'app-person-panel',
-  imports: [
+  imports: [...DATE_PICKER, 
     ReactiveFormsModule,
     MatDialogTitle,
     MatDialogContent,
@@ -63,13 +64,28 @@ const digits = (n: number, message: string) =>
         @for (f of identity; track f.name) {
           <mat-form-field>
             <mat-label>{{ f.label }}</mat-label>
-            <input
-              matInput
-              [formControlName]="f.name"
-              [type]="f.type ?? 'text'"
-              [class.mono]="f.mono"
-              autocomplete="off"
-            />
+            @if (f.type === 'date') {
+              <input
+                matInput
+                [formControlName]="f.name"
+                [matDatepicker]="birthPicker"
+                placeholder="dd/mm/aaaa"
+                [class.mono]="f.mono"
+                autocomplete="off"
+              />
+            } @else {
+              <input
+                matInput
+                [formControlName]="f.name"
+                [type]="f.type ?? 'text'"
+                [class.mono]="f.mono"
+                autocomplete="off"
+              />
+            }
+            @if (f.type === 'date') {
+              <mat-datepicker-toggle matIconSuffix [for]="birthPicker" />
+            }
+            <mat-datepicker #birthPicker startView="multi-year" />
             @if (f.hint) {
               <mat-hint>{{ f.hint }}</mat-hint>
             }
@@ -226,7 +242,7 @@ export class PersonPanel {
   save(): Promise<void> {
     return this.s.run(async () => {
       const v = this.form.getRawValue();
-      const text = (x: string) => (x.trim() === '' ? null : x.trim());
+      const text = (x: string | null) => (x == null || x.trim() === '' ? null : x.trim());
       const body: PersonRequest = {
         firstNames: v.firstNames.trim(),
         lastNamePaternal: v.lastNamePaternal.trim(),

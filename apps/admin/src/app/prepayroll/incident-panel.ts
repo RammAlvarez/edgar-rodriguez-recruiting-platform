@@ -11,6 +11,7 @@ import { PanelState } from '@platform/ui';
 import type { IncidentDto, PayrollPeriodDto } from '../data/api-types';
 import { INCIDENT_CONCEPTS, periodLabel } from '../data/payroll-labels';
 import { IncidentsRepository } from '../data/payroll-repositories';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 export interface IncidentPanelData {
   readonly period: PayrollPeriodDto;
@@ -22,8 +23,9 @@ export interface IncidentPanelData {
  * paid in; a date in a paid period goes to the next open one as a retroactivo (the list says so).
  */
 @Component({
+  providers: [provideDateKeyPicker()],
   selector: 'app-incident-panel',
-  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatButton],
+  imports: [...DATE_PICKER, ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ data.incident ? 'Editar incidencia' : 'Nueva incidencia' }}</h2>
@@ -52,7 +54,9 @@ export interface IncidentPanelData {
         <div class="row">
           <mat-form-field>
             <mat-label>Fecha</mat-label>
-            <input matInput type="date" formControlName="date" />
+            <input matInput [matDatepicker]="datePicker" placeholder="dd/mm/aaaa" autocomplete="off" formControlName="date" />
+            <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+            <mat-datepicker #datePicker />
             <mat-error>{{ s.msg('date') }}</mat-error>
           </mat-form-field>
           @if (concept()?.byHours) {
