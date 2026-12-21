@@ -533,6 +533,7 @@ flowchart TD
    …», ve el motivo y puede volver a subirlo.
 
    ![Validar con el documento a la vista](guia/img/13e-validar-documento.png)
+
 3. ☐ **«Correo al candidato» → «Recordar documentos pendientes»** le envía la lista de lo que falta. (La otra opción
    reenvía la invitación a Mi postulación.)
 
@@ -624,11 +625,10 @@ flowchart TD
   N2 --> N3[5.3 Horario y Calendario]
   N3 --> N4[5.4 Asistencia diaria]
   N4 --> N5[5.5 Incidencias]
-  N5 --> N6[5.6 Prenómina: revisar, ajustar, Pagar]
-  N6 --> N7[5.7 Archivo de pago Banco Azteca]
-  N2 -->|sin cuenta| N8[5.8 Alta de tarjetas Banorte / Banregio]
-  N7 --> N9[5.9 Reportes de nómina]
-  N8 --> N9
+  N5 --> N6[5.6 Prenómina: revisar, ajustar, pagar y archivo de Banco Azteca]
+  N2 -->|sin cuenta| N7[5.7 Alta de tarjetas Banorte / Banregio]
+  N6 --> N8[5.8 Reportes de nómina]
+  N7 --> N8
 ```
 
 > **Importante:** la Nómina se alimenta **solo** con «Alta de empleado». Los candidatos de Reclutamiento no pasan aquí.
