@@ -264,11 +264,7 @@ import { providePlatformSelect } from '@platform/ui/select-config';
                 <dt>Fecha cubierta</dt><dd>{{ (o.filledAt | dateKey) || '—' }}</dd>
                 <dt>Horario</dt><dd>{{ o.schedule ?? '—' }}</dd>
                 <dt>Prestaciones</dt><dd>{{ o.benefits.join(', ') || '—' }}</dd>
-                <dt>Banco de pago</dt>
-                <dd>
-                  {{ banksOf(o) || '—' }}
-                  <div class="muted hint">Banco en el que el cliente paga la nómina; hay candidatos que no aceptan si tienen adeudo en ese banco.</div>
-                </dd>
+                <dt>Banco de pago</dt><dd>{{ banksOf(o) || '—' }}</dd>
                 <dt>Nivel de estudios</dt><dd>{{ educationOf(o) ?? '—' }}</dd>
                 <dt>Experiencia</dt><dd>{{ experience(o) }}</dd>
                 @if (!workspace) {
@@ -326,9 +322,6 @@ import { providePlatformSelect } from '@platform/ui/select-config';
       .value {
         white-space: nowrap;
       }
-    }
-    .hint {
-      font: var(--mat-sys-body-small);
     }
     .details {
       margin-top: 16px;

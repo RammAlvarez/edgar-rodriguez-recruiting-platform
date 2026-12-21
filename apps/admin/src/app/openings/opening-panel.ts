@@ -145,7 +145,6 @@ const headcount: ValidatorFn = (c) =>
               <mat-option [value]="b.id">{{ b.name }}</mat-option>
             }
           </mat-select>
-          <mat-hint>Banco en el que el cliente paga la nómina; hay candidatos que no aceptan si tienen adeudo en ese banco</mat-hint>
           <mat-error>{{ s.msg('paymentBankIds') }}</mat-error>
         </mat-form-field>
         <mat-form-field>
