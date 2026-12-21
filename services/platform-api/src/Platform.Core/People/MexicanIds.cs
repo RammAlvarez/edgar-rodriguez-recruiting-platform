@@ -20,6 +20,50 @@ public static partial class MexicanIds
     /// <summary>Structure plus a real birth date (no 31 de febrero).</summary>
     public static bool IsCurp(string? value) => value is not null && CurpPattern().IsMatch(value) && CurpBirthDate(value) is not null;
 
+    /// <summary>
+    /// PLAN D136 (UX inspection §4): the birth state in positions 12–13, the RENAPO code. Null for an unknown code and for «NE»
+    /// (born abroad, <see cref="CurpIsForeignBorn"/>): no state is filled in for it (review round 1). As the registry stores
+    /// names: uppercase.
+    /// </summary>
+    public static string? CurpBirthState(string curp) =>
+        curp.Length == 18 && BirthStates.TryGetValue(curp.Substring(11, 2), out var state) ? state.ToUpperInvariant() : null;
+
+    public static readonly IReadOnlyDictionary<string, string> BirthStates = new Dictionary<string, string>
+    {
+        ["AS"] = "Aguascalientes",
+        ["BC"] = "Baja California",
+        ["BS"] = "Baja California Sur",
+        ["CC"] = "Campeche",
+        ["CL"] = "Coahuila",
+        ["CM"] = "Colima",
+        ["CS"] = "Chiapas",
+        ["CH"] = "Chihuahua",
+        ["DF"] = "Ciudad de México",
+        ["DG"] = "Durango",
+        ["GT"] = "Guanajuato",
+        ["GR"] = "Guerrero",
+        ["HG"] = "Hidalgo",
+        ["JC"] = "Jalisco",
+        ["MC"] = "Estado de México",
+        ["MN"] = "Michoacán",
+        ["MS"] = "Morelos",
+        ["NT"] = "Nayarit",
+        ["NL"] = "Nuevo León",
+        ["OC"] = "Oaxaca",
+        ["PL"] = "Puebla",
+        ["QT"] = "Querétaro",
+        ["QR"] = "Quintana Roo",
+        ["SP"] = "San Luis Potosí",
+        ["SL"] = "Sinaloa",
+        ["SR"] = "Sonora",
+        ["TC"] = "Tabasco",
+        ["TS"] = "Tamaulipas",
+        ["TL"] = "Tlaxcala",
+        ["VZ"] = "Veracruz",
+        ["YN"] = "Yucatán",
+        ["ZS"] = "Zacatecas",
+    };
+
     /// <summary>Birth date in positions 5–10 (YYMMDD); position 17 is a digit before 2000 and a letter from 2000.</summary>
     public static DateOnly? CurpBirthDate(string curp)
     {

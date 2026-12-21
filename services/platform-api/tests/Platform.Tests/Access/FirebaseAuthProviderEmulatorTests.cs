@@ -53,6 +53,8 @@ public sealed class FirebaseAuthProviderEmulatorTests
         Assert.Equal(uid, first);
         Assert.Equal(first, second);
         Assert.Contains("oobCode=", await _provider.CreatePasswordSetupLinkAsync(email, CancellationToken.None), StringComparison.Ordinal);
+        // The admin app's own «Define tu contraseña» page gets the bare code (PLAN D113).
+        Assert.False(string.IsNullOrEmpty(await _provider.CreatePasswordSetupCodeAsync(email, CancellationToken.None)));
     }
 
     [Fact]

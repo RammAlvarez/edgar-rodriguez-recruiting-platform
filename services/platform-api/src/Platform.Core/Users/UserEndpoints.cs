@@ -56,7 +56,25 @@ public static partial class UserEndpoints
         g.MapPut("/{id:guid}", Update)
             .WithName("UpdateUser").Validate<UpdateUserRequest>().Produces<UserDto>()
             .ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict).RequireAccess(Manage).Invalidates(Tag, "me");
+            .ProducesProblem(StatusCodes.Status409Conflict).RequireAccess(Manage)
+            .Invalidates(Tag, "me", "openings", "recruiters", "candidates", "notifications");
+
+        // PLAN D122: what deactivating a Reclutador hands over, asked by the admin before it saves.
+        g.MapGet("/{id:guid}/workload", async (Guid id, DbContext db, IRecruiterHandover handover, CancellationToken ct) =>
+            {
+                if (await db.Set<User>().AsNoTracking().SingleOrDefaultAsync(u => u.Uid == id, ct) is not { } user)
+                    return ApiResults.NotFound(UserMessages.NotFound);
+                if (user.Role != UserRole.Recruiter)
+                    return TypedResults.Ok(new UserWorkloadDto(0, 0, 0, 0, null, []));
+                var work = await handover.WorkloadAsync(id, ct);
+                var options = await db.Set<User>().AsNoTracking()
+                    .Where(u => u.Uid != id && u.IsActive && u.Role == UserRole.Recruiter).OrderBy(u => u.DisplayName)
+                    .Select(u => new RecruiterOptionDto(u.Uid, u.DisplayName)).ToListAsync(ct);
+                var suggested = work.IsEmpty ? null : await handover.SuggestedReplacementAsync(id, ct);
+                return TypedResults.Ok(new UserWorkloadDto(work.LeadOpenings, work.SupportOpenings, work.OpenCandidates, work.PendingInterviews,
+                    options.Any(o => o.Id == suggested) ? suggested : null, options));
+            })
+            .WithName("GetUserWorkload").Produces<UserWorkloadDto>().ProducesProblem(StatusCodes.Status404NotFound).RequireAccess(Manage);
 
         g.MapPost("/{id:guid}/resend-invitation", async (Guid id, DbContext db, RequestContext ctx, IAuthProvider auth,
                 IEmailSender email, AppLinks links, IClock clock, ILoggerFactory logs, CancellationToken ct) =>
@@ -102,6 +120,7 @@ public static partial class UserEndpoints
             Role = r.Role,
             ClientId = r.Role == UserRole.Client ? r.ClientId : null,
             InvitedAt = clock.UtcNow,
+            Phone = r.Phone.Clean(),
             Permissions = grants.Select(x => new UserPermission { Module = x.Module, ClientId = x.ClientId }).ToList(),
         };
         db.Add(user);
@@ -119,7 +138,7 @@ public static partial class UserEndpoints
         if (user.Role != UserRole.Client)
         {
             await Notifications.Notifier.NotifyAsync(db, [user.Uid], new Notifications.NotificationDraft(Notifications.NotificationKind.UserInvited,
-                $"invited:{user.Uid}", "Te damos la bienvenida a la plataforma", $"{caller.DisplayName} te dio acceso. Revisa tu perfil en Mi cuenta.", "/"),
+                $"invited:{user.Uid}", "Te damos la bienvenida a Workforce Solutions", $"{caller.DisplayName} te dio acceso. Revisa tus datos en Mi perfil.", "/perfil"),
                 clock.UtcNow, ct);
             await db.SaveChangesAsync(ct);
         }
@@ -129,7 +148,7 @@ public static partial class UserEndpoints
     }
 
     private static async Task<IResult> Update(Guid id, UpdateUserRequest r, DbContext db, RequestContext ctx, IAuthProvider auth,
-        CancellationToken ct)
+        IRecruiterHandover handover, CancellationToken ct)
     {
         var caller = ctx.RequiredPrincipal;
         if (await db.Set<User>().Include(u => u.Permissions).SingleOrDefaultAsync(u => u.Uid == id, ct) is not { } user)
@@ -159,17 +178,51 @@ public static partial class UserEndpoints
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        // PLAN D122: a Reclutador who stops being one (deactivated or another role) hands her open work to another one. The
+        // checks run inside the transaction, after locking her row (FOR UPDATE) and the replacement's (FOR SHARE), so the
+        // workload is read at the moment it is handed over and the replacement cannot be deactivated meanwhile. Writes that
+        // give her work lock her row FOR SHARE (UserLocks): they finish before this read, or find her inactive. Both rows are
+        // locked in uid order, so two crossed deactivations (A handed to B while B is handed to A) cannot deadlock.
+        Guid? replacement = null;
+        if (user.IsActive && user.Role == UserRole.Recruiter && (!r.IsActive || r.Role != UserRole.Recruiter))
+        {
+            var other = r.ReplacementRecruiterId is { } named && named != user.Uid ? named : (Guid?)null;
+            foreach (var uid in new[] { user.Uid, other }.OfType<Guid>().Order())
+            {
+                if (uid == user.Uid)
+                    await UserLocks.UpdateAsync(db, uid, ct);
+                else
+                    await UserLocks.ShareAsync(db, [uid], ct);
+            }
+            if (!(await handover.WorkloadAsync(user.Uid, ct)).IsEmpty)
+            {
+                if (r.ReplacementRecruiterId is not { } chosen)
+                    return ApiResults.Validation(new Dictionary<string, string[]> { ["replacementRecruiterId"] = [UserMessages.ReplacementRequired] });
+                if (chosen == user.Uid
+                    || !await db.Set<User>().AnyAsync(u => u.Uid == chosen && u.IsActive && u.Role == UserRole.Recruiter, ct))
+                    return ApiResults.Validation(new Dictionary<string, string[]> { ["replacementRecruiterId"] = [UserMessages.ReplacementInvalid] });
+                replacement = chosen;
+            }
+        }
+
+        var leavingName = user.DisplayName;
         user.DisplayName = r.DisplayName.Trim();
         user.Role = r.Role;
         user.ClientId = r.Role == UserRole.Client ? r.ClientId : null;
         user.IsActive = r.IsActive;
         user.MfaRequired = r.MfaRequired;
+        // Null keeps the phone (the «Activo» toggle and older callers send none); "" clears it. A Cliente has no staff phone.
+        if (r.Role != UserRole.Client && r.Phone is not null)
+            user.Phone = r.Phone.Clean();
         user.Permissions.RemoveAll(p => !after.Contains(new GrantDto(p.Module, p.ClientId)));
         foreach (var g in after.Where(g => !before.Contains(g)))
             user.Permissions.Add(new UserPermission { UserId = user.Uid, Module = g.Module, ClientId = g.ClientId });
         var emailChanged = user.Email != address;
         user.Email = address;
         await db.SaveChangesAsync(ct);
+        if (replacement is { } to)
+            await handover.HandOverAsync(user.Uid, leavingName, to, ct);
 
         // Backstop: with the self rule and all-clients-only Usuarios grants the caller always still counts, but rows
         // edited outside the API (or a future rule change) must not lock everyone out of Usuarios.
@@ -212,7 +265,7 @@ public static partial class UserEndpoints
     {
         try
         {
-            var link = user.Role == UserRole.Client ? links.Clients : await auth.CreatePasswordSetupLinkAsync(user.Email, ct);
+            var link = user.Role == UserRole.Client ? links.Clients : await PasswordSetupLink(user.Email, auth, links, ct);
             await email.SendAsync(InvitationEmail.Build(user, ctx.RequiredPrincipal.DisplayName, link, links.Admin), ct);
             return true;
         }
@@ -223,9 +276,19 @@ public static partial class UserEndpoints
         }
     }
 
+    /// <summary>
+    /// Staff set their password on the admin app's own page, in Spanish (PLAN D113); a provider without a code falls back
+    /// to its own link.
+    /// </summary>
+    public static async Task<string> PasswordSetupLink(string email, IAuthProvider auth, AppLinks links, CancellationToken ct) =>
+        await auth.CreatePasswordSetupCodeAsync(email, ct) is { } code
+            ? $"{links.Admin.TrimEnd('/')}/entrar/contrasena?codigo={Uri.EscapeDataString(code)}"
+            : await auth.CreatePasswordSetupLinkAsync(email, ct);
+
     public static UserDto ToDto(User u, IReadOnlyDictionary<Guid, string> clients) => new(u.Uid, u.DisplayName, u.Email, u.Role,
         u.ClientId, u.ClientId is { } c ? clients.GetValueOrDefault(c) : null, u.MfaRequired, u.IsActive, u.LastLoginAt,
-        u.InvitedAt, u.AcceptedAt, u.Permissions.OrderBy(p => p.Module).Select(p => new GrantDto(p.Module, p.ClientId)).ToList());
+        u.InvitedAt, u.AcceptedAt, u.Permissions.OrderBy(p => p.Module).Select(p => new GrantDto(p.Module, p.ClientId)).ToList(),
+        u.MfaEnabledAt is not null, u.Phone);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Invitation email to user {UserId} failed")]
     private static partial void InvitationFailed(ILogger logger, Exception exception, Guid userId);

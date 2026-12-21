@@ -34,6 +34,38 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateMyProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/password-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SendMyPasswordEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/files/presign-upload": {
         parameters: {
             query?: never;
@@ -50,6 +82,22 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/openings/{id}/close-remaining": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CloseRemainingCandidates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/staff": {
         parameters: {
             query?: never;
@@ -58,6 +106,22 @@ export type paths = {
             cookie?: never;
         };
         get: operations["ListStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/my-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetMyDay"];
         put?: never;
         post?: never;
         delete?: never;
@@ -482,6 +546,38 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalogs/reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreateReason"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalogs/reasons/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateReason"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/clients": {
         parameters: {
             query?: never;
@@ -786,6 +882,22 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/users/{id}/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetUserWorkload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/users/{id}/resend-invitation": {
         parameters: {
             query?: never;
@@ -866,22 +978,6 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/v1/openings/{id}/duplicate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["DuplicateOpening"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/openings/{id}/recruiters": {
         parameters: {
             query?: never;
@@ -956,6 +1052,38 @@ export type paths = {
         get: operations["ListOpeningComments"];
         put?: never;
         post: operations["PostOpeningComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clients/{id}/deactivation-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetClientDeactivationImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clients/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DeactivateClient"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1074,6 +1202,22 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/candidates/{id}/interview-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetInterviewOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/candidates/{id}/interviews/{interviewId}": {
         parameters: {
             query?: never;
@@ -1100,6 +1244,70 @@ export type paths = {
         get?: never;
         put?: never;
         post: operations["ResendCandidateInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/candidates/{id}/documents-reminder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SendDocumentsReminder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/candidates/{id}/other-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListOtherApplications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/candidates/of-person/{personId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListApplicationsOfPerson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/candidates/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecordCandidateStart"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1177,7 +1385,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["GetCandidatePrivacyStatus"];
         put?: never;
         post: operations["AcceptPrivacyNotice"];
         delete?: never;
@@ -1212,6 +1420,22 @@ export type paths = {
         get: operations["GetCandidateDocuments"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/client-portal/privacy-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetClientPrivacyStatus"];
+        put?: never;
+        post: operations["AcceptClientPrivacyNotice"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1260,6 +1484,54 @@ export type paths = {
         get: operations["ListClientOpeningComments"];
         put?: never;
         post: operations["PostClientOpeningComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/client-portal/openings/{id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MarkClientOpeningSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/client-portal/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetClientPreferences"];
+        put: operations["UpdateClientPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/client-portal/candidates/{id}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RespondToClientCandidate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2274,10 +2546,49 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/privacy-notices/{audience}/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCurrentPrivacyNotice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/privacy-notices/{audience}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListPrivacyNoticeVersions"];
+        put?: never;
+        post: operations["PublishPrivacyNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 };
 export type webhooks = Record<string, never>;
 export type components = {
     schemas: {
+        AcceptPrivacyNoticeRequest: {
+            /** Format: int32 */
+            version: number | string;
+            dataUse: boolean;
+            clientTransfer: boolean;
+            talentPool: boolean;
+        };
         ActingForDto: {
             /** Format: uuid */
             id: string;
@@ -2290,7 +2601,7 @@ export type components = {
             reason: string;
         };
         /** @enum {unknown} */
-        ApplicationOutcome: "in_process" | "selected" | "hired" | "closed";
+        ApplicationOutcome: "in_process" | "selected" | "hired" | "closed" | "paused";
         /** @enum {unknown} */
         ApplicationStep: "received" | "contacted" | "interview" | "result";
         AssignmentRequest: {
@@ -2491,6 +2802,10 @@ export type components = {
             nextInterviewAt: Date | null;
             nextInterviewLocation: null | string;
         };
+        CandidateChecklistDto: {
+            openingNames: string[];
+            checklist: components["schemas"]["DocumentChecklistDto"];
+        };
         CandidateDetailDto: {
             /** Format: uuid */
             id: string;
@@ -2521,6 +2836,24 @@ export type components = {
             offeredSalary: Decimal | null;
             comments: null | string;
             discardReason: null | string;
+            displayName: string;
+            clientTransferAuthorized: boolean;
+            referredBy: null | string;
+            /** Format: date-time */
+            invitationSentAt: Date | null;
+            emailedTo: null | string;
+            clientResponses?: null | components["schemas"]["ClientResponseDto"][];
+            /** Format: date-time */
+            startConfirmedAt?: Date | null;
+            /** Format: date */
+            hireDecidedOn?: DateKey | null;
+        };
+        CandidateDocumentsDto: {
+            /** Format: uuid */
+            personId: string;
+            checklists: components["schemas"]["CandidateChecklistDto"][];
+            canUpload: boolean;
+            hired: boolean;
         };
         CandidateInvitationResultDto: {
             sent: boolean;
@@ -2532,6 +2865,7 @@ export type components = {
             /** Format: uuid */
             personId: string;
             fullName: string;
+            displayName: string;
             mobilePhone: null | string;
             /** Format: uuid */
             openingId: string;
@@ -2552,6 +2886,15 @@ export type components = {
             daysInProcess: number | string;
             /** Format: decimal */
             offeredSalary: Decimal | null;
+            clientTransferAuthorized: boolean;
+            curp: null | string;
+            /** Format: date-time */
+            stageSince?: Date | null;
+            /** Format: date-time */
+            lastActivityAt?: Date | null;
+            clientResponse?: null | components["schemas"]["ClientResponseKind"];
+            /** Format: date */
+            hireDecidedOn?: DateKey | null;
         };
         CandidateProfileDto: {
             /** Format: uuid */
@@ -2576,6 +2919,9 @@ export type components = {
             state: null | string;
             /** Format: date-time */
             privacyNoticeAcceptedAt: Date | null;
+            /** Format: uint32 */
+            version: number | string;
+            isForeign: boolean;
         };
         CandidateProfileRequest: {
             firstNames: string;
@@ -2595,6 +2941,9 @@ export type components = {
             postalCode: null | string;
             municipality: null | string;
             state: null | string;
+            /** Format: uint32 */
+            version?: null | number | string;
+            isForeign?: null | boolean;
         };
         /** @enum {unknown} */
         CandidateSource: "facebook" | "linkedin" | "whatsapp" | "referral" | "job_board" | "other" | null;
@@ -2648,6 +2997,7 @@ export type components = {
             banks: components["schemas"]["BankDto"][];
             documentTypes: components["schemas"]["DocumentTypeDto"][];
             documentTemplates: components["schemas"]["DocumentTemplateDto"][];
+            reasons: components["schemas"]["ReasonDto"][];
         };
         ChecklistItemDto: {
             /** Format: uuid */
@@ -2658,6 +3008,8 @@ export type components = {
             inTemplate: boolean;
             isRequired: boolean;
             current: null | components["schemas"]["PersonDocumentDto"];
+            /** Format: int32 */
+            validityDays?: null | number | string;
         };
         ClientCandidateDto: {
             /** Format: uuid */
@@ -2674,6 +3026,16 @@ export type components = {
             interviewAt: Date | null;
             /** Format: decimal */
             documentsCompleteness: Decimal | null;
+            /** Format: date */
+            hiredAt?: DateKey | null;
+            /** @default false */
+            pendingAuthorization: boolean;
+            response?: null | components["schemas"]["ClientResponseDto"];
+            /** @default false */
+            canRespond: boolean;
+            /** @default false */
+            isNew: boolean;
+            missingDocuments?: null | string[];
         };
         ClientCommentDto: {
             /** Format: uuid */
@@ -2686,9 +3048,37 @@ export type components = {
             fromClient: boolean;
             /** Format: date-time */
             createdAt: Date;
+            /** Format: uuid */
+            candidateId?: null | string;
+            candidateName?: null | string;
         };
         ClientCommentRequest: {
             body: string;
+            /** Format: uuid */
+            candidateId?: null | string;
+        };
+        ClientDeactivationImpactDto: {
+            isActive: boolean;
+            openOpenings: components["schemas"]["DeactivationOpeningDto"][];
+            portalUsers: components["schemas"]["DeactivationUserDto"][];
+            canDeactivatePortalUsers: boolean;
+            /** Format: int32 */
+            portalUserCount: number | string;
+            /** Format: int32 */
+            payrollGroups: number | string;
+            /** Format: int32 */
+            payrollEmployees: number | string;
+        };
+        ClientDeactivationResultDto: {
+            /** Format: int32 */
+            openingsPaused: number | string;
+            /** Format: int32 */
+            portalUsersDeactivated: number | string;
+        };
+        ClientDeclinesDto: {
+            /** Format: int32 */
+            count: number | string;
+            reasons: components["schemas"]["FunnelReasonDto"][];
         };
         ClientDetailDto: {
             /** Format: uuid */
@@ -2718,6 +3108,8 @@ export type components = {
         ClientOpeningDetailDto: {
             opening: components["schemas"]["ClientOpeningDto"];
             candidates: components["schemas"]["ClientCandidateDto"][];
+            terms: components["schemas"]["ClientOpeningTermsDto"];
+            responseReasons: string[];
         };
         ClientOpeningDto: {
             /** Format: uuid */
@@ -2740,6 +3132,17 @@ export type components = {
             leadRecruiterPhone: null | string;
             leadRecruiterEmail: null | string;
             stageCounts: components["schemas"]["StageCountDto"][];
+            statusReason?: null | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            newCandidates: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            newReplies: number | string;
         };
         ClientOpeningsReportDto: {
             filters: components["schemas"]["ReportFiltersDto"];
@@ -2763,7 +3166,18 @@ export type components = {
             /** Format: decimal */
             avgDaysToFill: Decimal | null;
             /** Format: int32 */
-            candidatesPresented: number | string;
+            candidatesCaptured: number | string;
+        };
+        ClientOpeningTermsDto: {
+            positionName: string;
+            /** Format: int32 */
+            headcountRequested: number | string;
+            schedule: null | string;
+            zoneName: null | string;
+            /** Format: decimal */
+            monthlySalary: Decimal | null;
+            benefits: string[];
+            educationLevel: null | string;
         };
         ClientOptionDto: {
             /** Format: uuid */
@@ -2771,11 +3185,41 @@ export type components = {
             shortName: string;
             isActive: boolean;
         };
+        ClientPreferencesDto: {
+            dailyDigest: boolean;
+        };
+        ClientResponseDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ClientResponseKind"];
+            reason: null | string;
+            otherReason: null | string;
+            preferredDates: null | string;
+            notes: null | string;
+            by: string;
+            /** Format: date-time */
+            at: Date;
+        };
+        /** @enum {unknown} */
+        ClientResponseKind: "interested" | "interview_requested" | "not_interested";
+        ClientResponseRequest: {
+            kind: components["schemas"]["ClientResponseKind"];
+            reason: null | string;
+            otherReason: null | string;
+            preferredDates: null | string;
+            notes: null | string;
+        };
         ClientSummaryDto: {
             /** Format: uuid */
             clientId: string;
             clientName: string;
             metrics: components["schemas"]["SummaryMetricsDto"];
+        };
+        CloseRemainingResultDto: {
+            /** Format: int32 */
+            closed: number | string;
+            /** Format: int32 */
+            emailed: number | string;
         };
         /** @enum {unknown} */
         ConceptCalc: "fixed_amount" | "qty_times_hourly_rate" | "qty_times_hourly_rate_x2" | "qty_times_hourly_rate_x3" | "qty_times_daily_salary_x2" | "percent_of_daily_salary" | "per_day_worked" | "manual";
@@ -2821,6 +3265,7 @@ export type components = {
             comments: null | string;
             /** Format: date */
             capturedAt: DateKey | null;
+            referredBy?: null | string;
         };
         CreateClientRequest: {
             shortName: string;
@@ -2831,6 +3276,23 @@ export type components = {
         CreatePeriodRequest: {
             /** Format: date */
             date: DateKey;
+        };
+        DeactivateClientRequest: {
+            pauseOpenings: boolean;
+            deactivatePortalUsers: boolean;
+            reason?: null | string;
+        };
+        DeactivationOpeningDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: components["schemas"]["OpeningStatus"];
+        };
+        DeactivationUserDto: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            email: string;
         };
         DepositDateRequest: {
             /** Format: date */
@@ -2845,6 +3307,12 @@ export type components = {
             /** Format: decimal */
             completeness: Decimal;
             items: components["schemas"]["ChecklistItemDto"][];
+            /** Format: decimal */
+            deliveredCompleteness: Decimal;
+        };
+        DocumentsReminderResultDto: {
+            email: string;
+            documents: string[];
         };
         /** @enum {unknown} */
         DocumentStatus: "pending" | "delivered" | "validated" | "rejected" | "expired";
@@ -2880,6 +3348,7 @@ export type components = {
             /** Format: int32 */
             sortOrder: number | string;
             isActive: boolean;
+            scope: components["schemas"]["DocumentTypeScope"];
         };
         DocumentTypeRequest: {
             code: string;
@@ -2891,7 +3360,10 @@ export type components = {
             sortOrder: number | string;
             /** @default true */
             isActive: boolean;
+            scope?: components["schemas"]["DocumentTypeScope"];
         };
+        /** @enum {unknown} */
+        DocumentTypeScope: "both" | "candidate" | "employee";
         DocumentUrlDto: {
             url: string;
             /** Format: date-time */
@@ -3047,6 +3519,10 @@ export type components = {
             documentTypeName: string;
             /** Format: date */
             expiresAt: DateKey;
+            /** Format: uuid */
+            candidateId?: null | string;
+            openingName?: null | string;
+            stage?: null | components["schemas"]["CandidateStage"];
         };
         FunnelLossDto: {
             outcome: components["schemas"]["CandidateStage"];
@@ -3188,6 +3664,18 @@ export type components = {
             amount: Decimal | null;
             reason: null | string;
         };
+        InterviewClashDto: {
+            /** Format: date-time */
+            scheduledAt: Date;
+            openingName: null | string;
+            recruiterName: null | string;
+        };
+        InterviewContactDto: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+            jobTitle: null | string;
+        };
         InterviewDto: {
             /** Format: uuid */
             id: string;
@@ -3199,9 +3687,21 @@ export type components = {
             location: null | string;
             outcome: components["schemas"]["InterviewOutcome"];
             notes: null | string;
+            clash?: null | components["schemas"]["InterviewClashDto"];
+            emailedTo?: null | string;
+            /** @default false */
+            withClient: boolean;
+            /** Format: uuid */
+            clientContactId?: null | string;
+            clientContactName?: null | string;
+        };
+        InterviewOptionsDto: {
+            clientName: string;
+            sites: components["schemas"]["InterviewSiteDto"][];
+            contacts: components["schemas"]["InterviewContactDto"][];
         };
         /** @enum {unknown} */
-        InterviewOutcome: "pending" | "attended" | "no_show";
+        InterviewOutcome: "pending" | "attended" | "no_show" | "cancelled";
         InterviewRequest: {
             /** Format: date-time */
             scheduledAt: Date;
@@ -3210,6 +3710,16 @@ export type components = {
             location: null | string;
             outcome: components["schemas"]["InterviewOutcome"];
             notes: null | string;
+            /** @default false */
+            withClient: boolean;
+            /** Format: uuid */
+            clientContactId?: null | string;
+        };
+        InterviewSiteDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            label: string;
         };
         InviteResultDto: {
             user: components["schemas"]["UserDto"];
@@ -3224,6 +3734,7 @@ export type components = {
             grants: null | components["schemas"]["GrantDto"][];
             /** Format: uuid */
             clientContactId: null | string;
+            phone?: null | string;
         };
         /** @enum {unknown} */
         ItemSource: "attendance" | "incident" | "position" | "manual";
@@ -3297,6 +3808,9 @@ export type components = {
             mfaEnabled: boolean;
             /** @default false */
             mfaVerified: boolean;
+            phone?: null | string;
+            /** @default false */
+            unansweredCommentsDigest: boolean;
         };
         /** @enum {unknown} */
         MeRole: "administrator" | "recruiter" | "client" | "candidate";
@@ -3315,6 +3829,10 @@ export type components = {
             reason: null | string;
             /** Format: date */
             hiredAt: DateKey | null;
+            /** Format: uuid */
+            reasonId?: null | string;
+            /** @default false */
+            closeOtherApplications: boolean;
         };
         MoveStageResultDto: {
             candidate: components["schemas"]["CandidateDetailDto"];
@@ -3324,6 +3842,94 @@ export type components = {
             /** Format: int32 */
             headcountRequested: number | string;
             openingStatus: components["schemas"]["OpeningStatus"];
+            emailedTo: null | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            interviewsCancelled: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            otherApplicationsClosed: number | string;
+        };
+        MyDayCandidateDto: {
+            /** Format: uuid */
+            candidateId: string;
+            candidateName: string;
+            /** Format: uuid */
+            openingId: string;
+            openingName: string;
+            stage: components["schemas"]["CandidateStage"];
+            /** Format: int32 */
+            daysInStage: number | string;
+        };
+        MyDayClientResponseDto: {
+            /** Format: uuid */
+            candidateId: string;
+            candidateName: string;
+            /** Format: uuid */
+            openingId: string;
+            openingName: string;
+            kind: components["schemas"]["ClientResponseKind"];
+            detail: null | string;
+            /** Format: date-time */
+            at: Date;
+        };
+        MyDayCommentDto: {
+            /** Format: uuid */
+            openingId: string;
+            openingName: string;
+            body: string;
+            /** Format: date-time */
+            at: Date;
+        };
+        MyDayDocumentsDto: {
+            /** Format: uuid */
+            candidateId: string;
+            candidateName: string;
+            openingName: string;
+            documents: string[];
+            /** Format: date-time */
+            since: Date;
+        };
+        MyDayDto: {
+            interviews: components["schemas"]["MyDayInterviewDto"][];
+            awaitingResult: components["schemas"]["MyDayInterviewDto"][];
+            documentsToReview: components["schemas"]["MyDayDocumentsDto"][];
+            unansweredComments: components["schemas"]["MyDayCommentDto"][];
+            clientResponses: components["schemas"]["MyDayClientResponseDto"][];
+            stalled: components["schemas"]["MyDayCandidateDto"][];
+            pendingAuthorization: components["schemas"]["MyDayCandidateDto"][];
+            /** Format: int32 */
+            stalledDays: number | string;
+            startsToConfirm: components["schemas"]["MyDayStartDto"][];
+        };
+        MyDayInterviewDto: {
+            /** Format: uuid */
+            interviewId: string;
+            /** Format: uuid */
+            candidateId: string;
+            candidateName: string;
+            /** Format: uuid */
+            openingId: string;
+            openingName: string;
+            /** Format: date-time */
+            scheduledAt: Date;
+            location: null | string;
+            interviewer: null | string;
+            tomorrow: boolean;
+        };
+        MyDayStartDto: {
+            /** Format: uuid */
+            candidateId: string;
+            candidateName: string;
+            /** Format: uuid */
+            openingId: string;
+            openingName: string;
+            /** Format: date */
+            startDate: DateKey;
         };
         NewContactFields: {
             fullName: string;
@@ -3360,7 +3966,7 @@ export type components = {
             read: boolean;
         };
         /** @enum {unknown} */
-        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned";
+        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment" | "opening_status_changed" | "work_reassigned" | "profile_completed" | "unanswered_comments" | "client_response" | "hired_elsewhere" | "start_to_confirm";
         NotificationsDto: {
             /** Format: int32 */
             unread: number | string;
@@ -3374,10 +3980,17 @@ export type components = {
             visibleToClient: boolean;
             /** Format: date-time */
             createdAt: Date;
+            /** Format: uuid */
+            candidateId?: null | string;
+            candidateName?: null | string;
+            clientSees?: null | boolean;
+            clientRecipients?: null | string[];
         };
         OpeningCommentRequest: {
             body: string;
             visibleToClient: boolean;
+            /** Format: uuid */
+            candidateId?: null | string;
         };
         OpeningDetailDto: {
             /** Format: uuid */
@@ -3423,6 +4036,13 @@ export type components = {
             notes: null | string;
             recruiters: components["schemas"]["OpeningRecruiterDto"][];
             stageCounts: components["schemas"]["StageCountDto"][];
+            /** Format: int32 */
+            upcomingInterviews: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            clientPortalUsers: number | string;
         };
         OpeningEventDto: {
             /** Format: uuid */
@@ -3437,9 +4057,12 @@ export type components = {
             author: null | string;
             /** Format: date-time */
             occurredAt: Date;
+            /** Format: uuid */
+            candidateId: null | string;
+            candidateName: null | string;
         };
         /** @enum {unknown} */
-        OpeningEventKind: "created" | "edited" | "status_changed" | "recruiter_assigned" | "recruiter_removed" | "lead_changed";
+        OpeningEventKind: "created" | "edited" | "status_changed" | "recruiter_assigned" | "recruiter_removed" | "lead_changed" | "candidate_hired" | "hire_undone" | "start_confirmed" | "start_no_show";
         OpeningListItemDto: {
             /** Format: uuid */
             id: string;
@@ -3468,6 +4091,10 @@ export type components = {
             /** Format: uuid */
             leadRecruiterId: null | string;
             leadRecruiterName: null | string;
+            /** Format: date-time */
+            lastActivityAt?: Date | null;
+            /** @default true */
+            visibleToClient: boolean;
         };
         OpeningOptionDto: {
             /** Format: uuid */
@@ -3478,6 +4105,8 @@ export type components = {
             /** Format: int32 */
             hired: number | string;
             leadRecruiterName: null | string;
+            /** Format: decimal */
+            monthlySalary: Decimal | null;
         };
         /** @enum {unknown} */
         OpeningPriority: "high" | "medium" | "low";
@@ -3563,6 +4192,25 @@ export type components = {
             /** Format: int32 */
             staleAfterDays: number | string;
             openings: components["schemas"]["OpenOpeningDto"][];
+        };
+        OtherApplicationDto: {
+            /** Format: uuid */
+            candidateId: null | string;
+            openingName: null | string;
+            clientName: null | string;
+            stage: components["schemas"]["CandidateStage"];
+            openingStatus: components["schemas"]["OpeningStatus"];
+            recruiterName: null | string;
+            /** Format: date-time */
+            nextInterviewAt: Date | null;
+            /** Format: date */
+            capturedAt: DateKey;
+            /** Format: date */
+            hiredAt: DateKey | null;
+            isOpen: boolean;
+        };
+        PasswordEmailResultDto: {
+            email: string;
         };
         PayingAccountDto: {
             /** Format: uuid */
@@ -3871,6 +4519,8 @@ export type components = {
             version: number | string;
             /** Format: date-time */
             uploadedAt: Date;
+            reviewedByName?: null | string;
+            candidateEmailed?: null | boolean;
         };
         PersonDto: {
             /** Format: uuid */
@@ -3897,6 +4547,8 @@ export type components = {
             state: null | string;
             source: null | components["schemas"]["CandidateSource"];
             notes: null | string;
+            /** Format: uint32 */
+            version: number | string;
         };
         PersonRequest: {
             firstNames: string;
@@ -3920,6 +4572,8 @@ export type components = {
             state: null | string;
             source: null | components["schemas"]["CandidateSource"];
             notes: null | string;
+            /** Format: uint32 */
+            version?: null | number | string;
         };
         PersonSummaryDto: {
             /** Format: uuid */
@@ -4095,6 +4749,37 @@ export type components = {
             /** Format: date-time */
             expiresAt: Date;
         };
+        /** @enum {unknown} */
+        PrivacyAudience: "candidate" | "client";
+        PrivacyNoticeDto: {
+            audience: components["schemas"]["PrivacyAudience"];
+            /** Format: int32 */
+            version: number | string;
+            /** Format: date-time */
+            publishedAt: Date;
+            body: string;
+        };
+        PrivacyNoticeVersionDto: {
+            /** Format: uuid */
+            id: string;
+            audience: components["schemas"]["PrivacyAudience"];
+            /** Format: int32 */
+            version: number | string;
+            /** Format: date-time */
+            publishedAt: Date;
+            publishedByName: null | string;
+            body: string;
+        };
+        PrivacyStatusDto: {
+            current: components["schemas"]["PrivacyNoticeDto"];
+            accepted: boolean;
+            /** Format: int32 */
+            acceptedVersion: null | number | string;
+            /** Format: date-time */
+            acceptedAt: Date | null;
+            clientTransfer: boolean;
+            talentPool: boolean;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -4102,6 +4787,30 @@ export type components = {
             status?: null | number | string;
             detail?: null | string;
             instance?: null | string;
+        };
+        PublishPrivacyNoticeRequest: {
+            body: string;
+        };
+        ReasonDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ReasonKind"];
+            nameEs: string;
+            /** Format: int32 */
+            sortOrder: number | string;
+            isActive: boolean;
+            isOther: boolean;
+            isSystem: boolean;
+        };
+        /** @enum {unknown} */
+        ReasonKind: "not_suitable" | "discarded" | "document_rejection" | "client_decline";
+        ReasonRequest: {
+            kind: components["schemas"]["ReasonKind"];
+            nameEs: string;
+            /** Format: int32 */
+            sortOrder: number | string;
+            /** @default true */
+            isActive: boolean;
         };
         ReceiveCardRequest: {
             cardNumber: string;
@@ -4122,6 +4831,11 @@ export type components = {
         RecruiterDetailDto: {
             recruiter: components["schemas"]["RecruiterSummaryDto"];
             assignments: components["schemas"]["RecruiterAssignmentDto"][];
+        };
+        RecruiterOptionDto: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
         };
         RecruiterPerformanceGroupDto: {
             /** Format: uuid */
@@ -4152,9 +4866,9 @@ export type components = {
             assignedAt: DateKey;
             status: components["schemas"]["OpeningStatus"];
             /** Format: int32 */
-            presented: number | string;
+            captured: number | string;
             /** Format: int32 */
-            suitable: number | string;
+            presented: number | string;
             /** Format: int32 */
             hired: number | string;
             /** Format: decimal */
@@ -4172,9 +4886,9 @@ export type components = {
             /** Format: int32 */
             openingsAssigned: number | string;
             /** Format: int32 */
-            candidatesPresented: number | string;
+            candidatesCaptured: number | string;
             /** Format: int32 */
-            candidatesSuitable: number | string;
+            candidatesPresented: number | string;
             /** Format: int32 */
             candidatesHired: number | string;
         };
@@ -4245,7 +4959,10 @@ export type components = {
             cardBank: null | components["schemas"]["RegistrationBank"];
         };
         RejectDocumentRequest: {
-            reason: string;
+            reason: null | string;
+            seenStatus?: null | components["schemas"]["DocumentStatus"];
+            /** Format: uuid */
+            reasonId?: null | string;
         };
         RejectPaymentRowRequest: {
             reason: string;
@@ -4348,13 +5065,15 @@ export type components = {
             /** Format: int32 */
             candidates: number | string;
             /** Format: int32 */
-            suitable: number | string;
+            presented: number | string;
             /** Format: int32 */
             hired: number | string;
             /** Format: decimal */
             conversion: Decimal | null;
             /** Format: decimal */
             avgDaysToHire: Decimal | null;
+            /** Format: decimal */
+            avgDaysToStart: Decimal | null;
         };
         SourcesReportDto: {
             filters: components["schemas"]["ReportFiltersDto"];
@@ -4375,6 +5094,10 @@ export type components = {
             filters: components["schemas"]["ReportFiltersDto"];
             stages: components["schemas"]["FunnelStageDto"][];
             losses: components["schemas"]["FunnelLossDto"][];
+            clientDeclines: components["schemas"]["ClientDeclinesDto"];
+        };
+        StartRequest: {
+            showedUp: null | boolean;
         };
         StatusPeriodDto: {
             /** Format: uuid */
@@ -4423,7 +5146,7 @@ export type components = {
             /** Format: int32 */
             candidates: number | string;
             /** Format: int32 */
-            suitable: number | string;
+            presented: number | string;
             /** Format: int32 */
             hired: number | string;
             /** Format: decimal */
@@ -4451,7 +5174,7 @@ export type components = {
             at: Date;
         };
         /** @enum {unknown} */
-        TimelineKind: "stage" | "note" | "interview";
+        TimelineKind: "stage" | "note" | "interview" | "email" | "document";
         UnlockAttendanceRequest: {
             /** Format: uuid */
             employeeId: string;
@@ -4478,6 +5201,7 @@ export type components = {
             /** Format: decimal */
             offeredSalary: Decimal | null;
             comments: null | string;
+            referredBy?: null | string;
         };
         UpdateClientRequest: {
             shortName: string;
@@ -4497,6 +5221,10 @@ export type components = {
             /** Format: decimal */
             daysWorkedBonusOverride: Decimal | null;
             notes: null | string;
+        };
+        UpdateMyProfileRequest: {
+            phone: null | string;
+            unansweredCommentsDigest?: null | boolean;
         };
         UpdatePositionRequest: {
             name: string;
@@ -4518,6 +5246,9 @@ export type components = {
             isActive: boolean;
             mfaRequired: boolean;
             grants: null | components["schemas"]["GrantDto"][];
+            phone?: null | string;
+            /** Format: uuid */
+            replacementRecruiterId?: null | string;
         };
         UserDto: {
             /** Format: uuid */
@@ -4537,9 +5268,31 @@ export type components = {
             /** Format: date-time */
             acceptedAt: Date | null;
             grants: components["schemas"]["GrantDto"][];
+            mfaEnabled: boolean;
+            phone: null | string;
         };
         /** @enum {unknown} */
         UserRole: "administrator" | "recruiter" | "client";
+        UserWorkloadDto: {
+            /** Format: int32 */
+            leadOpenings: number | string;
+            /** Format: int32 */
+            supportOpenings: number | string;
+            /** Format: int32 */
+            openCandidates: number | string;
+            /** Format: int32 */
+            pendingInterviews: number | string;
+            /** Format: uuid */
+            suggestedReplacementId: null | string;
+            replacements: components["schemas"]["RecruiterOptionDto"][];
+        };
+        ValidateDocumentRequest: {
+            seenStatus: null | components["schemas"]["DocumentStatus"];
+            /** Format: date */
+            issuedAt: DateKey | null;
+            /** Format: date */
+            expiresAt: DateKey | null;
+        };
         WorkScheduleDto: {
             /** Format: uuid */
             id: string;
@@ -4595,6 +5348,7 @@ export type components = {
     headers: never;
     pathItems: never;
 };
+export type AcceptPrivacyNoticeRequest = components['schemas']['AcceptPrivacyNoticeRequest'];
 export type ActingForDto = components['schemas']['ActingForDto'];
 export type AdjustLineRequest = components['schemas']['AdjustLineRequest'];
 export type ApplicationOutcome = components['schemas']['ApplicationOutcome'];
@@ -4621,7 +5375,9 @@ export type CalendarDayDto = components['schemas']['CalendarDayDto'];
 export type CalendarEntryDto = components['schemas']['CalendarEntryDto'];
 export type CalendarSiteDto = components['schemas']['CalendarSiteDto'];
 export type CandidateApplicationDto = components['schemas']['CandidateApplicationDto'];
+export type CandidateChecklistDto = components['schemas']['CandidateChecklistDto'];
 export type CandidateDetailDto = components['schemas']['CandidateDetailDto'];
+export type CandidateDocumentsDto = components['schemas']['CandidateDocumentsDto'];
 export type CandidateInvitationResultDto = components['schemas']['CandidateInvitationResultDto'];
 export type CandidateListItemDto = components['schemas']['CandidateListItemDto'];
 export type CandidateProfileDto = components['schemas']['CandidateProfileDto'];
@@ -4639,14 +5395,23 @@ export type ChecklistItemDto = components['schemas']['ChecklistItemDto'];
 export type ClientCandidateDto = components['schemas']['ClientCandidateDto'];
 export type ClientCommentDto = components['schemas']['ClientCommentDto'];
 export type ClientCommentRequest = components['schemas']['ClientCommentRequest'];
+export type ClientDeactivationImpactDto = components['schemas']['ClientDeactivationImpactDto'];
+export type ClientDeactivationResultDto = components['schemas']['ClientDeactivationResultDto'];
+export type ClientDeclinesDto = components['schemas']['ClientDeclinesDto'];
 export type ClientDetailDto = components['schemas']['ClientDetailDto'];
 export type ClientListItemDto = components['schemas']['ClientListItemDto'];
 export type ClientOpeningDetailDto = components['schemas']['ClientOpeningDetailDto'];
 export type ClientOpeningDto = components['schemas']['ClientOpeningDto'];
 export type ClientOpeningsReportDto = components['schemas']['ClientOpeningsReportDto'];
 export type ClientOpeningsRowDto = components['schemas']['ClientOpeningsRowDto'];
+export type ClientOpeningTermsDto = components['schemas']['ClientOpeningTermsDto'];
 export type ClientOptionDto = components['schemas']['ClientOptionDto'];
+export type ClientPreferencesDto = components['schemas']['ClientPreferencesDto'];
+export type ClientResponseDto = components['schemas']['ClientResponseDto'];
+export type ClientResponseKind = components['schemas']['ClientResponseKind'];
+export type ClientResponseRequest = components['schemas']['ClientResponseRequest'];
 export type ClientSummaryDto = components['schemas']['ClientSummaryDto'];
+export type CloseRemainingResultDto = components['schemas']['CloseRemainingResultDto'];
 export type ConceptCalc = components['schemas']['ConceptCalc'];
 export type ConceptKind = components['schemas']['ConceptKind'];
 export type ConfirmDocumentRequest = components['schemas']['ConfirmDocumentRequest'];
@@ -4655,8 +5420,12 @@ export type ContactRequest = components['schemas']['ContactRequest'];
 export type CreateCandidateRequest = components['schemas']['CreateCandidateRequest'];
 export type CreateClientRequest = components['schemas']['CreateClientRequest'];
 export type CreatePeriodRequest = components['schemas']['CreatePeriodRequest'];
+export type DeactivateClientRequest = components['schemas']['DeactivateClientRequest'];
+export type DeactivationOpeningDto = components['schemas']['DeactivationOpeningDto'];
+export type DeactivationUserDto = components['schemas']['DeactivationUserDto'];
 export type DepositDateRequest = components['schemas']['DepositDateRequest'];
 export type DocumentChecklistDto = components['schemas']['DocumentChecklistDto'];
+export type DocumentsReminderResultDto = components['schemas']['DocumentsReminderResultDto'];
 export type DocumentStatus = components['schemas']['DocumentStatus'];
 export type DocumentTemplateDto = components['schemas']['DocumentTemplateDto'];
 export type DocumentTemplateItemDto = components['schemas']['DocumentTemplateItemDto'];
@@ -4664,6 +5433,7 @@ export type DocumentTemplateRequest = components['schemas']['DocumentTemplateReq
 export type DocumentTemplateScope = components['schemas']['DocumentTemplateScope'];
 export type DocumentTypeDto = components['schemas']['DocumentTypeDto'];
 export type DocumentTypeRequest = components['schemas']['DocumentTypeRequest'];
+export type DocumentTypeScope = components['schemas']['DocumentTypeScope'];
 export type DocumentUrlDto = components['schemas']['DocumentUrlDto'];
 export type DuplicatePersonDto = components['schemas']['DuplicatePersonDto'];
 export type EducationLevelDto = components['schemas']['EducationLevelDto'];
@@ -4692,9 +5462,13 @@ export type HolidayRequest = components['schemas']['HolidayRequest'];
 export type HttpValidationProblemDetails = components['schemas']['HttpValidationProblemDetails'];
 export type IncidentDto = components['schemas']['IncidentDto'];
 export type IncidentRequest = components['schemas']['IncidentRequest'];
+export type InterviewClashDto = components['schemas']['InterviewClashDto'];
+export type InterviewContactDto = components['schemas']['InterviewContactDto'];
 export type InterviewDto = components['schemas']['InterviewDto'];
+export type InterviewOptionsDto = components['schemas']['InterviewOptionsDto'];
 export type InterviewOutcome = components['schemas']['InterviewOutcome'];
 export type InterviewRequest = components['schemas']['InterviewRequest'];
+export type InterviewSiteDto = components['schemas']['InterviewSiteDto'];
 export type InviteResultDto = components['schemas']['InviteResultDto'];
 export type InviteUserRequest = components['schemas']['InviteUserRequest'];
 export type ItemSource = components['schemas']['ItemSource'];
@@ -4713,6 +5487,13 @@ export type MfaRecoveryCodesDto = components['schemas']['MfaRecoveryCodesDto'];
 export type MfaSetupDto = components['schemas']['MfaSetupDto'];
 export type MoveStageRequest = components['schemas']['MoveStageRequest'];
 export type MoveStageResultDto = components['schemas']['MoveStageResultDto'];
+export type MyDayCandidateDto = components['schemas']['MyDayCandidateDto'];
+export type MyDayClientResponseDto = components['schemas']['MyDayClientResponseDto'];
+export type MyDayCommentDto = components['schemas']['MyDayCommentDto'];
+export type MyDayDocumentsDto = components['schemas']['MyDayDocumentsDto'];
+export type MyDayDto = components['schemas']['MyDayDto'];
+export type MyDayInterviewDto = components['schemas']['MyDayInterviewDto'];
+export type MyDayStartDto = components['schemas']['MyDayStartDto'];
 export type NewContactFields = components['schemas']['NewContactFields'];
 export type NoteDto = components['schemas']['NoteDto'];
 export type NoteRequest = components['schemas']['NoteRequest'];
@@ -4733,6 +5514,8 @@ export type OpeningStatus = components['schemas']['OpeningStatus'];
 export type OpeningStatusRequest = components['schemas']['OpeningStatusRequest'];
 export type OpenOpeningDto = components['schemas']['OpenOpeningDto'];
 export type OpenOpeningsReportDto = components['schemas']['OpenOpeningsReportDto'];
+export type OtherApplicationDto = components['schemas']['OtherApplicationDto'];
+export type PasswordEmailResultDto = components['schemas']['PasswordEmailResultDto'];
 export type PayingAccountDto = components['schemas']['PayingAccountDto'];
 export type PayingAccountRequest = components['schemas']['PayingAccountRequest'];
 export type PaymentBatchDto = components['schemas']['PaymentBatchDto'];
@@ -4778,10 +5561,19 @@ export type PrepayrollLineDetailDto = components['schemas']['PrepayrollLineDetai
 export type PrepayrollRowDto = components['schemas']['PrepayrollRowDto'];
 export type PresignUploadRequest = components['schemas']['PresignUploadRequest'];
 export type PresignUploadResponse = components['schemas']['PresignUploadResponse'];
+export type PrivacyAudience = components['schemas']['PrivacyAudience'];
+export type PrivacyNoticeDto = components['schemas']['PrivacyNoticeDto'];
+export type PrivacyNoticeVersionDto = components['schemas']['PrivacyNoticeVersionDto'];
+export type PrivacyStatusDto = components['schemas']['PrivacyStatusDto'];
 export type ProblemDetails = components['schemas']['ProblemDetails'];
+export type PublishPrivacyNoticeRequest = components['schemas']['PublishPrivacyNoticeRequest'];
+export type ReasonDto = components['schemas']['ReasonDto'];
+export type ReasonKind = components['schemas']['ReasonKind'];
+export type ReasonRequest = components['schemas']['ReasonRequest'];
 export type ReceiveCardRequest = components['schemas']['ReceiveCardRequest'];
 export type RecruiterAssignmentDto = components['schemas']['RecruiterAssignmentDto'];
 export type RecruiterDetailDto = components['schemas']['RecruiterDetailDto'];
+export type RecruiterOptionDto = components['schemas']['RecruiterOptionDto'];
 export type RecruiterPerformanceGroupDto = components['schemas']['RecruiterPerformanceGroupDto'];
 export type RecruiterPerformanceReportDto = components['schemas']['RecruiterPerformanceReportDto'];
 export type RecruiterPerformanceRowDto = components['schemas']['RecruiterPerformanceRowDto'];
@@ -4815,6 +5607,7 @@ export type SourcesReportDto = components['schemas']['SourcesReportDto'];
 export type StaffOptionDto = components['schemas']['StaffOptionDto'];
 export type StageCountDto = components['schemas']['StageCountDto'];
 export type StageFunnelReportDto = components['schemas']['StageFunnelReportDto'];
+export type StartRequest = components['schemas']['StartRequest'];
 export type StatusPeriodDto = components['schemas']['StatusPeriodDto'];
 export type StatusPeriodRequest = components['schemas']['StatusPeriodRequest'];
 export type StatutoryHolidaysRequest = components['schemas']['StatutoryHolidaysRequest'];
@@ -4828,11 +5621,14 @@ export type UpdateBankAccountRequest = components['schemas']['UpdateBankAccountR
 export type UpdateCandidateRequest = components['schemas']['UpdateCandidateRequest'];
 export type UpdateClientRequest = components['schemas']['UpdateClientRequest'];
 export type UpdateEmployeeRequest = components['schemas']['UpdateEmployeeRequest'];
+export type UpdateMyProfileRequest = components['schemas']['UpdateMyProfileRequest'];
 export type UpdatePositionRequest = components['schemas']['UpdatePositionRequest'];
 export type UpdateStatusPeriodRequest = components['schemas']['UpdateStatusPeriodRequest'];
 export type UpdateUserRequest = components['schemas']['UpdateUserRequest'];
 export type UserDto = components['schemas']['UserDto'];
 export type UserRole = components['schemas']['UserRole'];
+export type UserWorkloadDto = components['schemas']['UserWorkloadDto'];
+export type ValidateDocumentRequest = components['schemas']['ValidateDocumentRequest'];
 export type WorkScheduleDto = components['schemas']['WorkScheduleDto'];
 export type WorkScheduleRequest = components['schemas']['WorkScheduleRequest'];
 export type ZoneDto = components['schemas']['ZoneDto'];
@@ -4879,6 +5675,77 @@ export interface operations {
             };
         };
     };
+    UpdateMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMyProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    SendMyPasswordEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordEmailResultDto"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     PresignDocumentUpload: {
         parameters: {
             query?: never;
@@ -4921,6 +5788,46 @@ export interface operations {
             };
         };
     };
+    CloseRemainingCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseRemainingResultDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     ListStaff: {
         parameters: {
             query?: never;
@@ -4937,6 +5844,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffOptionDto"][];
+                };
+            };
+        };
+    };
+    GetMyDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDayDto"];
                 };
             };
         };
@@ -6159,6 +7086,110 @@ export interface operations {
             };
         };
     };
+    CreateReason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReasonDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateReason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReasonDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     ListClients: {
         parameters: {
             query?: never;
@@ -6760,6 +7791,8 @@ export interface operations {
             query?: {
                 curp?: string;
                 rfc?: string;
+                phone?: string;
+                email?: string;
                 excludeId?: string;
             };
             header?: never;
@@ -6938,6 +7971,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     ValidateDocument: {
@@ -6949,7 +7991,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["ValidateDocumentRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -6958,6 +8004,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonDocumentDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Not Found */
@@ -7228,6 +8283,37 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetUserWorkload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserWorkloadDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7520,37 +8606,6 @@ export interface operations {
             };
         };
     };
-    DuplicateOpening: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OpeningDetailDto"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
     AssignRecruiters: {
         parameters: {
             query?: never;
@@ -7787,6 +8842,99 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetClientDeactivationImpact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDeactivationImpactDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeactivateClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeactivateClientRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDeactivationResultDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8259,6 +9407,37 @@ export interface operations {
             };
         };
     };
+    GetInterviewOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOptionsDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     UpdateInterview: {
         parameters: {
             query?: never;
@@ -8322,6 +9501,161 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CandidateInvitationResultDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SendDocumentsReminder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentsReminderResultDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListOtherApplications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtherApplicationDto"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListApplicationsOfPerson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                personId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtherApplicationDto"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RecordCandidateStart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Not Found */
@@ -8510,7 +9844,7 @@ export interface operations {
             };
         };
     };
-    AcceptPrivacyNotice: {
+    GetCandidatePrivacyStatus: {
         parameters: {
             query?: never;
             header?: never;
@@ -8525,7 +9859,67 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CandidateProfileDto"];
+                    "application/json": components["schemas"]["PrivacyStatusDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AcceptPrivacyNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptPrivacyNoticeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyStatusDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -8565,11 +9959,91 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DocumentChecklistDto"];
+                    "application/json": components["schemas"]["CandidateDocumentsDto"];
                 };
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetClientPrivacyStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyStatusDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AcceptClientPrivacyNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptPrivacyNoticeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyStatusDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8696,6 +10170,132 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MarkClientOpeningSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetClientPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientPreferencesDto"];
+                };
+            };
+        };
+    };
+    UpdateClientPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientPreferencesDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientPreferencesDto"];
+                };
+            };
+        };
+    };
+    RespondToClientCandidate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientResponseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientResponseDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11570,6 +13170,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -11596,6 +13205,130 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCurrentPrivacyNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                audience: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyNoticeDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListPrivacyNoticeVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                audience: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyNoticeVersionDto"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PublishPrivacyNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                audience: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishPrivacyNoticeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyNoticeVersionDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
         };
     };

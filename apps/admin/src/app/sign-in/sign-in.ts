@@ -23,7 +23,7 @@ import { BrandLogo, runExclusive } from '@platform/ui';
         }
         <ui-brand-logo class="logo" />
         <mat-card-header>
-          <mat-card-title>Plataforma de Reclutamiento y Prenómina</mat-card-title>
+          <mat-card-title>Workforce Solutions</mat-card-title>
         </mat-card-header>
         <mat-card-content>
           <form [formGroup]="form" (ngSubmit)="signIn()" novalidate>

@@ -167,7 +167,7 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
 
         var mine = await BodyOf(await me.GetAsync("/v1/candidate-portal/documents"));
         Assert.Equal(personId, mine.GetProperty("personId").GetGuid());
-        Assert.Equal("delivered", mine.GetProperty("items").EnumerateArray()
+        Assert.Equal("delivered", mine.GetProperty("checklists")[0].GetProperty("checklist").GetProperty("items").EnumerateArray()
             .Single(i => i.GetProperty("code").GetString() == "INE").GetProperty("current").GetProperty("status").GetString());
         Assert.Equal(HttpStatusCode.OK, (await me.GetAsync($"/v1/people/{personId}/documents")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await me.GetAsync($"/v1/documents/{docId}/url")).StatusCode);
@@ -179,7 +179,7 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(HttpStatusCode.NotFound, (await me.GetAsync($"/v1/documents/{others.GetProperty("id").GetGuid()}/url")).StatusCode);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await me.PostAsync($"/v1/documents/{docId}/validate", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await me.PostAsJsonAsync($"/v1/documents/{docId}/reject", new { reason = "x" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await me.PostAsJsonAsync($"/v1/documents/{docId}/reject", new { reason = "x", seenStatus = "delivered" })).StatusCode);
 
         // Her own view is not a third-party access; the recruiter's is logged.
         Assert.False(await WithDb(db => db.Set<DataAccessEntry>().AnyAsync(e => e.DocumentId == docId)));
@@ -195,9 +195,10 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
         var (_, personId) = await Capture(email);
         var me = AsEmail(email);
         var doc = await Upload(me, personId, (await DocumentTypes())["INE"]);
-        await _admin.PostAsJsonAsync($"/v1/documents/{doc.GetProperty("id").GetGuid()}/reject", new { reason = "Imagen ilegible" });
+        await _admin.PostAsJsonAsync($"/v1/documents/{doc.GetProperty("id").GetGuid()}/reject", new { reason = "Imagen ilegible", seenStatus = "delivered" });
 
-        var ine = (await BodyOf(await me.GetAsync("/v1/candidate-portal/documents"))).GetProperty("items").EnumerateArray()
+        var ine = (await BodyOf(await me.GetAsync("/v1/candidate-portal/documents"))).GetProperty("checklists")[0].GetProperty("checklist")
+            .GetProperty("items").EnumerateArray()
             .Single(i => i.GetProperty("code").GetString() == "INE").GetProperty("current");
         Assert.Equal("rejected", ine.GetProperty("status").GetString());
         Assert.Equal("Imagen ilegible", ine.GetProperty("rejectionReason").GetString());
@@ -230,6 +231,7 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
             postalCode = "64000",
             municipality = "Monterrey",
             state = "Nuevo León",
+            version = profile.GetProperty("version").GetUInt32(),
         });
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         Assert.Equal("ROSA MARÍA", (await BodyOf(saved)).GetProperty("firstNames").GetString());
@@ -254,8 +256,10 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
         var email = NewEmail();
         await Capture(email);
 
-        var response = await AsEmail(email).PutAsJsonAsync("/v1/candidate-portal/profile",
-            new { firstNames = "Rosa", lastNamePaternal = "Leal", curp = "LEGR900101MNLLRS09" });
+        var me = AsEmail(email);
+        var version = (await BodyOf(await me.GetAsync("/v1/candidate-portal/profile"))).GetProperty("version").GetUInt32();
+        var response = await me.PutAsJsonAsync("/v1/candidate-portal/profile",
+            new { firstNames = "Rosa", lastNamePaternal = "Leal", curp = "LEGR900101MNLLRS09", version });
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var message = await DetailOf(response);
@@ -264,18 +268,18 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
-    public async Task Accepting_the_privacy_notice_is_stamped_once()
+    public async Task Accepting_the_privacy_notice_stamps_the_person()
     {
+        // PLAN D128: the acceptance is a row per version; the profile keeps the latest acceptance time.
         await Arrange();
         var email = NewEmail();
         await Capture(email);
         var me = AsEmail(email);
         Assert.Equal(JsonValueKind.Null, (await BodyOf(await me.GetAsync("/v1/candidate-portal/profile"))).GetProperty("privacyNoticeAcceptedAt").ValueKind);
 
-        var first = (await BodyOf(await me.PostAsync("/v1/candidate-portal/privacy-notice", null))).GetProperty("privacyNoticeAcceptedAt").GetDateTimeOffset();
-        var again = (await BodyOf(await me.PostAsync("/v1/candidate-portal/privacy-notice", null))).GetProperty("privacyNoticeAcceptedAt").GetDateTimeOffset();
+        await me.PostAsJsonAsync("/v1/candidate-portal/privacy-notice", new { version = 1, dataUse = true, clientTransfer = true, talentPool = false });
 
-        Assert.Equal(first, again);
+        Assert.NotEqual(JsonValueKind.Null, (await BodyOf(await me.GetAsync("/v1/candidate-portal/profile"))).GetProperty("privacyNoticeAcceptedAt").ValueKind);
     }
 
     [Fact]
@@ -330,6 +334,10 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
         Assert.Contains("http://localhost:4301", sent.Text, StringComparison.Ordinal);
         Assert.Contains("Te registramos en el proceso de la vacante HEB – Auxiliar de limpieza. Te acompaña Mónica Soto.", sent.Text, StringComparison.Ordinal);
         Assert.Contains("Hola Rosa:", sent.Text, StringComparison.Ordinal);
+        // PLAN D130: the aviso simplificado and the public page of the full one.
+        Assert.Contains("Workforce Solutions es responsable de tus datos personales", sent.Text, StringComparison.Ordinal);
+        Assert.Contains("http://localhost:4301/aviso-de-privacidad", sent.Text, StringComparison.Ordinal);
+        Assert.Contains("href=\"http://localhost:4301/aviso-de-privacidad\"", sent.Html, StringComparison.Ordinal);
 
         var resent = await BodyOf(await _admin.PostAsync($"/v1/candidates/{candidateId}/invitation", null));
         Assert.True(resent.GetProperty("sent").GetBoolean());
@@ -372,5 +380,56 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(HttpStatusCode.NotFound, (await me.GetAsync("/v1/candidate-portal/bank-accounts")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await me.GetAsync("/v1/candidate-portal/banks")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await me.PostAsJsonAsync("/v1/candidate-portal/bank-accounts", new { })).StatusCode);
+    }
+
+    private static object FullProfile(uint version, string? rfc, bool? isForeign = null) => new
+    {
+        firstNames = "Rosa",
+        lastNamePaternal = "Leal",
+        lastNameMaternal = "Garza",
+        curp = "LEGR900101MNLLRS09",
+        rfc,
+        nss = "12345678901",
+        mobilePhone = "8112223344",
+        street = "Av. Juárez",
+        extNumber = "100",
+        neighborhood = "Centro",
+        postalCode = "64000",
+        municipality = "Monterrey",
+        state = "Nuevo León",
+        version,
+        isForeign,
+    };
+
+    [Fact]
+    public async Task Completing_the_profile_rings_the_team_once_and_the_birth_state_comes_from_the_curp()
+    {
+        // PLAN D136 (UX inspection §3, §4).
+        await Arrange();
+        var email = NewEmail();
+        var (candidate, personId) = await Capture(email);
+        var me = AsEmail(email);
+        async Task<uint> Version() => (await BodyOf(await me.GetAsync("/v1/candidate-portal/profile"))).GetProperty("version").GetUInt32();
+        Task<int> Bells() => WithDb(db => db.Set<Platform.Core.Notifications.Notification>()
+            .CountAsync(n => n.UserId == _monica.Uid && n.Kind == Platform.Core.Notifications.NotificationKind.ProfileCompleted));
+
+        // Without the RFC the profile is not complete yet: no bell. The state is taken from the CURP («NL»).
+        var partial = await BodyOf(await me.PutAsJsonAsync("/v1/candidate-portal/profile", FullProfile(await Version(), null)));
+        Assert.Equal("NUEVO LEÓN", partial.GetProperty("birthState").GetString());
+        Assert.False(partial.GetProperty("isForeign").GetBoolean());
+        Assert.Equal(0, await Bells());
+
+        Assert.Equal(HttpStatusCode.OK, (await me.PutAsJsonAsync("/v1/candidate-portal/profile",
+            FullProfile(await Version(), "LEGR900101AB1", isForeign: true))).StatusCode);
+        Assert.Equal(1, await Bells());
+        var bell = await WithDb(db => db.Set<Platform.Core.Notifications.Notification>()
+            .SingleAsync(n => n.UserId == _monica.Uid && n.Kind == Platform.Core.Notifications.NotificationKind.ProfileCompleted));
+        Assert.Equal("Rosa Leal Garza completó su perfil", bell.Title);
+        Assert.Equal($"/mis-candidatos/{candidate}?tab=documentos", bell.Link);
+        Assert.True(await WithDb(db => db.Set<Person>().Where(p => p.Uid == personId).Select(p => p.IsForeign).SingleAsync()));
+
+        // Saving again rings nothing.
+        await me.PutAsJsonAsync("/v1/candidate-portal/profile", FullProfile(await Version(), "LEGR900101AB1"));
+        Assert.Equal(1, await Bells());
     }
 }

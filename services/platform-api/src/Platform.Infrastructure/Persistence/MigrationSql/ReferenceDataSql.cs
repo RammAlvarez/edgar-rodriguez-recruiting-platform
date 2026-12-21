@@ -81,4 +81,58 @@ public static class ReferenceDataSql
             ('Transporte', false), ('Uniformes', false), ('Seguro de vida', false)
         ON CONFLICT DO NOTHING;
         """;
+
+    /// <summary>
+    /// PLAN D135 (audit A-13): the bank statement and the signed contract are payroll's documents, never asked of a candidate —
+    /// unless an installation already lists one in a candidate template (review round 1), which keeps it for both rather than
+    /// leaving that template asking for a type it can no longer offer. Run by migration <c>ScopedDocumentTypes</c> and after
+    /// the seed in tests.
+    /// </summary>
+    public const string DocumentTypeScopes = """
+        UPDATE platform.document_types d
+        SET scope = CASE
+            WHEN EXISTS (SELECT 1 FROM platform.document_template_items i
+                         JOIN platform.document_templates t ON t.uid = i.template_id
+                         WHERE i.document_type_id = d.uid AND t.scope = 'candidate')
+                THEN 'both'::platform.document_type_scope
+            ELSE 'employee'::platform.document_type_scope
+        END
+        WHERE d.code IN ('CUENTA_BANCO', 'CONTRATO');
+        """;
+
+    /// <summary>
+    /// PLAN D147 (audit R-8, owner 2026-12-20: start from a proposed list): the four reason catalogs. Rows with a code are the
+    /// platform's own («Otro» and the motivos it writes by itself). Run by migration <c>ReasonCatalogs</c> and after the seed in tests.
+    /// </summary>
+    public const string Reasons = """
+        INSERT INTO platform.reasons (kind, name_es, code, sort_order) VALUES
+            ('not_suitable', 'No cumple el perfil', NULL, 1),
+            ('not_suitable', 'Documentación incompleta', NULL, 2),
+            ('not_suitable', 'No aprobó la entrevista', NULL, 3),
+            ('not_suitable', 'Sueldo fuera de rango', NULL, 4),
+            ('not_suitable', 'Horario o zona no le conviene', NULL, 5),
+            ('not_suitable', 'Otro', 'OTHER', 99),
+            ('discarded', 'Aceptó otra oferta', NULL, 1),
+            ('discarded', 'No responde', NULL, 2),
+            ('discarded', 'No se presentó a la entrevista', NULL, 3),
+            ('discarded', 'Ya no le interesa', NULL, 4),
+            ('discarded', 'El cliente no lo eligió', NULL, 5),
+            ('discarded', 'Contratado en otra vacante', 'HIRED_ELSEWHERE', 6),
+            ('discarded', 'Vacante cubierta', 'OPENING_FILLED', 7),
+            ('discarded', 'No se presentó a su ingreso', 'NO_SHOW', 8),
+            ('discarded', 'Otro', 'OTHER', 99),
+            ('document_rejection', 'Ilegible', NULL, 1),
+            ('document_rejection', 'Incompleto', NULL, 2),
+            ('document_rejection', 'Vencido', NULL, 3),
+            ('document_rejection', 'No corresponde a la persona', NULL, 4),
+            ('document_rejection', 'Documento equivocado', NULL, 5),
+            ('document_rejection', 'Otro', 'OTHER', 99),
+            ('client_decline', 'El perfil no se ajusta', NULL, 1),
+            ('client_decline', 'Le falta experiencia', NULL, 2),
+            ('client_decline', 'Sueldo fuera de lo previsto', NULL, 3),
+            ('client_decline', 'Vive lejos o no tiene transporte', NULL, 4),
+            ('client_decline', 'Ya cubrimos la plaza', NULL, 5),
+            ('client_decline', 'Otro', 'OTHER', 99)
+        ON CONFLICT DO NOTHING;
+        """;
 }

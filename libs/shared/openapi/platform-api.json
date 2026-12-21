@@ -45,6 +45,86 @@
         }
       }
     },
+    "/v1/me/profile": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "UpdateMyProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMyProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/password-email": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "SendMyPasswordEmail",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordEmailResultDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/files/presign-upload": {
       "post": {
         "tags": [
@@ -95,6 +175,57 @@
         }
       }
     },
+    "/v1/openings/{id}/close-remaining": {
+      "post": {
+        "tags": [
+          "Openings"
+        ],
+        "operationId": "CloseRemainingCandidates",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloseRemainingResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/staff": {
       "get": {
         "tags": [
@@ -111,6 +242,26 @@
                   "items": {
                     "$ref": "#/components/schemas/StaffOptionDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/my-day": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "operationId": "GetMyDay",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDayDto"
                 }
               }
             }
@@ -1667,6 +1818,137 @@
         }
       }
     },
+    "/v1/catalogs/reasons": {
+      "post": {
+        "tags": [
+          "Catalogs"
+        ],
+        "operationId": "CreateReason",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReasonDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/catalogs/reasons/{id}": {
+      "put": {
+        "tags": [
+          "Catalogs"
+        ],
+        "operationId": "UpdateReason",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReasonDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/clients": {
       "get": {
         "tags": [
@@ -2465,6 +2747,20 @@
             }
           },
           {
+            "name": "phone",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "excludeId",
             "in": "query",
             "schema": {
@@ -2704,6 +3000,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -2725,6 +3031,22 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ValidateDocumentRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -2732,6 +3054,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PersonDocumentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -3073,6 +3405,47 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/users/{id}/workload": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "operationId": "GetUserWorkload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserWorkloadDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3470,47 +3843,6 @@
         }
       }
     },
-    "/v1/openings/{id}/duplicate": {
-      "post": {
-        "tags": [
-          "Openings"
-        ],
-        "operationId": "DuplicateOpening",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OpeningDetailDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/openings/{id}/recruiters": {
       "post": {
         "tags": [
@@ -3848,6 +4180,128 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/clients/{id}/deactivation-impact": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "operationId": "GetClientDeactivationImpact",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDeactivationImpactDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/clients/{id}/deactivate": {
+      "post": {
+        "tags": [
+          "Clients"
+        ],
+        "operationId": "DeactivateClient",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeactivateClientRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDeactivationResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4519,6 +4973,47 @@
         }
       }
     },
+    "/v1/candidates/{id}/interview-options": {
+      "get": {
+        "tags": [
+          "Candidates"
+        ],
+        "operationId": "GetInterviewOptions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOptionsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/candidates/{id}/interviews/{interviewId}": {
       "put": {
         "tags": [
@@ -4613,6 +5108,216 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CandidateInvitationResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/candidates/{id}/documents-reminder": {
+      "post": {
+        "tags": [
+          "Candidates"
+        ],
+        "operationId": "SendDocumentsReminder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentsReminderResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/candidates/{id}/other-applications": {
+      "get": {
+        "tags": [
+          "Candidates"
+        ],
+        "operationId": "ListOtherApplications",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OtherApplicationDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/candidates/of-person/{personId}": {
+      "get": {
+        "tags": [
+          "Candidates"
+        ],
+        "operationId": "ListApplicationsOfPerson",
+        "parameters": [
+          {
+            "name": "personId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OtherApplicationDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/candidates/{id}/start": {
+      "post": {
+        "tags": [
+          "Candidates"
+        ],
+        "operationId": "RecordCandidateStart",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDetailDto"
                 }
               }
             }
@@ -4844,18 +5549,86 @@
       }
     },
     "/v1/candidate-portal/privacy-notice": {
-      "post": {
+      "get": {
         "tags": [
           "Candidate portal"
         ],
-        "operationId": "AcceptPrivacyNotice",
+        "operationId": "GetCandidatePrivacyStatus",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CandidateProfileDto"
+                  "$ref": "#/components/schemas/PrivacyStatusDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Candidate portal"
+        ],
+        "operationId": "AcceptPrivacyNotice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptPrivacyNoticeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyStatusDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -4898,13 +5671,101 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DocumentChecklistDto"
+                  "$ref": "#/components/schemas/CandidateDocumentsDto"
                 }
               }
             }
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/client-portal/privacy-notice": {
+      "get": {
+        "tags": [
+          "Client portal"
+        ],
+        "operationId": "GetClientPrivacyStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyStatusDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Client portal"
+        ],
+        "operationId": "AcceptClientPrivacyNotice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptPrivacyNoticeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyStatusDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5072,6 +5933,159 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/client-portal/openings/{id}/seen": {
+      "post": {
+        "tags": [
+          "Client portal"
+        ],
+        "operationId": "MarkClientOpeningSeen",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/client-portal/preferences": {
+      "get": {
+        "tags": [
+          "Client portal"
+        ],
+        "operationId": "GetClientPreferences",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientPreferencesDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Client portal"
+        ],
+        "operationId": "UpdateClientPreferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientPreferencesDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientPreferencesDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/client-portal/candidates/{id}/response": {
+      "post": {
+        "tags": [
+          "Client portal"
+        ],
+        "operationId": "RespondToClientCandidate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientResponseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9028,6 +10042,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -9041,6 +10065,167 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privacy-notices/{audience}/current": {
+      "get": {
+        "tags": [
+          "Privacy notices"
+        ],
+        "operationId": "GetCurrentPrivacyNotice",
+        "parameters": [
+          {
+            "name": "audience",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyNoticeDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/privacy-notices/{audience}": {
+      "get": {
+        "tags": [
+          "Privacy notices"
+        ],
+        "operationId": "ListPrivacyNoticeVersions",
+        "parameters": [
+          {
+            "name": "audience",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PrivacyNoticeVersionDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Privacy notices"
+        ],
+        "operationId": "PublishPrivacyNotice",
+        "parameters": [
+          {
+            "name": "audience",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishPrivacyNoticeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyNoticeVersionDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -9048,6 +10233,34 @@
   },
   "components": {
     "schemas": {
+      "AcceptPrivacyNoticeRequest": {
+        "required": [
+          "version",
+          "dataUse",
+          "clientTransfer",
+          "talentPool"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "dataUse": {
+            "type": "boolean"
+          },
+          "clientTransfer": {
+            "type": "boolean"
+          },
+          "talentPool": {
+            "type": "boolean"
+          }
+        }
+      },
       "ActingForDto": {
         "required": [
           "id",
@@ -9090,7 +10303,8 @@
           "in_process",
           "selected",
           "hired",
-          "closed"
+          "closed",
+          "paused"
         ]
       },
       "ApplicationStep": {
@@ -9888,6 +11102,24 @@
           }
         }
       },
+      "CandidateChecklistDto": {
+        "required": [
+          "openingNames",
+          "checklist"
+        ],
+        "type": "object",
+        "properties": {
+          "openingNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checklist": {
+            "$ref": "#/components/schemas/DocumentChecklistDto"
+          }
+        }
+      },
       "CandidateDetailDto": {
         "required": [
           "id",
@@ -9909,7 +11141,12 @@
           "daysInProcess",
           "offeredSalary",
           "comments",
-          "discardReason"
+          "discardReason",
+          "displayName",
+          "clientTransferAuthorized",
+          "referredBy",
+          "invitationSentAt",
+          "emailedTo"
         ],
         "type": "object",
         "properties": {
@@ -10017,6 +11254,81 @@
               "null",
               "string"
             ]
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "clientTransferAuthorized": {
+            "type": "boolean"
+          },
+          "referredBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "invitationSentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "emailedTo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clientResponses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ClientResponseDto"
+            }
+          },
+          "startConfirmedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "hireDecidedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "CandidateDocumentsDto": {
+        "required": [
+          "personId",
+          "checklists",
+          "canUpload",
+          "hired"
+        ],
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "checklists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateChecklistDto"
+            }
+          },
+          "canUpload": {
+            "type": "boolean"
+          },
+          "hired": {
+            "type": "boolean"
           }
         }
       },
@@ -10040,6 +11352,7 @@
           "id",
           "personId",
           "fullName",
+          "displayName",
           "mobilePhone",
           "openingId",
           "openingName",
@@ -10053,7 +11366,9 @@
           "capturedAt",
           "hiredAt",
           "daysInProcess",
-          "offeredSalary"
+          "offeredSalary",
+          "clientTransferAuthorized",
+          "curp"
         ],
         "type": "object",
         "properties": {
@@ -10066,6 +11381,9 @@
             "format": "uuid"
           },
           "fullName": {
+            "type": "string"
+          },
+          "displayName": {
             "type": "string"
           },
           "mobilePhone": {
@@ -10145,6 +11463,46 @@
               "string"
             ],
             "format": "decimal"
+          },
+          "clientTransferAuthorized": {
+            "type": "boolean"
+          },
+          "curp": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stageSince": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lastActivityAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "clientResponse": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ClientResponseKind"
+              }
+            ]
+          },
+          "hireDecidedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -10168,7 +11526,9 @@
           "postalCode",
           "municipality",
           "state",
-          "privacyNoticeAcceptedAt"
+          "privacyNoticeAcceptedAt",
+          "version",
+          "isForeign"
         ],
         "type": "object",
         "properties": {
@@ -10276,6 +11636,17 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          },
+          "isForeign": {
+            "type": "boolean"
           }
         }
       },
@@ -10393,6 +11764,21 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
+          },
+          "isForeign": {
+            "type": [
+              "null",
+              "boolean"
             ]
           }
         }
@@ -10555,7 +11941,8 @@
           "holidays",
           "banks",
           "documentTypes",
-          "documentTemplates"
+          "documentTemplates",
+          "reasons"
         ],
         "type": "object",
         "properties": {
@@ -10606,6 +11993,12 @@
             "items": {
               "$ref": "#/components/schemas/DocumentTemplateDto"
             }
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReasonDto"
+            }
           }
         }
       },
@@ -10649,6 +12042,15 @@
                 "$ref": "#/components/schemas/PersonDocumentDto"
               }
             ]
+          },
+          "validityDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -10715,6 +12117,44 @@
               "string"
             ],
             "format": "decimal"
+          },
+          "hiredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "pendingAuthorization": {
+            "type": "boolean",
+            "default": false
+          },
+          "response": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ClientResponseDto"
+              }
+            ]
+          },
+          "canRespond": {
+            "type": "boolean",
+            "default": false
+          },
+          "isNew": {
+            "type": "boolean",
+            "default": false
+          },
+          "missingDocuments": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -10753,6 +12193,19 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -10764,6 +12217,117 @@
         "properties": {
           "body": {
             "type": "string"
+          },
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "ClientDeactivationImpactDto": {
+        "required": [
+          "isActive",
+          "openOpenings",
+          "portalUsers",
+          "canDeactivatePortalUsers",
+          "portalUserCount",
+          "payrollGroups",
+          "payrollEmployees"
+        ],
+        "type": "object",
+        "properties": {
+          "isActive": {
+            "type": "boolean"
+          },
+          "openOpenings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeactivationOpeningDto"
+            }
+          },
+          "portalUsers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeactivationUserDto"
+            }
+          },
+          "canDeactivatePortalUsers": {
+            "type": "boolean"
+          },
+          "portalUserCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "payrollGroups": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "payrollEmployees": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ClientDeactivationResultDto": {
+        "required": [
+          "openingsPaused",
+          "portalUsersDeactivated"
+        ],
+        "type": "object",
+        "properties": {
+          "openingsPaused": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "portalUsersDeactivated": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ClientDeclinesDto": {
+        "required": [
+          "count",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FunnelReasonDto"
+            }
           }
         }
       },
@@ -10893,7 +12457,9 @@
       "ClientOpeningDetailDto": {
         "required": [
           "opening",
-          "candidates"
+          "candidates",
+          "terms",
+          "responseReasons"
         ],
         "type": "object",
         "properties": {
@@ -10904,6 +12470,15 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ClientCandidateDto"
+            }
+          },
+          "terms": {
+            "$ref": "#/components/schemas/ClientOpeningTermsDto"
+          },
+          "responseReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -11004,6 +12579,30 @@
             "items": {
               "$ref": "#/components/schemas/StageCountDto"
             }
+          },
+          "statusReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "newCandidates": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "newReplies": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -11039,7 +12638,7 @@
           "fillRate",
           "cancelled",
           "avgDaysToFill",
-          "candidatesPresented"
+          "candidatesCaptured"
         ],
         "type": "object",
         "properties": {
@@ -11101,13 +12700,70 @@
             ],
             "format": "decimal"
           },
-          "candidatesPresented": {
+          "candidatesCaptured": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "ClientOpeningTermsDto": {
+        "required": [
+          "positionName",
+          "headcountRequested",
+          "schedule",
+          "zoneName",
+          "monthlySalary",
+          "benefits",
+          "educationLevel"
+        ],
+        "type": "object",
+        "properties": {
+          "positionName": {
+            "type": "string"
+          },
+          "headcountRequested": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "schedule": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "zoneName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "monthlySalary": {
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "decimal"
+          },
+          "benefits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "educationLevel": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11131,6 +12787,116 @@
           }
         }
       },
+      "ClientPreferencesDto": {
+        "required": [
+          "dailyDigest"
+        ],
+        "type": "object",
+        "properties": {
+          "dailyDigest": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ClientResponseDto": {
+        "required": [
+          "id",
+          "kind",
+          "reason",
+          "otherReason",
+          "preferredDates",
+          "notes",
+          "by",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ClientResponseKind"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "otherReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "preferredDates": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ClientResponseKind": {
+        "enum": [
+          "interested",
+          "interview_requested",
+          "not_interested"
+        ]
+      },
+      "ClientResponseRequest": {
+        "required": [
+          "kind",
+          "reason",
+          "otherReason",
+          "preferredDates",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ClientResponseKind"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "otherReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "preferredDates": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ClientSummaryDto": {
         "required": [
           "clientId",
@@ -11148,6 +12914,31 @@
           },
           "metrics": {
             "$ref": "#/components/schemas/SummaryMetricsDto"
+          }
+        }
+      },
+      "CloseRemainingResultDto": {
+        "required": [
+          "closed",
+          "emailed"
+        ],
+        "type": "object",
+        "properties": {
+          "closed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "emailed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -11353,6 +13144,12 @@
               "string"
             ],
             "format": "date"
+          },
+          "referredBy": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11404,6 +13201,67 @@
           }
         }
       },
+      "DeactivateClientRequest": {
+        "required": [
+          "pauseOpenings",
+          "deactivatePortalUsers"
+        ],
+        "type": "object",
+        "properties": {
+          "pauseOpenings": {
+            "type": "boolean"
+          },
+          "deactivatePortalUsers": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DeactivationOpeningDto": {
+        "required": [
+          "id",
+          "name",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OpeningStatus"
+          }
+        }
+      },
+      "DeactivationUserDto": {
+        "required": [
+          "id",
+          "displayName",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
       "DepositDateRequest": {
         "required": [
           "date"
@@ -11425,7 +13283,8 @@
           "templateId",
           "templateName",
           "completeness",
-          "items"
+          "items",
+          "deliveredCompleteness"
         ],
         "type": "object",
         "properties": {
@@ -11449,6 +13308,29 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ChecklistItemDto"
+            }
+          },
+          "deliveredCompleteness": {
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "type": "string",
+            "format": "decimal"
+          }
+        }
+      },
+      "DocumentsReminderResultDto": {
+        "required": [
+          "email",
+          "documents"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -11549,7 +13431,8 @@
           "hasExpiry",
           "defaultValidityDays",
           "sortOrder",
-          "isActive"
+          "isActive",
+          "scope"
         ],
         "type": "object",
         "properties": {
@@ -11585,6 +13468,9 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/DocumentTypeScope"
           }
         }
       },
@@ -11627,8 +13513,18 @@
           "isActive": {
             "type": "boolean",
             "default": true
+          },
+          "scope": {
+            "$ref": "#/components/schemas/DocumentTypeScope"
           }
         }
+      },
+      "DocumentTypeScope": {
+        "enum": [
+          "both",
+          "candidate",
+          "employee"
+        ]
       },
       "DocumentUrlDto": {
         "required": [
@@ -12272,6 +14168,29 @@
           "expiresAt": {
             "type": "string",
             "format": "date"
+          },
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "openingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CandidateStage"
+              }
+            ]
           }
         }
       },
@@ -12831,6 +14750,55 @@
           }
         }
       },
+      "InterviewClashDto": {
+        "required": [
+          "scheduledAt",
+          "openingName",
+          "recruiterName"
+        ],
+        "type": "object",
+        "properties": {
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "openingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recruiterName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "InterviewContactDto": {
+        "required": [
+          "id",
+          "fullName",
+          "jobTitle"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "jobTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "InterviewDto": {
         "required": [
           "id",
@@ -12878,6 +14846,64 @@
               "null",
               "string"
             ]
+          },
+          "clash": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InterviewClashDto"
+              }
+            ]
+          },
+          "emailedTo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "withClient": {
+            "type": "boolean",
+            "default": false
+          },
+          "clientContactId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "clientContactName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "InterviewOptionsDto": {
+        "required": [
+          "clientName",
+          "sites",
+          "contacts"
+        ],
+        "type": "object",
+        "properties": {
+          "clientName": {
+            "type": "string"
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InterviewSiteDto"
+            }
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InterviewContactDto"
+            }
           }
         }
       },
@@ -12885,7 +14911,8 @@
         "enum": [
           "pending",
           "attended",
-          "no_show"
+          "no_show",
+          "cancelled"
         ]
       },
       "InterviewRequest": {
@@ -12923,6 +14950,37 @@
               "null",
               "string"
             ]
+          },
+          "withClient": {
+            "type": "boolean",
+            "default": false
+          },
+          "clientContactId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "InterviewSiteDto": {
+        "required": [
+          "id",
+          "name",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
           }
         }
       },
@@ -12983,6 +15041,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13283,6 +15347,16 @@
           "mfaVerified": {
             "type": "boolean",
             "default": false
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unansweredCommentsDigest": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -13357,6 +15431,17 @@
               "string"
             ],
             "format": "date"
+          },
+          "reasonId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "closeOtherApplications": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -13366,7 +15451,8 @@
           "openingName",
           "hired",
           "headcountRequested",
-          "openingStatus"
+          "openingStatus",
+          "emailedTo"
         ],
         "type": "object",
         "properties": {
@@ -13394,6 +15480,321 @@
           },
           "openingStatus": {
             "$ref": "#/components/schemas/OpeningStatus"
+          },
+          "emailedTo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "interviewsCancelled": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "otherApplicationsClosed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          }
+        }
+      },
+      "MyDayCandidateDto": {
+        "required": [
+          "candidateId",
+          "candidateName",
+          "openingId",
+          "openingName",
+          "stage",
+          "daysInStage"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": "string"
+          },
+          "openingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "openingName": {
+            "type": "string"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/CandidateStage"
+          },
+          "daysInStage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "MyDayClientResponseDto": {
+        "required": [
+          "candidateId",
+          "candidateName",
+          "openingId",
+          "openingName",
+          "kind",
+          "detail",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": "string"
+          },
+          "openingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "openingName": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ClientResponseKind"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MyDayCommentDto": {
+        "required": [
+          "openingId",
+          "openingName",
+          "body",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "openingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "openingName": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MyDayDocumentsDto": {
+        "required": [
+          "candidateId",
+          "candidateName",
+          "openingName",
+          "documents",
+          "since"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": "string"
+          },
+          "openingName": {
+            "type": "string"
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MyDayDto": {
+        "required": [
+          "interviews",
+          "awaitingResult",
+          "documentsToReview",
+          "unansweredComments",
+          "clientResponses",
+          "stalled",
+          "pendingAuthorization",
+          "stalledDays",
+          "startsToConfirm"
+        ],
+        "type": "object",
+        "properties": {
+          "interviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayInterviewDto"
+            }
+          },
+          "awaitingResult": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayInterviewDto"
+            }
+          },
+          "documentsToReview": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayDocumentsDto"
+            }
+          },
+          "unansweredComments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayCommentDto"
+            }
+          },
+          "clientResponses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayClientResponseDto"
+            }
+          },
+          "stalled": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayCandidateDto"
+            }
+          },
+          "pendingAuthorization": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayCandidateDto"
+            }
+          },
+          "stalledDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "startsToConfirm": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayStartDto"
+            }
+          }
+        }
+      },
+      "MyDayInterviewDto": {
+        "required": [
+          "interviewId",
+          "candidateId",
+          "candidateName",
+          "openingId",
+          "openingName",
+          "scheduledAt",
+          "location",
+          "interviewer",
+          "tomorrow"
+        ],
+        "type": "object",
+        "properties": {
+          "interviewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": "string"
+          },
+          "openingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "openingName": {
+            "type": "string"
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "interviewer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tomorrow": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MyDayStartDto": {
+        "required": [
+          "candidateId",
+          "candidateName",
+          "openingId",
+          "openingName",
+          "startDate"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": "string"
+          },
+          "openingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "openingName": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -13540,7 +15941,15 @@
           "attendance_missing",
           "period_in_review",
           "user_invited",
-          "opening_assigned"
+          "opening_assigned",
+          "client_comment",
+          "opening_status_changed",
+          "work_reassigned",
+          "profile_completed",
+          "unanswered_comments",
+          "client_response",
+          "hired_elsewhere",
+          "start_to_confirm"
         ]
       },
       "NotificationsDto": {
@@ -13592,6 +16001,34 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clientSees": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "clientRecipients": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -13607,6 +16044,13 @@
           },
           "visibleToClient": {
             "type": "boolean"
+          },
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -13641,7 +16085,8 @@
           "visibleToClient",
           "notes",
           "recruiters",
-          "stageCounts"
+          "stageCounts",
+          "upcomingInterviews"
         ],
         "type": "object",
         "properties": {
@@ -13814,6 +16259,23 @@
             "items": {
               "$ref": "#/components/schemas/StageCountDto"
             }
+          },
+          "upcomingInterviews": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "clientPortalUsers": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -13827,7 +16289,9 @@
           "recruiterId",
           "recruiterName",
           "author",
-          "occurredAt"
+          "occurredAt",
+          "candidateId",
+          "candidateName"
         ],
         "type": "object",
         "properties": {
@@ -13886,6 +16350,19 @@
           "occurredAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13896,7 +16373,11 @@
           "status_changed",
           "recruiter_assigned",
           "recruiter_removed",
-          "lead_changed"
+          "lead_changed",
+          "candidate_hired",
+          "hire_undone",
+          "start_confirmed",
+          "start_no_show"
         ]
       },
       "OpeningListItemDto": {
@@ -14012,6 +16493,17 @@
               "null",
               "string"
             ]
+          },
+          "lastActivityAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "visibleToClient": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -14021,7 +16513,8 @@
           "displayName",
           "headcountRequested",
           "hired",
-          "leadRecruiterName"
+          "leadRecruiterName",
+          "monthlySalary"
         ],
         "type": "object",
         "properties": {
@@ -14053,6 +16546,14 @@
               "null",
               "string"
             ]
+          },
+          "monthlySalary": {
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "decimal"
           }
         }
       },
@@ -14417,6 +16918,86 @@
             "items": {
               "$ref": "#/components/schemas/OpenOpeningDto"
             }
+          }
+        }
+      },
+      "OtherApplicationDto": {
+        "required": [
+          "candidateId",
+          "openingName",
+          "clientName",
+          "stage",
+          "openingStatus",
+          "recruiterName",
+          "nextInterviewAt",
+          "capturedAt",
+          "hiredAt",
+          "isOpen"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "openingName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clientName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stage": {
+            "$ref": "#/components/schemas/CandidateStage"
+          },
+          "openingStatus": {
+            "$ref": "#/components/schemas/OpeningStatus"
+          },
+          "recruiterName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nextInterviewAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date"
+          },
+          "hiredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "isOpen": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PasswordEmailResultDto": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
           }
         }
       },
@@ -15640,6 +18221,18 @@
           "uploadedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "reviewedByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "candidateEmailed": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -15666,7 +18259,8 @@
           "municipality",
           "state",
           "source",
-          "notes"
+          "notes",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -15789,6 +18383,14 @@
               "null",
               "string"
             ]
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
           }
         }
       },
@@ -15936,6 +18538,15 @@
               "null",
               "string"
             ]
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "uint32"
           }
         }
       },
@@ -16558,6 +19169,123 @@
           }
         }
       },
+      "PrivacyAudience": {
+        "enum": [
+          "candidate",
+          "client"
+        ]
+      },
+      "PrivacyNoticeDto": {
+        "required": [
+          "audience",
+          "version",
+          "publishedAt",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "audience": {
+            "$ref": "#/components/schemas/PrivacyAudience"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "body": {
+            "type": "string"
+          }
+        }
+      },
+      "PrivacyNoticeVersionDto": {
+        "required": [
+          "id",
+          "audience",
+          "version",
+          "publishedAt",
+          "publishedByName",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/PrivacyAudience"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "body": {
+            "type": "string"
+          }
+        }
+      },
+      "PrivacyStatusDto": {
+        "required": [
+          "current",
+          "accepted",
+          "acceptedVersion",
+          "acceptedAt",
+          "clientTransfer",
+          "talentPool"
+        ],
+        "type": "object",
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/PrivacyNoticeDto"
+          },
+          "accepted": {
+            "type": "boolean"
+          },
+          "acceptedVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "acceptedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "clientTransfer": {
+            "type": "boolean"
+          },
+          "talentPool": {
+            "type": "boolean"
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -16593,6 +19321,94 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "PublishPrivacyNoticeRequest": {
+        "required": [
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
+          }
+        }
+      },
+      "ReasonDto": {
+        "required": [
+          "id",
+          "kind",
+          "nameEs",
+          "sortOrder",
+          "isActive",
+          "isOther",
+          "isSystem"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ReasonKind"
+          },
+          "nameEs": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "isOther": {
+            "type": "boolean"
+          },
+          "isSystem": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReasonKind": {
+        "enum": [
+          "not_suitable",
+          "discarded",
+          "document_rejection",
+          "client_decline"
+        ]
+      },
+      "ReasonRequest": {
+        "required": [
+          "kind",
+          "nameEs",
+          "sortOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ReasonKind"
+          },
+          "nameEs": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -16669,6 +19485,22 @@
             "items": {
               "$ref": "#/components/schemas/RecruiterAssignmentDto"
             }
+          }
+        }
+      },
+      "RecruiterOptionDto": {
+        "required": [
+          "id",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
           }
         }
       },
@@ -16758,8 +19590,8 @@
           "isLead",
           "assignedAt",
           "status",
+          "captured",
           "presented",
-          "suitable",
           "hired",
           "conversion",
           "daysToFill"
@@ -16789,7 +19621,7 @@
           "status": {
             "$ref": "#/components/schemas/OpeningStatus"
           },
-          "presented": {
+          "captured": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -16797,7 +19629,7 @@
             ],
             "format": "int32"
           },
-          "suitable": {
+          "presented": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -16840,8 +19672,8 @@
           "phone",
           "isActive",
           "openingsAssigned",
+          "candidatesCaptured",
           "candidatesPresented",
-          "candidatesSuitable",
           "candidatesHired"
         ],
         "type": "object",
@@ -16873,7 +19705,7 @@
             ],
             "format": "int32"
           },
-          "candidatesPresented": {
+          "candidatesCaptured": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -16881,7 +19713,7 @@
             ],
             "format": "int32"
           },
-          "candidatesSuitable": {
+          "candidatesPresented": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -17183,7 +20015,27 @@
         "type": "object",
         "properties": {
           "reason": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seenStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DocumentStatus"
+              }
+            ]
+          },
+          "reasonId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -17589,10 +20441,11 @@
         "required": [
           "source",
           "candidates",
-          "suitable",
+          "presented",
           "hired",
           "conversion",
-          "avgDaysToHire"
+          "avgDaysToHire",
+          "avgDaysToStart"
         ],
         "type": "object",
         "properties": {
@@ -17614,7 +20467,7 @@
             ],
             "format": "int32"
           },
-          "suitable": {
+          "presented": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -17639,6 +20492,14 @@
             "format": "decimal"
           },
           "avgDaysToHire": {
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "decimal"
+          },
+          "avgDaysToStart": {
             "pattern": "^-?\\d+(\\.\\d+)?$",
             "type": [
               "null",
@@ -17710,7 +20571,8 @@
         "required": [
           "filters",
           "stages",
-          "losses"
+          "losses",
+          "clientDeclines"
         ],
         "type": "object",
         "properties": {
@@ -17728,6 +20590,23 @@
             "items": {
               "$ref": "#/components/schemas/FunnelLossDto"
             }
+          },
+          "clientDeclines": {
+            "$ref": "#/components/schemas/ClientDeclinesDto"
+          }
+        }
+      },
+      "StartRequest": {
+        "required": [
+          "showedUp"
+        ],
+        "type": "object",
+        "properties": {
+          "showedUp": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -17864,7 +20743,7 @@
           "cancelled",
           "paused",
           "candidates",
-          "suitable",
+          "presented",
           "hired",
           "conversion",
           "avgDaysToFill"
@@ -17927,7 +20806,7 @@
             ],
             "format": "int32"
           },
-          "suitable": {
+          "presented": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -18053,7 +20932,9 @@
         "enum": [
           "stage",
           "note",
-          "interview"
+          "interview",
+          "email",
+          "document"
         ]
       },
       "UnlockAttendanceRequest": {
@@ -18171,6 +21052,12 @@
               "null",
               "string"
             ]
+          },
+          "referredBy": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -18264,6 +21151,26 @@
           }
         }
       },
+      "UpdateMyProfileRequest": {
+        "required": [
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unansweredCommentsDigest": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "UpdatePositionRequest": {
         "required": [
           "name",
@@ -18344,6 +21251,19 @@
             "items": {
               "$ref": "#/components/schemas/GrantDto"
             }
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replacementRecruiterId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -18360,7 +21280,9 @@
           "lastLoginAt",
           "invitedAt",
           "acceptedAt",
-          "grants"
+          "grants",
+          "mfaEnabled",
+          "phone"
         ],
         "type": "object",
         "properties": {
@@ -18422,6 +21344,15 @@
             "items": {
               "$ref": "#/components/schemas/GrantDto"
             }
+          },
+          "mfaEnabled": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -18431,6 +21362,98 @@
           "recruiter",
           "client"
         ]
+      },
+      "UserWorkloadDto": {
+        "required": [
+          "leadOpenings",
+          "supportOpenings",
+          "openCandidates",
+          "pendingInterviews",
+          "suggestedReplacementId",
+          "replacements"
+        ],
+        "type": "object",
+        "properties": {
+          "leadOpenings": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "supportOpenings": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "openCandidates": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pendingInterviews": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "suggestedReplacementId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "replacements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecruiterOptionDto"
+            }
+          }
+        }
+      },
+      "ValidateDocumentRequest": {
+        "required": [
+          "seenStatus",
+          "issuedAt",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "seenStatus": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DocumentStatus"
+              }
+            ]
+          },
+          "issuedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
       },
       "WorkScheduleDto": {
         "required": [
@@ -18621,7 +21644,13 @@
       "name": "Documents"
     },
     {
+      "name": "Openings"
+    },
+    {
       "name": "Recruiters"
+    },
+    {
+      "name": "Dashboard"
     },
     {
       "name": "Employees"
@@ -18642,9 +21671,6 @@
       "name": "People"
     },
     {
-      "name": "Openings"
-    },
-    {
       "name": "Candidates"
     },
     {
@@ -18655,9 +21681,6 @@
     },
     {
       "name": "RecruitingReports"
-    },
-    {
-      "name": "Dashboard"
     },
     {
       "name": "Payroll groups"
@@ -18679,6 +21702,9 @@
     },
     {
       "name": "Notifications"
+    },
+    {
+      "name": "Privacy notices"
     }
   ]
 }

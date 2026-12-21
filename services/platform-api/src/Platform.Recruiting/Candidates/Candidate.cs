@@ -21,6 +21,8 @@ public enum InterviewOutcome
     Pending,
     Attended,
     NoShow,
+    /// <summary>Called off: by staff («Cancelada») or with its vacante (PLAN D118). Never shown to the candidate.</summary>
+    Cancelled,
 }
 
 /// <summary>
@@ -41,17 +43,40 @@ public sealed class Candidate : IStamped
     public bool? IsSuitable { get; set; }
     public bool IsHired { get; set; }
     public DateOnly? HiredAt { get; set; }
+
+    /// <summary>
+    /// The day (Monterrey) the application moved to Contratado (PLAN D149): time-to-hire ends here, not at the fecha de ingreso
+    /// (<see cref="HiredAt"/>), which is a separate figure. Cleared when the application leaves Contratado.
+    /// </summary>
+    public DateOnly? HireDecidedOn { get; set; }
     public decimal? OfferedSalary { get; set; }
     public string? Comments { get; set; }
+
+    /// <summary>«Referido por» (audit R-25, PLAN D134): who referred the candidate, kept only when the fuente is Referido.</summary>
+    public string? ReferredBy { get; set; }
     public string? DiscardReason { get; set; }
+
+    /// <summary>
+    /// «Ingreso confirmado» (PLAN D150, audit R-22): when staff recorded that the hire started on the fecha de ingreso, and who. A
+    /// no-show is not stored here: the application becomes Descartado «No se presentó a su ingreso».
+    /// </summary>
+    public DateTimeOffset? StartConfirmedAt { get; set; }
+    public Guid? StartConfirmedBy { get; set; }
+
+    /// <summary>
+    /// «¿Se presentó?» never asks about this hire (PLAN D150, review round 2): it was already Contratado when the feature shipped (set
+    /// by the <c>HireFromHistory</c> migration; its <see cref="HireDecidedOn"/> came from the history), so it is history, not a
+    /// backlog. Any later stage move clears it, so a re-hire asks again.
+    /// </summary>
+    public bool HireFromHistory { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public Guid? UpdatedBy { get; set; }
 
-    /// <summary>Días de proceso: <c>(fecha de ingreso ?? hoy) − fecha de captura</c>.</summary>
-    public int DaysInProcess(DateOnly today) => (HiredAt ?? today).DayNumber - CapturedAt.DayNumber;
+    /// <summary>Días de proceso (PLAN D149): <c>(día de la contratación ?? hoy) − fecha de captura</c>.</summary>
+    public int DaysInProcess(DateOnly today) => (HireDecidedOn ?? (IsHired ? HiredAt : null) ?? today).DayNumber - CapturedAt.DayNumber;
 }
 
 /// <summary>DATA_MODEL §4.4: every stage move, for the Historial, the Kanban audit and report 4.</summary>
@@ -66,6 +91,23 @@ public sealed class CandidateStageChange
     public Guid? ActingForUserId { get; set; }
     public DateTimeOffset ChangedAt { get; set; }
     public string? Note { get; set; }
+}
+
+/// <summary>
+/// DATA_MODEL §4.4c (PLAN D134): an email the application's candidate was sent — the invitation, an interview notice, the hire,
+/// a document rejection, a documents reminder… — for «Historial» and the reminder's 24-hour limit. Only the kind and the
+/// address: never the body. Append-only.
+/// </summary>
+public sealed class CandidateEmail
+{
+    public long Id { get; set; }
+    public Guid Uid { get; set; } = Guid.CreateVersion7();
+    public Guid CandidateId { get; set; }
+    public required string Kind { get; set; }
+    public required string SentTo { get; set; }
+    public Guid? SentBy { get; set; }
+    public Guid? ActingForUserId { get; set; }
+    public DateTimeOffset SentAt { get; set; }
 }
 
 /// <summary>DATA_MODEL §4.4b: a rich-text note, sanitized on the server (PLAN D74). Internal only.</summary>
@@ -95,10 +137,24 @@ public sealed class Interview : IStamped
     public Guid CandidateId { get; set; }
     public DateTimeOffset ScheduledAt { get; set; }
     public Guid? InterviewerId { get; set; }
+
+    /// <summary>
+    /// «Con el cliente» (PLAN D142, audit R-7): the client's people interview; <see cref="InterviewerId"/> is then empty and
+    /// <see cref="ClientContactId"/> may name one of that client's contacts.
+    /// </summary>
+    public bool WithClient { get; set; }
+
+    /// <summary>A contact of the vacante's client who interviews (only with <see cref="WithClient"/>).</summary>
+    public Guid? ClientContactId { get; set; }
     public string? Location { get; set; }
     public InterviewOutcome Outcome { get; set; } = InterviewOutcome.Pending;
     public string? Notes { get; set; }
     public Guid? ActingForUserId { get; set; }
+    /// <summary>
+    /// When the day-before reminder went to the candidate (PLAN D119, job <c>interview-reminders</c>); cleared when the date
+    /// changes, so a rescheduled interview is reminded again.
+    /// </summary>
+    public DateTimeOffset? ReminderSentAt { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }

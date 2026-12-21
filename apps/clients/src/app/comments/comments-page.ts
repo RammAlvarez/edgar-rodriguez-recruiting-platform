@@ -34,7 +34,7 @@ import { ClientPortal } from '../data/portal';
           </a>
         } @empty {
           @if (feed.value()) {
-            <p class="list-empty">Aún no hay comentarios. Abre una vacante para escribir a tu reclutador.</p>
+            <p class="list-empty">Aún no hay comentarios. Abre una vacante para escribirle a su responsable.</p>
           }
         }
       </div>

@@ -83,10 +83,10 @@ public static class ReportDocuments
                 T($"{ReportCell.Percent(g.Effectiveness).Display} efectividad"), T($"{ReportCell.Average(g.AvgDaysToFill).Display} días promedio"),
                 ReportCell.Blank, ReportCell.Blank, ReportCell.Blank, ReportCell.Blank], Emphasis: true));
             rows.AddRange(g.Openings.Select(o => new ReportRow([T(o.OpeningName), T(o.ClientName), T(o.PositionName),
-                T(Date(o.AssignedAt) + (o.IsLead ? " (líder)" : "")), N(o.Presented), N(o.Suitable), N(o.Hired), P(o.Conversion), N(o.DaysToFill)])));
+                T(Date(o.AssignedAt) + (o.IsLead ? " (líder)" : "")), N(o.Captured), N(o.Presented), N(o.Hired), P(o.Conversion), N(o.DaysToFill)])));
         }
         return new ReportDocument(Title(RecruitingReport.RecruiterPerformance), FiltersLine(r.Filters),
-            [new ReportTable(null, ["Vacante", "Cliente", "Puesto", "Fecha de asignación", "Presentados", "Aptos", "Contratados",
+            [new ReportTable(null, ["Vacante", "Cliente", "Puesto", "Fecha de asignación", "Capturados", "Presentados (Apto)", "Contratados",
                 "% conversión", "Días para cubrir"], rows)]);
     }
 
@@ -98,8 +98,8 @@ public static class ReportDocuments
         ("Cubiertas", m => N(m.Filled)),
         ("Canceladas", m => N(m.Cancelled)),
         ("Pausadas", m => N(m.Paused)),
-        ("Candidatos capturados", m => N(m.Candidates)),
-        ("Aptos", m => N(m.Suitable)),
+        ("Capturados", m => N(m.Candidates)),
+        ("Presentados (Apto)", m => N(m.Presented)),
         ("Contratados", m => N(m.Hired)),
         ("Conversión", m => P(m.Conversion)),
         ("Días promedio de cobertura", m => A(m.AvgDaysToFill)),
@@ -111,9 +111,9 @@ public static class ReportDocuments
         var clients = r.Clients.Select(c => new ReportRow([T(c.ClientName), .. SummaryIndicators.Select(i => i.Cell(c.Metrics))])).ToList();
         return new ReportDocument(Title(RecruitingReport.Summary), FiltersLine(r.Filters),
         [
-            new ReportTable("Indicadores", ["Indicador", "Rango", $"Rango anterior ({Date(r.PreviousFrom)} – {Date(r.PreviousTo)})"], indicators),
+            new ReportTable("Indicadores", ["Indicador", "Rango", $"Periodo anterior de igual duración ({Date(r.PreviousFrom)} – {Date(r.PreviousTo)})"], indicators),
             new ReportTable("Por cliente", ["Cliente", "Vacantes", "Abiertas", "En proceso", "Cubiertas", "Canceladas", "Pausadas",
-                "Candidatos", "Aptos", "Contratados", "Conversión", "Días cobertura"], clients),
+                "Capturados", "Presentados (Apto)", "Contratados", "Conversión", "Días cobertura"], clients),
         ]);
     }
 
@@ -136,25 +136,31 @@ public static class ReportDocuments
                     A(s.AvgDaysInStage)])).ToList()),
             new ReportTable("Motivos de pérdida", ["Etapa / motivo", "Candidatos"],
                 r.Losses.SelectMany(l => new[] { new ReportRow([T(Stage(l.Outcome)), N(l.Count)], Emphasis: true) }
-                    .Concat(l.Reasons.Select(m => new ReportRow([T("   " + m.Reason), N(m.Count)])))).ToList()),
+                    .Concat(l.Reasons.Select(m => new ReportRow([T("   " + m.Reason), N(m.Count)]))))
+                    .Concat(new[] { new ReportRow([T(ClientDeclinesLabel), N(r.ClientDeclines.Count)], Emphasis: true) })
+                    .Concat(r.ClientDeclines.Reasons.Select(m => new ReportRow([T("   " + m.Reason), N(m.Count)]))).ToList()),
         ]);
+
+    /// <summary>The group of the client's «No me interesa» under «Motivos de pérdida» (PLAN D145).</summary>
+    public const string ClientDeclinesLabel = "No le interesó al cliente";
 
     public static ReportDocument Sources(SourcesReportDto r) =>
         new(Title(RecruitingReport.Sources), FiltersLine(r.Filters),
         [
-            new ReportTable(null, ["Fuente", "Candidatos", "Aptos", "Contratados", "% conversión", "Días promedio a contratación"],
-                r.Sources.Select(s => new ReportRow([T(Source(s.Source)), N(s.Candidates), N(s.Suitable), N(s.Hired), P(s.Conversion),
-                    A(s.AvgDaysToHire)])).ToList()),
+            new ReportTable(null, ["Fuente", "Capturados", "Presentados (Apto)", "Contratados", "% conversión", "Días promedio a contratación",
+                    "Días promedio al ingreso"],
+                r.Sources.Select(s => new ReportRow([T(Source(s.Source)), N(s.Candidates), N(s.Presented), N(s.Hired), P(s.Conversion),
+                    A(s.AvgDaysToHire), A(s.AvgDaysToStart)])).ToList()),
         ]);
 
     public static ReportDocument ClientOpenings(ClientOpeningsReportDto r)
     {
         static ReportRow Row(ClientOpeningsRowDto c, bool total = false) => new([T(c.ClientName), N(c.Openings), N(c.HeadcountRequested),
-            N(c.Hired), P(c.FillRate), N(c.Cancelled), A(c.AvgDaysToFill), N(c.CandidatesPresented)], total);
+            N(c.Hired), P(c.FillRate), N(c.Cancelled), A(c.AvgDaysToFill), N(c.CandidatesCaptured)], total);
         return new ReportDocument(Title(RecruitingReport.ClientOpenings), FiltersLine(r.Filters),
         [
-            new ReportTable(null, ["Cliente", "Vacantes", "Headcount solicitado", "Contratados", "Fill rate", "Canceladas",
-                "Días promedio de cobertura", "Candidatos presentados"], [.. r.Clients.Select(c => Row(c)), Row(r.Total, true)]),
+            new ReportTable(null, ["Cliente", "Vacantes", "Plazas solicitadas", "Contratados", "Cobertura", "Canceladas",
+                "Días promedio de cobertura", "Candidatos capturados"], [.. r.Clients.Select(c => Row(c)), Row(r.Total, true)]),
         ]);
     }
 }

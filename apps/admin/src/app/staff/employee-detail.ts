@@ -9,7 +9,8 @@ import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
 import { addDaysToKey, type DateKey, formatDateKey, todayKey } from '@platform/shared';
-import { openSidePanel } from '@platform/ui';
+import { openSidePanel, UiPhone } from '@platform/ui';
+import { DocumentReview } from '../candidates/document-review';
 import { DocumentChecklist, type ChecklistDocument, type ChecklistItem } from '@platform/ui/document-checklist';
 import { DateKeyPipe, MoneyPipe } from '@platform/ui/pipes';
 import type { BankAccountDto, EmployeeDetailDto, RegistrationBank, StatusPeriodDto, WorkScheduleDto } from '../data/api-types';
@@ -18,7 +19,6 @@ import { AttendanceRepository, EmployeesRepository } from '../data/payroll-repos
 import { PeopleRepository } from '../data/recruiting-repositories';
 import { CatalogsRepository } from '../data/repositories';
 import { PersonPanel, type PersonPanelData } from '../candidates/person-panel';
-import { prompt } from '../openings/prompt-dialog';
 import { AccountPanel, type AccountPanelData } from './account-panel';
 import { AssignmentPanel, type AssignmentPanelData } from './assignment-panel';
 import { EmployeePanel, type EmployeePanelData } from './employee-panel';
@@ -31,7 +31,7 @@ import { StatusPanel, type StatusPanelData } from './status-panel';
  */
 @Component({
   selector: 'app-employee-detail',
-  imports: [RouterLink, MatButton, MatIconButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, MatProgressBar, MatTabGroup, MatTab, DocumentChecklist, DateKeyPipe, MoneyPipe],
+  imports: [RouterLink, UiPhone, MatButton, MatIconButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, MatProgressBar, MatTabGroup, MatTab, DocumentChecklist, DateKeyPipe, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -112,7 +112,7 @@ import { StatusPanel, type StatusPanelData } from './status-panel';
                   <dt>CURP</dt><dd class="mono">{{ e.curp ?? '—' }}</dd>
                   <dt>RFC</dt><dd class="mono">{{ e.rfc ?? '—' }}</dd>
                   <dt>NSS</dt><dd class="mono">{{ e.nss ?? '—' }}</dd>
-                  <dt>Celular</dt><dd>{{ e.mobilePhone ?? '—' }}</dd>
+                  <dt>Celular</dt><dd><ui-phone [phone]="e.mobilePhone" /></dd>
                   <dt>Correo</dt><dd>{{ e.email ?? '—' }}</dd>
                   @if (e.isForeign) {
                     <dt>Extranjero</dt><dd>Sí</dd>
@@ -179,7 +179,7 @@ import { StatusPanel, type StatusPanelData } from './status-panel';
 
           <mat-tab label="Documentos">
             @if (checklist.value(); as list) {
-              <ui-document-checklist [checklist]="list" [canReview]="true" [uploading]="uploading()"
+              <ui-document-checklist [checklist]="list" [canReview]="true" basis="delivered" [uploading]="uploading()"
                 (upload)="upload(e, $event.item, $event.file)" (view)="view($event)" (validate)="validate($event)" (reject)="reject($event)" />
             } @else if (checklist.error(); as err) {
               <p class="form-alert">{{ err.message }}</p>
@@ -328,6 +328,7 @@ export class EmployeeDetail {
   private readonly employeeId = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
   private readonly repo = inject(EmployeesRepository);
   private readonly people = inject(PeopleRepository);
+  private readonly review = inject(DocumentReview);
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   private readonly catalogs = inject(CatalogsRepository).catalogs();
@@ -455,13 +456,13 @@ export class EmployeeDetail {
     }
   }
 
-  validate(d: ChecklistDocument): Promise<void> {
-    return this.attempt(() => this.people.validate(d.id), 'Documento validado');
+  /** Asks the date of a type that expires (PLAN D115); a stale page gets a toast and a fresh checklist (D116). */
+  validate(item: ChecklistItem): Promise<void> {
+    return this.review.validate(item, () => this.checklist.reload());
   }
 
-  async reject(d: ChecklistDocument): Promise<void> {
-    const reason = await prompt(this.dialog, { title: 'Rechazar documento', label: 'Motivo', confirm: 'Rechazar', kind: 'text', destructive: true, maxLength: 300 });
-    if (reason) await this.attempt(() => this.people.reject(d.id, reason), 'Documento rechazado');
+  reject(item: ChecklistItem): Promise<void> {
+    return this.review.reject(item, () => this.checklist.reload(), false);
   }
 
   private async attempt(work: () => Promise<unknown>, done: string): Promise<void> {

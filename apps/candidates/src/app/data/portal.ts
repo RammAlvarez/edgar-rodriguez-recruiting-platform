@@ -11,9 +11,13 @@ export type CandidateApplicationDto = S['CandidateApplicationDto'];
 export type ApplicationStep = S['ApplicationStep'];
 export type ApplicationOutcome = S['ApplicationOutcome'];
 export type DocumentChecklistDto = S['DocumentChecklistDto'];
+export type CandidateDocumentsDto = S['CandidateDocumentsDto'];
+export type CandidateChecklistDto = S['CandidateChecklistDto'];
 export type ChecklistItemDto = S['ChecklistItemDto'];
 export type PersonDocumentDto = S['PersonDocumentDto'];
 type DocumentUrlDto = S['DocumentUrlDto'];
+export type PrivacyStatusDto = S['PrivacyStatusDto'];
+export type AcceptPrivacyNoticeRequest = S['AcceptPrivacyNoticeRequest'];
 
 /**
  * The candidate's own data (`/v1/candidate-portal`, PLAN D77). Uploads and views go through the shared document routes,
@@ -35,8 +39,18 @@ export class CandidatePortal {
     return this.api.put('/v1/candidate-portal/profile', body);
   }
 
-  acceptPrivacyNotice(): Promise<CandidateProfileDto> {
-    return this.api.post('/v1/candidate-portal/privacy-notice');
+  /** The current aviso and what the candidate accepted (PLAN D128, D129). */
+  privacyStatus(): Promise<PrivacyStatusDto> {
+    return this.api.get('/v1/candidate-portal/privacy-notice');
+  }
+
+  privacy() {
+    return liveQuery(() => this.privacyStatus(), ['candidate-portal', 'privacy-notices']);
+  }
+
+  /** Accepts the version the screen showed, or changes «Mis autorizaciones» (409 when a newer version was published). */
+  acceptPrivacyNotice(body: AcceptPrivacyNoticeRequest): Promise<PrivacyStatusDto> {
+    return this.api.post('/v1/candidate-portal/privacy-notice', body);
   }
 
   applications() {
@@ -47,7 +61,7 @@ export class CandidatePortal {
   }
 
   documents() {
-    return liveQuery(() => this.api.get<DocumentChecklistDto>('/v1/candidate-portal/documents'), ['documents', 'candidate-portal']);
+    return liveQuery(() => this.api.get<CandidateDocumentsDto>('/v1/candidate-portal/documents'), ['documents', 'candidate-portal']);
   }
 
   upload(personId: string, item: ChecklistItemDto, file: File, onProgress?: (f: number) => void): Promise<PersonDocumentDto> {

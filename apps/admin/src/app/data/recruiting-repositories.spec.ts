@@ -1,25 +1,30 @@
-import { missingRequired } from './recruiting-repositories';
+import { hireDocumentWarning } from './recruiting-repositories';
 
-type Item = Parameters<typeof missingRequired>[0]['items'][number];
+type Item = Parameters<typeof hireDocumentWarning>[0]['items'][number];
 
-const item = (isRequired: boolean, status: string | null, inTemplate = true) =>
-  ({ inTemplate, isRequired, current: status ? { status } : null }) as unknown as Item;
+const item = (nameEs: string, isRequired: boolean, status: string | null, inTemplate = true) =>
+  ({ nameEs, inTemplate, isRequired, current: status ? { status } : null }) as unknown as Item;
 
-describe('missingRequired (hire warning)', () => {
-  it('counts required documents that are missing, rejected or expired, never optional or delivered ones', () => {
+describe('hireDocumentWarning (PLAN D114)', () => {
+  it('names the required documents missing (none, rejected, expired) and those delivered but not validated', () => {
     const items = [
-      item(true, 'validated'),
-      item(true, 'delivered'),
-      item(true, null),
-      item(true, 'rejected'),
-      item(true, 'expired'),
-      item(false, null),
-      item(true, null, false),
+      item('INE', true, 'validated'),
+      item('CURP', true, 'delivered'),
+      item('RFC', true, null),
+      item('NSS', true, 'rejected'),
+      item('Comprobante', true, 'expired'),
+      item('CV', false, null),
+      item('Extra', true, null, false),
     ];
-    expect(missingRequired({ items })).toBe(3);
+    expect(hireDocumentWarning({ items })).toEqual({
+      missing: ['RFC', 'NSS', 'Comprobante'],
+      unreviewed: ['CURP'],
+    });
   });
 
-  it('is zero when everything required is in', () => {
-    expect(missingRequired({ items: [item(true, 'validated'), item(false, null)] })).toBe(0);
+  it('is empty when everything required is validated', () => {
+    expect(
+      hireDocumentWarning({ items: [item('INE', true, 'validated'), item('CV', false, null)] }),
+    ).toEqual({ missing: [], unreviewed: [] });
   });
 });

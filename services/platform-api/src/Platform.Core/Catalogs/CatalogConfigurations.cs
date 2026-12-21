@@ -88,6 +88,7 @@ internal sealed class DocumentTypeConfiguration : IEntityTypeConfiguration<Docum
         b.HasStamps();
         b.HasIndex(x => x.Code).IsUnique();
         b.Property(x => x.IsActive).HasDefaultValue(true).HasSentinel(true);
+        b.Property(x => x.Scope).HasDefaultValue(DocumentTypeScope.Both).HasSentinel(DocumentTypeScope.Both);
     }
 }
 
@@ -114,5 +115,20 @@ internal sealed class DocumentTemplateItemConfiguration : IEntityTypeConfigurati
         b.HasStamps();
         b.HasIndex(x => new { x.TemplateId, x.DocumentTypeId }).IsUnique();
         b.HasOne<DocumentType>().WithMany().HasForeignKey(x => x.DocumentTypeId).HasPrincipalKey(t => t.Uid).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class ReasonConfiguration : IEntityTypeConfiguration<Reason>
+{
+    public void Configure(EntityTypeBuilder<Reason> b)
+    {
+        b.ToTable("reasons", t => t.HasCheckConstraint("ck_reasons_code", "code IS NULL OR code ~ '^[A-Z][A-Z0-9_]*$'"));
+        b.HasIdentityAndUid();
+        b.HasStamps();
+        b.Property(x => x.NameEs).HasMaxLength(120);
+        b.Property(x => x.Code).HasMaxLength(30);
+        b.HasIndex(x => new { x.Kind, x.NameEs }).IsUnique();
+        b.HasIndex(x => new { x.Kind, x.Code }).IsUnique().HasFilter("code IS NOT NULL");
+        b.Property(x => x.IsActive).HasDefaultValue(true).HasSentinel(true);
     }
 }

@@ -12,7 +12,7 @@ export const email = z.string().trim().email('Introduce un correo válido.');
 export const mobilePhone = z
   .string()
   .trim()
-  .regex(/^\d{10}$/, 'El celular debe tener 10 dígitos.');
+  .regex(/^\d{10}$/, 'Escribe 10 dígitos, sin espacios ni guiones.');
 
 export const curp = z
   .string()

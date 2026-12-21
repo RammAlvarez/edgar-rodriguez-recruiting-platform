@@ -124,6 +124,8 @@ public sealed class RateLimitTests(RateLimitedApiFactory factory) : ApiTest(fact
     public async Task A_client_is_limited_on_comments()
     {
         var client = From(await As(UserRole.Client));
+        // PLAN D128: the aviso first (one request of the portal's per-minute allowance).
+        await client.PostAsJsonAsync("/v1/client-portal/privacy-notice", new { version = 1, dataUse = true, clientTransfer = false, talentPool = false });
         var posts = await Repeat(RateLimitedApiFactory.Route + 1,
             () => client.PostAsJsonAsync($"/v1/client-portal/openings/{Guid.NewGuid()}/comments", new { body = "Hola" }));
         Assert.Equal([HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.TooManyRequests], posts);

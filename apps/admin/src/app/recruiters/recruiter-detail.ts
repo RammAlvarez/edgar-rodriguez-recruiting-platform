@@ -3,13 +3,24 @@ import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
-import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatSlideToggle, type MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
-import { API_CLIENT, confirm, DateKeyPipe, openSidePanel, Pager, Session, type SortValue, UiPager } from '@platform/ui';
+import {
+  API_CLIENT,
+  confirm,
+  DateKeyPipe,
+  openSidePanel,
+  Pager,
+  Session,
+  type SortValue,
+  UiPager,
+  UiPhone,
+} from '@platform/ui';
 import type { RecruiterAssignmentDto, RecruiterDetailDto } from '../data/api-types';
 import { OPENING_STATUS } from '../data/recruiting-labels';
 import { OpeningsRepository, RecruitersRepository } from '../data/recruiting-repositories';
@@ -18,6 +29,8 @@ import { CoverMode } from '../shell/cover-mode';
 import { AssignOpeningPanel, type AssignOpeningData } from './assign-opening-panel';
 import { conversion } from './recruiters-page';
 import { NewLeadDialog, type NewLeadData } from './new-lead-dialog';
+import { askHandover } from '../users/handover-dialog';
+import { DaysPipe } from '../data/days';
 
 /**
  * «Detalle del reclutador» (SPEC §4.4, ARCHITECTURE §9.7 and §9.10): KPIs, Vacantes asignadas with «Hacer líder» / «Quitar»,
@@ -25,11 +38,26 @@ import { NewLeadDialog, type NewLeadData } from './new-lead-dialog';
  */
 @Component({
   selector: 'app-recruiter-detail',
-  imports: [MatSortModule, UiPager, RouterLink, MatButton, MatIcon, MatProgressBar, MatSlideToggle, MatTableModule, DateKeyPipe],
+  imports: [
+    DaysPipe,
+    UiPhone,
+    MatSortModule,
+    UiPager,
+    RouterLink,
+    MatButton,
+    MatIcon,
+    MatProgressBar,
+    MatSlideToggle,
+    MatTableModule,
+    DateKeyPipe,
+    MatTooltip,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
-      <a matButton routerLink="/reclutadores" class="back"><mat-icon fontSet="material-symbols-outlined">arrow_back</mat-icon>Reclutadores</a>
+      <a matButton routerLink="/reclutadores" class="back"
+        ><mat-icon fontSet="material-symbols-outlined">arrow_back</mat-icon>Reclutadores</a
+      >
       @if (detail.loading() && !detail.value()) {
         <mat-progress-bar mode="indeterminate" />
       }
@@ -39,52 +67,104 @@ import { NewLeadDialog, type NewLeadData } from './new-lead-dialog';
       @if (detail.value(); as d) {
         <header class="page-header">
           <h1>
-            {{ d.recruiter.displayName }}
-            <span class="subtitle">{{ d.recruiter.email }}@if (d.recruiter.phone) { · {{ d.recruiter.phone }} }</span>
+            <!-- Audit E-17: a long name stays on one line (full name in the tooltip) instead of pushing the buttons. -->
+            <span class="name" [matTooltip]="d.recruiter.displayName">{{ d.recruiter.displayName }}</span>
+            <span class="subtitle"
+              >{{ d.recruiter.email }}
+              @if (d.recruiter.phone) {
+                · <ui-phone [phone]="d.recruiter.phone" />
+              }
+            </span>
           </h1>
           @if (canManageUsers) {
-            <mat-slide-toggle [checked]="d.recruiter.isActive" (change)="setActive(d, $event.checked)">Activo</mat-slide-toggle>
+            <mat-slide-toggle [checked]="d.recruiter.isActive" (change)="setActive(d, $event)"
+              >Activo</mat-slide-toggle
+            >
           } @else {
-            <span class="pill" [class.positive]="d.recruiter.isActive">{{ d.recruiter.isActive ? 'Activo' : 'Inactivo' }}</span>
+            <span class="pill" [class.positive]="d.recruiter.isActive">{{
+              d.recruiter.isActive ? 'Activo' : 'Inactivo'
+            }}</span>
           }
-          <button matButton="outlined" type="button" (click)="assign(d)" [disabled]="!d.recruiter.isActive">
+          <button
+            matButton="outlined"
+            type="button"
+            (click)="assign(d)"
+            [disabled]="!d.recruiter.isActive"
+          >
             <mat-icon fontSet="material-symbols-outlined">assignment_add</mat-icon>Asignar vacante
           </button>
-          <button matButton="filled" type="button" (click)="cover(d)" [disabled]="!d.recruiter.isActive">
+          <button matButton="filled" type="button" (click)="cover(d)">
             <mat-icon fontSet="material-symbols-outlined">visibility</mat-icon>Ver como reclutador
           </button>
         </header>
         <div class="kpis">
-          <div class="kpi"><div class="label">Vacantes asignadas</div><div class="value">{{ d.recruiter.openingsAssigned }}</div></div>
-          <div class="kpi"><div class="label">Candidatos presentados</div><div class="value">{{ d.recruiter.candidatesPresented }}</div></div>
-          <div class="kpi"><div class="label">Contratados</div><div class="value">{{ d.recruiter.candidatesHired }}</div></div>
-          <div class="kpi"><div class="label">% conversión</div><div class="value">{{ conversion(d.recruiter) }}</div></div>
+          <div class="kpi">
+            <div class="label">Vacantes asignadas</div>
+            <div class="value">{{ d.recruiter.openingsAssigned }}</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Capturados</div>
+            <div class="value">{{ d.recruiter.candidatesCaptured }}</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Presentados (Apto)</div>
+            <div class="value">{{ d.recruiter.candidatesPresented }}</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Contratados</div>
+            <div class="value">{{ d.recruiter.candidatesHired }}</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Conversión</div>
+            <div class="value">{{ conversion(d.recruiter) }}</div>
+          </div>
         </div>
         <h2 class="section">Vacantes asignadas</h2>
         <div class="table-card">
-          <table mat-table matSort [matSortActive]="pager.sort().active" [matSortDirection]="pager.sort().direction" (matSortChange)="pager.sortChange($event)" [dataSource]="pager.slice(d.assignments, sortBy)">
+          <table
+            mat-table
+            matSort
+            [matSortActive]="pager.sort().active"
+            [matSortDirection]="pager.sort().direction"
+            (matSortChange)="pager.sortChange($event)"
+            [dataSource]="pager.slice(d.assignments, sortBy)"
+          >
             <ng-container matColumnDef="opening">
               <th mat-header-cell mat-sort-header="opening" *matHeaderCellDef>Vacante</th>
-              <td mat-cell *matCellDef="let a"><a [routerLink]="['/vacantes', a.openingId]">{{ a.displayName }}</a></td>
+              <td mat-cell *matCellDef="let a">
+                <a [routerLink]="['/vacantes', a.openingId]">{{ a.displayName }}</a>
+              </td>
             </ng-container>
             <ng-container matColumnDef="role">
               <th mat-header-cell mat-sort-header="role" *matHeaderCellDef>Rol</th>
-              <td mat-cell *matCellDef="let a"><span class="pill" [class.positive]="a.isLead">{{ a.isLead ? 'Líder' : 'Apoyo' }}</span></td>
+              <td mat-cell *matCellDef="let a">
+                <span class="pill" [class.positive]="a.isLead">{{
+                  a.isLead ? 'Líder' : 'Apoyo'
+                }}</span>
+              </td>
             </ng-container>
             <ng-container matColumnDef="assigned">
-              <th mat-header-cell mat-sort-header="assigned" *matHeaderCellDef>Fecha de asignación</th>
+              <th mat-header-cell mat-sort-header="assigned" *matHeaderCellDef>
+                Fecha de asignación
+              </th>
               <td mat-cell *matCellDef="let a">{{ a.assignedAt | dateKey }}</td>
             </ng-container>
             <ng-container matColumnDef="status">
               <th mat-header-cell mat-sort-header="status" *matHeaderCellDef>Estatus</th>
-              <td mat-cell *matCellDef="let a"><span class="pill" [class]="statusOf(a).tone">{{ statusOf(a).label }}</span></td>
+              <td mat-cell *matCellDef="let a">
+                <span class="pill" [class]="statusOf(a).tone">{{ statusOf(a).label }}</span>
+              </td>
             </ng-container>
             <ng-container matColumnDef="days">
-              <th mat-header-cell mat-sort-header="days" *matHeaderCellDef class="num">Días abierta</th>
-              <td mat-cell *matCellDef="let a" class="num">{{ a.daysOpen }}</td>
+              <th mat-header-cell mat-sort-header="days" *matHeaderCellDef class="num">
+                Días abierta
+              </th>
+              <td mat-cell *matCellDef="let a" class="num">{{ a.daysOpen | days }}</td>
             </ng-container>
             <ng-container matColumnDef="candidates">
-              <th mat-header-cell mat-sort-header="candidates" *matHeaderCellDef class="num">Candidatos</th>
+              <th mat-header-cell mat-sort-header="candidates" *matHeaderCellDef class="num">
+                Candidatos
+              </th>
               <td mat-cell *matCellDef="let a" class="num">{{ a.candidates }}</td>
             </ng-container>
             <ng-container matColumnDef="actions">
@@ -93,13 +173,17 @@ import { NewLeadDialog, type NewLeadData } from './new-lead-dialog';
                 @if (!a.isLead) {
                   <button matButton type="button" (click)="makeLead(d, a)">Hacer líder</button>
                 }
-                <button matButton type="button" class="destructive" (click)="remove(d, a)">Quitar</button>
+                <button matButton type="button" class="destructive" (click)="remove(d, a)">
+                  Quitar
+                </button>
               </td>
             </ng-container>
             <tr mat-header-row *matHeaderRowDef="columns"></tr>
             <tr mat-row *matRowDef="let a; columns: columns"></tr>
             <tr class="mat-mdc-row empty-row" *matNoDataRow>
-              <td [attr.colspan]="columns.length">Sin vacantes asignadas. Usa «Asignar vacante».</td>
+              <td [attr.colspan]="columns.length">
+                Sin vacantes asignadas. Usa «Asignar vacante».
+              </td>
             </tr>
           </table>
           <ui-pager [pager]="pager" [total]="d.assignments.length" />
@@ -108,6 +192,15 @@ import { NewLeadDialog, type NewLeadData } from './new-lead-dialog';
     </div>
   `,
   styles: `
+    h1 {
+      min-width: 0;
+    }
+    .name {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .section {
       margin: 8px 0 12px;
       font: var(--mat-sys-title-medium);
@@ -145,7 +238,9 @@ export class RecruiterDetail {
   /** Activo is Usuarios' field: editable here only with that grant. */
   readonly canManageUsers = this.session.hasGrant('users');
   private readonly users = this.canManageUsers ? inject(UsersRepository).list() : null;
-  private readonly user = computed(() => this.users?.value()?.find((u) => u.id === this.recruiterId) ?? null);
+  private readonly user = computed(
+    () => this.users?.value()?.find((u) => u.id === this.recruiterId) ?? null,
+  );
   private readonly usersRepo = inject(UsersRepository);
 
   statusOf(a: RecruiterAssignmentDto) {
@@ -153,18 +248,27 @@ export class RecruiterDetail {
   }
 
   assign(d: RecruiterDetailDto): void {
-    openSidePanel<AssignOpeningPanel, AssignOpeningData>(this.dialog, AssignOpeningPanel, { recruiter: d });
+    openSidePanel<AssignOpeningPanel, AssignOpeningData>(this.dialog, AssignOpeningPanel, {
+      recruiter: d,
+    });
   }
 
-  /** «Ver como reclutador»: her workspace with every write stamped acting_for (SPEC §4.4, PLAN D61). */
+  /**
+   * «Ver como reclutador»: her workspace with every write stamped acting_for (SPEC §4.4, PLAN D61). An inactive recruiter is
+   * covered read-only, to look at her history (PLAN D122).
+   */
   cover(d: RecruiterDetailDto): void {
-    this.coverMode.enter(d.recruiter.id, d.recruiter.displayName);
+    this.coverMode.enter(d.recruiter.id, d.recruiter.displayName, !d.recruiter.isActive);
     this.api.cache.refreshAll();
-    void this.router.navigateByUrl('/mis-vacantes');
+    // PLAN D142: the covered recruiter's «Mi día» first.
+    void this.router.navigateByUrl('/mi-dia');
   }
 
   async makeLead(d: RecruiterDetailDto, a: RecruiterAssignmentDto): Promise<void> {
-    await this.attempt(() => this.openings.makeLead(a.openingId, d.recruiter.id), `${d.recruiter.displayName} es líder de ${a.displayName}`);
+    await this.attempt(
+      () => this.openings.makeLead(a.openingId, d.recruiter.id),
+      `${d.recruiter.displayName} es líder de ${a.displayName}`,
+    );
   }
 
   /** «Quitar»: a líder needs a successor among the other assigned recruiters, or «Sin líder» when none is left (PLAN D71). */
@@ -177,7 +281,11 @@ export class RecruiterDetail {
         newLeadId = await new Promise<string | null>((resolve) =>
           this.dialog
             .open<NewLeadDialog, NewLeadData, string | null>(NewLeadDialog, {
-              data: { opening: a.displayName, leaving: d.recruiter.displayName, candidates: others },
+              data: {
+                opening: a.displayName,
+                leaving: d.recruiter.displayName,
+                candidates: others,
+              },
               width: 'min(440px, 100vw)',
             })
             .afterClosed()
@@ -202,13 +310,38 @@ export class RecruiterDetail {
       });
       if (!ok) return;
     }
-    await this.attempt(() => this.openings.remove(a.openingId, d.recruiter.id, newLeadId), 'Reclutador quitado de la vacante');
+    await this.attempt(
+      () => this.openings.remove(a.openingId, d.recruiter.id, newLeadId),
+      'Reclutador quitado de la vacante',
+    );
   }
 
-  async setActive(d: RecruiterDetailDto, active: boolean): Promise<void> {
+  /** «Activo»: turning it off first hands her open work to another Reclutador when she has any (PLAN D122). */
+  async setActive(d: RecruiterDetailDto, change: MatSlideToggleChange): Promise<void> {
+    const active = change.checked;
     const u = this.user();
-    if (!u) return;
-    await this.attempt(
+    if (!u) {
+      change.source.checked = !active;
+      return;
+    }
+    let replacementRecruiterId: string | null = null;
+    if (!active) {
+      try {
+        const handover = await askHandover(this.dialog, this.usersRepo, u);
+        if (!handover) {
+          change.source.checked = true;
+          return;
+        }
+        replacementRecruiterId = handover.replacementRecruiterId;
+      } catch (e) {
+        change.source.checked = true;
+        this.snack.open(apiMessage(e, 'Ocurrió un error inesperado.'), undefined, {
+          duration: 6000,
+        });
+        return;
+      }
+    }
+    const ok = await this.attempt(
       () =>
         this.usersRepo.update(u.id, {
           email: u.email,
@@ -218,17 +351,23 @@ export class RecruiterDetail {
           isActive: active,
           mfaRequired: u.mfaRequired,
           grants: null,
+          replacementRecruiterId,
         }),
-      `${d.recruiter.displayName}: ${active ? 'activo' : 'inactivo'}`,
+      replacementRecruiterId
+        ? `${d.recruiter.displayName}: inactivo; su trabajo se reasignó`
+        : `${d.recruiter.displayName}: ${active ? 'activo' : 'inactivo'}`,
     );
+    if (!ok) change.source.checked = !active;
   }
 
-  private async attempt(work: () => Promise<unknown>, done: string): Promise<void> {
+  private async attempt(work: () => Promise<unknown>, done: string): Promise<boolean> {
     try {
       await work();
       this.snack.open(done, undefined, { duration: 4000 });
+      return true;
     } catch (e) {
       this.snack.open(apiMessage(e, 'Ocurrió un error inesperado.'), undefined, { duration: 6000 });
+      return false;
     }
   }
 }

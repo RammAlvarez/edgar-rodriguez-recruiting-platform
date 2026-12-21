@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localeEsMx from '@angular/common/locales/es-MX';
-import { provideRouter, Router, RouteReuseStrategy, withComponentInputBinding } from '@angular/router';
+import { provideRouter, Router, RouteReuseStrategy, withComponentInputBinding, withRouterConfig } from '@angular/router';
 import type { ApiError, RuntimeConfig } from '@platform/api-client';
 import { API_CLIENT, provideApiClient } from '@platform/ui/api';
 import { providePlatformMaterial } from '@platform/ui/material';
@@ -32,7 +32,8 @@ export function createAppConfig(config: RuntimeConfig, auth: PasswordAuthProvide
       providePlatformMaterial(),
       provideBrowserGlobalErrorListeners(),
       provideZonelessChangeDetection(),
-      provideRouter(routes, withComponentInputBinding()),
+      // A Back cancelled by `sidePanelGuard` (PLAN D137) puts the browser back on the same history entry.
+      provideRouter(routes, withComponentInputBinding(), withRouterConfig({ canceledNavigationResolution: 'computed' })),
       { provide: RouteReuseStrategy, useClass: ParamAwareRouteReuseStrategy },
       { provide: LOCALE_ID, useValue: 'es-MX' },
       { provide: PASSWORD_AUTH, useValue: auth },

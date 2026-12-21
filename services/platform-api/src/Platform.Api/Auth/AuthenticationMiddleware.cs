@@ -24,6 +24,52 @@ public sealed class AuthenticationMiddleware(RequestDelegate next)
         || request.Path.Equals("/v1/me/sessions", StringComparison.OrdinalIgnoreCase)
         || request.Path.StartsWithSegments("/v1/me/mfa", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// What cover mode of an inactive recruiter allows: reads, the read-style POSTs in <see cref="ReadStylePosts"/> (exports and
+    /// downloads, which only write their audit row), the Administrador's own session (<c>/v1/me</c>) and the bell's routes. In
+    /// cover mode the bell lists the covered recruiter's notifications, read only: marking them read answers 403 in the route
+    /// itself (PLAN D141), so letting <c>/v1/notifications</c> through writes nothing for her.
+    /// </summary>
+    public static bool ReadsOnly(HttpRequest request) =>
+        HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) || HttpMethods.IsOptions(request.Method)
+        || (HttpMethods.IsPost(request.Method) && IsReadStylePost(request.Path))
+        || request.Path.StartsWithSegments("/v1/me", StringComparison.OrdinalIgnoreCase)
+        || request.Path.StartsWithSegments("/v1/notifications", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The POSTs that read: they build a file from data the caller may already see and write only the export's audit row.
+    /// An explicit list of whole routes (<c>{id}</c> must be a GUID), never a pattern, so no write can slip through by its path.
+    /// A new export route is added here on purpose.
+    /// </summary>
+    public static readonly string[] ReadStylePosts =
+    [
+        "/v1/recruiting-reports/exports",
+        "/v1/payroll-reports/exports",
+        "/v1/payroll/periods/{id}/exports",
+        "/v1/payroll/payment-batches/{id}/download",
+        "/v1/card-batches/{id}/download",
+    ];
+
+    private static bool IsReadStylePost(PathString path)
+    {
+        var segments = (path.Value ?? "").TrimEnd('/').Split('/');
+        return ReadStylePosts.Any(route =>
+        {
+            var template = route.Split('/');
+            if (template.Length != segments.Length)
+                return false;
+            for (var i = 0; i < template.Length; i++)
+            {
+                var ok = template[i] == "{id}"
+                    ? Guid.TryParse(segments[i], out _)
+                    : string.Equals(template[i], segments[i], StringComparison.OrdinalIgnoreCase);
+                if (!ok)
+                    return false;
+            }
+            return true;
+        });
+    }
+
     public async Task InvokeAsync(HttpContext http, RequestContext ctx, IAuthProvider auth, DbContext db)
     {
         ctx.RequestId = http.TraceIdentifier;
@@ -81,7 +127,7 @@ public sealed class AuthenticationMiddleware(RequestDelegate next)
                 user.Role == UserRole.Administrator
                     ? user.Permissions.Select(p => new Grant(p.Module, p.ClientId)).ToList()
                     : [],
-                mfaEnabled, mfaVerified);
+                mfaEnabled, mfaVerified, user.Phone, user.UnansweredCommentsDigest);
 
             // Verificación en dos pasos (D89): staff who have it, or must, pass the code before anything but /me and /me/mfa.
             if (user.Role is UserRole.Administrator or UserRole.Recruiter && (mfaEnabled || user.MfaRequired) && !mfaVerified
@@ -100,11 +146,17 @@ public sealed class AuthenticationMiddleware(RequestDelegate next)
                 }
                 var recruiter = Guid.TryParse(raw, out var recruiterId)
                     ? await db.Set<User>().AsNoTracking().SingleOrDefaultAsync(
-                        u => u.Uid == recruiterId && u.Role == UserRole.Recruiter && u.IsActive, http.RequestAborted)
+                        u => u.Uid == recruiterId && u.Role == UserRole.Recruiter, http.RequestAborted)
                     : null;
                 if (recruiter is null)
                 {
                     await ApiResults.Forbidden(AccessMessages.CoverModeTargetInvalid).ExecuteAsync(http);
+                    return;
+                }
+                // PLAN D122: an inactive recruiter can still be covered, to read her history; nothing is written for her.
+                if (!recruiter.IsActive && !ReadsOnly(http.Request))
+                {
+                    await ApiResults.Forbidden(AccessMessages.CoverModeReadOnly).ExecuteAsync(http);
                     return;
                 }
                 ctx.ActingFor = new ActingFor(recruiter.Uid, recruiter.DisplayName);

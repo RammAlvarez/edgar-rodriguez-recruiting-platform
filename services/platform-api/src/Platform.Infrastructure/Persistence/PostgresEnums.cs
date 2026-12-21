@@ -29,6 +29,8 @@ public static class PostgresEnums
         Of<DataAccessKind>("data_access_kind"),
         Of<RegistrationBank>("registration_bank"),
         Of<DocumentTemplateScope>("document_template_scope"),
+        Of<DocumentTypeScope>("document_type_scope"),
+        Of<ReasonKind>("reason_kind"),
         Of<Gender>("gender"),
         Of<CandidateSource>("candidate_source"),
         Of<DocumentStatus>("document_status"),
@@ -52,6 +54,8 @@ public static class PostgresEnums
         Of<Platform.Bank.Payments.PaymentType>("payment_type"),
         Of<Platform.Bank.Payments.ManualPaymentMethod>("manual_payment_method"),
         Of<Platform.Core.Notifications.NotificationKind>("notification_kind"),
+        Of<Platform.Core.Privacy.PrivacyAudience>("privacy_audience"),
+        Of<Platform.Recruiting.Portal.ClientResponseKind>("client_response_kind"),
     ];
 
     private static Entry Of<T>(string name) where T : struct, Enum => new(

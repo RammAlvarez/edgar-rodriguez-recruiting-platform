@@ -7,7 +7,11 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 };
 
 /** Delegated grants in the order of the prototype's «Permisos delegados» (SPEC §2.2), plus Reclutamiento first (PLAN D69). */
-export const GRANTS: readonly { readonly module: PermissionModule; readonly label: string; readonly allClientsOnly?: boolean }[] = [
+export const GRANTS: readonly {
+  readonly module: PermissionModule;
+  readonly label: string;
+  readonly allClientsOnly?: boolean;
+}[] = [
   { module: 'recruiting', label: 'Reclutamiento', allClientsOnly: true },
   { module: 'recruiting_reports', label: 'Reportes de reclutamiento', allClientsOnly: true },
   { module: 'payroll_prepayroll', label: 'Prenómina' },
@@ -20,4 +24,6 @@ export const GRANTS: readonly { readonly module: PermissionModule; readonly labe
 ];
 
 /** A new Administrador starts with every grant except Reportes (SPEC §2.2, D5) — the server applies the same default. */
-export const DEFAULT_ADMIN_GRANTS: readonly PermissionModule[] = GRANTS.map((g) => g.module).filter((m) => m !== 'recruiting_reports');
+export const DEFAULT_ADMIN_GRANTS: readonly PermissionModule[] = GRANTS.map((g) => g.module).filter(
+  (m) => m !== 'recruiting_reports',
+);

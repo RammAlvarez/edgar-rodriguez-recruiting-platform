@@ -19,7 +19,7 @@
 | Email | Resend | domain verified (SPF/DKIM) for `EMAIL_FROM` |
 
 Jobs (crontab, UTC): `attendance-lock` every 15 min, `period-roll` 08:00, `status-roll` 08:05, `document-expiry` 09:00,
-`notifications-digest` 14:00. All are idempotent: running one again is always safe.
+`notifications-digest` 14:00, `client-digest` 15:00 (PLAN D146), `interview-reminders` 16:00 (PLAN D119). All are idempotent: running one again is always safe.
 
 ## 2. Environment variables
 
@@ -94,6 +94,16 @@ projectId). It is public by nature; it changes per environment without rebuildin
 3. Run the migrations with the new image (`./efbundle`); they are forward-only and run inside a lock, so a second run waits.
 4. Roll out the API, then the apps (the apps tolerate the previous API for the few seconds in between).
 5. `GET /health`; open Prenómina and one report.
+
+**Release of December 2026 (recruiting audit, PLAN D116–D122).**
+
+- The migrations `ClientCommentNotification`, `InterviewNoticesAndOpeningStatusBell` and `PersonVersionAndWorkReassigned` add
+  labels to Postgres enums (`notification_kind`, `interview_outcome`). Postgres cannot drop an enum label, so their `Down`
+  does not undo them: to go back, restore the backup of step 1, do not run a down-migration.
+- The recruiter handover (D122) runs when a Reclutador is deactivated from this release on. One deactivated before it keeps
+  her open work (líder / apoyo of live vacantes, candidates in process, upcoming interviews). To hand it over, reactivate her
+  in Usuarios and deactivate her again choosing a replacement. To find them:
+  `SELECT u.uid, u.display_name FROM platform.users u WHERE u.role = 'recruiter' AND NOT u.is_active AND (EXISTS (SELECT 1 FROM platform.job_opening_recruiters r JOIN platform.job_openings o ON o.uid = r.job_opening_id WHERE r.user_id = u.uid AND o.status IN ('open', 'in_progress', 'paused')) OR EXISTS (SELECT 1 FROM platform.candidates c JOIN platform.job_openings o ON o.uid = c.job_opening_id WHERE c.recruiter_id = u.uid AND c.stage NOT IN ('hired', 'not_suitable', 'discarded') AND o.status IN ('open', 'in_progress', 'paused')) OR EXISTS (SELECT 1 FROM platform.interviews i WHERE i.interviewer_id = u.uid AND i.outcome = 'pending' AND i.scheduled_at > now()));`
 
 ## 5. Backups
 

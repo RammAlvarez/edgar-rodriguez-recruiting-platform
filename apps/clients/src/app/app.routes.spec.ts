@@ -3,7 +3,7 @@ import type { CanActivateFn } from '@angular/router';
 import { guardHarness, makeMe } from '@platform/ui/testing/guard-harness';
 import { describe, expect, it } from 'vitest';
 import { routes } from './app.routes';
-import { countOf, FUNNEL, STAGE, type ClientOpeningDto } from './data/portal';
+import { countOf, FUNNEL, OPENING_STATUS, STAGE, type ClientOpeningDto } from './data/portal';
 
 describe('routes', () => {
   const shell = () => routes.find((r) => r.path === '')!;
@@ -39,6 +39,10 @@ describe('portal labels', () => {
   it('reads Entrevista as «En entrevista» and funnels the five forward stages', () => {
     expect(STAGE.interview.label).toBe('En entrevista');
     expect(FUNNEL.map((f) => f.label)).toEqual(['Nuevo', 'Contactado', 'Entrevista', 'Apto', 'Contratado']);
+  });
+
+  it('reads a paused vacante as «En pausa» (D118)', () => {
+    expect(OPENING_STATUS.paused.label).toBe('En pausa');
   });
 
   it('counts a stage that has no candidates as zero', () => {

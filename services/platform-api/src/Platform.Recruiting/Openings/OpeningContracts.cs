@@ -5,7 +5,10 @@ using Platform.Recruiting.Candidates;
 
 namespace Platform.Recruiting.Openings;
 
-/// <summary>A row of Vacantes / Mis vacantes. <see cref="DisplayName"/> is the only way a vacante is named (SPEC D30).</summary>
+/// <summary>
+/// A row of Vacantes / Mis vacantes. <see cref="DisplayName"/> is the only way a vacante is named (SPEC D30).
+/// <see cref="VisibleToClient"/>: the «Visible / Oculta» chip (audit R-9, A-11; PLAN D144).
+/// </summary>
 public sealed record OpeningListItemDto(
     Guid Id,
     string DisplayName,
@@ -23,12 +26,18 @@ public sealed record OpeningListItemDto(
     DateOnly? FilledAt,
     int DaysOpen,
     Guid? LeadRecruiterId,
-    string? LeadRecruiterName);
+    string? LeadRecruiterName,
+    DateTimeOffset? LastActivityAt = null,
+    bool VisibleToClient = true);
 
 public sealed record OpeningRecruiterDto(Guid UserId, string DisplayName, bool IsLead, DateOnly AssignedAt);
 
 public sealed record StageCountDto(CandidateStage Stage, int Count);
 
+/// <summary>
+/// «Detalle de vacante». <see cref="ClientPortalUsers"/>: the client's active portal users, for the header chip «Visible para el
+/// cliente · N usuarios» (PLAN D144).
+/// </summary>
 public sealed record OpeningDetailDto(
     Guid Id,
     string DisplayName,
@@ -59,10 +68,13 @@ public sealed record OpeningDetailDto(
     bool VisibleToClient,
     string? Notes,
     IReadOnlyList<OpeningRecruiterDto> Recruiters,
-    IReadOnlyList<StageCountDto> StageCounts);
+    IReadOnlyList<StageCountDto> StageCounts,
+    int UpcomingInterviews,
+    int ClientPortalUsers = 0);
 
 /// <summary>An option of the «Vacante» dropdown of «Nuevo candidato»: open / in-process vacantes only (SPEC §4.2).</summary>
-public sealed record OpeningOptionDto(Guid Id, string DisplayName, int HeadcountRequested, int Hired, string? LeadRecruiterName);
+public sealed record OpeningOptionDto(Guid Id, string DisplayName, int HeadcountRequested, int Hired, string? LeadRecruiterName,
+    decimal? MonthlySalary);
 
 /// <summary>«Nueva vacante» / edit. <see cref="RequestedAt"/> defaults to today; the status is never sent (PLAN D70).</summary>
 public sealed record OpeningRequest(
@@ -104,16 +116,29 @@ public sealed record AssignOpeningsRequest(IReadOnlyList<Guid> OpeningIds, Assig
 public sealed record RemoveRecruiterRequest(Guid? NewLeadId);
 
 public sealed record OpeningEventDto(Guid Id, OpeningEventKind Kind, OpeningStatus? FromStatus, OpeningStatus? ToStatus,
-    string? Reason, Guid? RecruiterId, string? RecruiterName, string? Author, DateTimeOffset OccurredAt);
+    string? Reason, Guid? RecruiterId, string? RecruiterName, string? Author, DateTimeOffset OccurredAt, Guid? CandidateId,
+    string? CandidateName);
 
-public sealed record OpeningCommentDto(Guid Id, string Body, string Author, bool VisibleToClient, DateTimeOffset CreatedAt);
+/// <summary>
+/// A message of the vacante's thread; <see cref="CandidateName"/>: the candidate it is about («Sobre: …», PLAN D145). On the answer
+/// to a reply visible to the client (PLAN D146): <see cref="ClientSees"/> — the vacante is visible and the client active — and
+/// <see cref="ClientRecipients"/>, the portal users whose daily digest will tell them, for the toast «Enviado a …».
+/// </summary>
+public sealed record OpeningCommentDto(Guid Id, string Body, string Author, bool VisibleToClient, DateTimeOffset CreatedAt,
+    Guid? CandidateId = null, string? CandidateName = null, bool? ClientSees = null, IReadOnlyList<string>? ClientRecipients = null);
 
-public sealed record OpeningCommentRequest(string Body, bool VisibleToClient);
+/// <summary><see cref="CandidateId"/>: optional, a candidate of this vacante (PLAN D145).</summary>
+public sealed record OpeningCommentRequest(string Body, bool VisibleToClient, Guid? CandidateId = null);
 
 public static class OpeningMessages
 {
     public const string ReasonRequired = "Indica el motivo.";
     public const string NotARecruiter = "Solo un Reclutador activo puede asignarse a una vacante.";
+    public const string LeadNeededWithSupport = "La vacante tiene apoyo asignado: elige quién queda como líder, o quita primero al apoyo.";
+
+    public static string HeadcountBelowHired(int hired) =>
+        (hired == 1 ? "La vacante ya tiene 1 contratado" : $"La vacante ya tiene {hired} contratados")
+        + $"; las vacantes solicitadas no pueden ser menos de {hired}.";
 }
 
 internal sealed class OpeningRequestValidator : AbstractValidator<OpeningRequest>

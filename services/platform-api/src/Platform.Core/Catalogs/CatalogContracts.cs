@@ -34,10 +34,19 @@ public sealed record BankDto(Guid Id, string Name, string SpeiCode, Registration
 }
 
 public sealed record DocumentTypeDto(Guid Id, string Code, string NameEs, bool HasExpiry, int? DefaultValidityDays,
-    int SortOrder, bool IsActive)
+    int SortOrder, bool IsActive, DocumentTypeScope Scope)
 {
     public static DocumentTypeDto From(DocumentType d) =>
-        new(d.Uid, d.Code, d.NameEs, d.HasExpiry, d.DefaultValidityDays, d.SortOrder, d.IsActive);
+        new(d.Uid, d.Code, d.NameEs, d.HasExpiry, d.DefaultValidityDays, d.SortOrder, d.IsActive, d.Scope);
+}
+
+/// <summary>
+/// A motivo of a reason catalog (PLAN D147). <see cref="IsOther"/>: «Otro», which asks for a text; <see cref="IsSystem"/>: a row
+/// the platform uses (its name and «Activo» are fixed).
+/// </summary>
+public sealed record ReasonDto(Guid Id, ReasonKind Kind, string NameEs, int SortOrder, bool IsActive, bool IsOther, bool IsSystem)
+{
+    public static ReasonDto From(Reason r) => new(r.Uid, r.Kind, r.NameEs, r.SortOrder, r.IsActive, r.IsOther, r.Code is not null);
 }
 
 public sealed record DocumentTemplateItemDto(Guid DocumentTypeId, bool IsRequired);
@@ -58,7 +67,8 @@ public sealed record CatalogsDto(
     IReadOnlyList<HolidayDto> Holidays,
     IReadOnlyList<BankDto> Banks,
     IReadOnlyList<DocumentTypeDto> DocumentTypes,
-    IReadOnlyList<DocumentTemplateDto> DocumentTemplates);
+    IReadOnlyList<DocumentTemplateDto> DocumentTemplates,
+    IReadOnlyList<ReasonDto> Reasons);
 
 public sealed record ZoneRequest(string NameEs, string State, bool IsActive = true);
 
@@ -79,7 +89,10 @@ public sealed record BankRequest(string Name, string SpeiCode, RegistrationBank?
 
 /// <summary><see cref="Code"/> is only read on create; it is the stable key other modules refer to.</summary>
 public sealed record DocumentTypeRequest(string Code, string NameEs, bool HasExpiry, int? DefaultValidityDays,
-    int SortOrder, bool IsActive = true);
+    int SortOrder, bool IsActive = true, DocumentTypeScope Scope = DocumentTypeScope.Both);
+
+/// <summary><see cref="Kind"/> is only read on create.</summary>
+public sealed record ReasonRequest(ReasonKind Kind, string NameEs, int SortOrder, bool IsActive = true);
 
 public sealed record DocumentTemplateRequest(string NameEs, DocumentTemplateScope Scope, bool IsDefault,
     IReadOnlyList<DocumentTemplateItemDto> Items);
@@ -154,6 +167,17 @@ internal sealed class DocumentTypeRequestValidator : AbstractValidator<DocumentT
             .WithMessage("La vigencia se indica en días, mayor a cero.");
         RuleFor(r => r.DefaultValidityDays).Null().When(r => !r.HasExpiry)
             .WithMessage("Solo un documento con vencimiento tiene vigencia.");
+        RuleFor(r => r.Scope).IsInEnum();
+    }
+}
+
+internal sealed class ReasonRequestValidator : AbstractValidator<ReasonRequest>
+{
+    public ReasonRequestValidator()
+    {
+        RuleFor(r => r.Kind).IsInEnum();
+        RuleFor(r => r.NameEs).Name(120);
+        RuleFor(r => r.SortOrder).GreaterThanOrEqualTo(0).WithMessage("El orden no puede ser negativo.");
     }
 }
 

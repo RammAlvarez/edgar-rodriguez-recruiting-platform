@@ -30,6 +30,18 @@ public enum OpeningEventKind
     RecruiterAssigned,
     RecruiterRemoved,
     LeadChanged,
+
+    /// <summary>PLAN D133: a candidate of the vacante was hired («Juan Pérez García contratado»).</summary>
+    CandidateHired,
+
+    /// <summary>PLAN D133: a hire was undone (D109); the reason is kept.</summary>
+    HireUndone,
+
+    /// <summary>PLAN D150: the hire started on the fecha de ingreso («Ingreso confirmado»).</summary>
+    StartConfirmed,
+
+    /// <summary>PLAN D150: the hire did not show up on the fecha de ingreso; the plaza opens again. Told in the client digest.</summary>
+    StartNoShow,
 }
 
 /// <summary>
@@ -102,6 +114,9 @@ public sealed class JobOpeningEvent
     public OpeningStatus? ToStatus { get; set; }
     public string? Reason { get; set; }
     public Guid? RecruiterUserId { get; set; }
+
+    /// <summary>The candidate (application) of a <see cref="OpeningEventKind.CandidateHired"/> / <see cref="OpeningEventKind.HireUndone"/>.</summary>
+    public Guid? CandidateId { get; set; }
     public Guid? UserId { get; set; }
     public Guid? ActingForUserId { get; set; }
     public DateTimeOffset OccurredAt { get; set; }
@@ -117,6 +132,9 @@ public sealed class OpeningComment : IStamped
     public Guid? ActingForUserId { get; set; }
     public required string Body { get; set; }
     public bool VisibleToClient { get; set; } = true;
+
+    /// <summary>The candidate (application) of this vacante the message is about, if any (PLAN D145; «Sobre: …»).</summary>
+    public Guid? CandidateId { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }

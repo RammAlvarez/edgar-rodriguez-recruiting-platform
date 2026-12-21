@@ -41,7 +41,7 @@ function importBoundaries() {
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/node_modules/**', '**/.angular/**', 'services/**', 'design-reference/**', 'libs/shared/src/generated/**', '**/bin/**', '**/obj/**', '.claude/**'],
+    ignores: ['**/dist/**', '**/node_modules/**', '**/.angular/**', 'services/**', 'design-reference/**', 'libs/shared/src/generated/**', '**/bin/**', '**/obj/**', '.claude/**', 'demo/.state/**', 'demo/test-results/**'],
   },
   {
     files: ['**/*.ts'],

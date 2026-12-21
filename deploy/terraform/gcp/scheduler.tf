@@ -7,6 +7,8 @@ locals {
     status-roll          = "5 8 * * *"
     document-expiry      = "0 9 * * *"
     notifications-digest = "0 14 * * *"
+    client-digest        = "0 15 * * *"
+    interview-reminders  = "0 16 * * *"
   }
 }
 

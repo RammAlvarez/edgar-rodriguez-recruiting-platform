@@ -19,6 +19,7 @@ import type { EmployeeListItemDto, EmployeeStatus, RegistrationBank } from '../d
 import { EMPLOYEE_STATUS, PERIOD_STATUS_LABEL, REGISTRATION_BANK } from '../data/payroll-labels';
 import { EmployeesRepository } from '../data/payroll-repositories';
 import { EmployeePanel, type EmployeePanelData } from './employee-panel';
+import { providePlatformSelect } from '@platform/ui/select-config';
 
 /** Documents below this are «incompletos» (the required ones of the «Empleado» template). */
 const COMPLETE = 100;
@@ -28,6 +29,8 @@ const COMPLETE = 100;
  * «Solicitar tarjeta» — shown when the employee has no account and no request (a pending one shows as a pill instead).
  */
 @Component({
+  // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
+  providers: [providePlatformSelect()],
   selector: 'app-personal-page',
   imports: [MatSortModule, UiPager, MatButton, MatCheckbox, MatFormField, MatLabel, MatPrefix, MatIcon, MatInput, MatMenu, MatMenuItem, MatMenuTrigger, MatProgressBar, MatSelect, MatOption, DateKeyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,

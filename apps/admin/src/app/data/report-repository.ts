@@ -50,7 +50,10 @@ export class ReportRepository {
   private readonly api = inject(API_CLIENT);
 
   options() {
-    return liveQuery(() => this.api.get<ReportOptionsDto>('/v1/recruiting-reports/options'), ['clients', 'users', 'openings']);
+    return liveQuery(
+      () => this.api.get<ReportOptionsDto>('/v1/recruiting-reports/options'),
+      ['clients', 'users', 'openings'],
+    );
   }
 
   report(query: () => ReportQuery) {

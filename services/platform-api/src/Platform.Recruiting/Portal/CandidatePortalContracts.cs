@@ -26,11 +26,13 @@ public sealed record CandidateProfileDto(
     string? PostalCode,
     string? Municipality,
     string? State,
-    DateTimeOffset? PrivacyNoticeAcceptedAt)
+    DateTimeOffset? PrivacyNoticeAcceptedAt,
+    uint Version,
+    bool IsForeign)
 {
     public static CandidateProfileDto From(Person p) => new(p.Uid, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal,
         p.BirthDate, p.BirthState, p.Gender, p.Curp, p.Rfc, p.Nss, p.MobilePhone, p.Email, p.Street, p.ExtNumber, p.Neighborhood,
-        p.PostalCode, p.Municipality, p.State, p.PrivacyNoticeAcceptedAt);
+        p.PostalCode, p.Municipality, p.State, p.PrivacyNoticeAcceptedAt, p.Version, p.IsForeign);
 }
 
 public sealed record CandidateProfileRequest(
@@ -49,12 +51,17 @@ public sealed record CandidateProfileRequest(
     string? Neighborhood,
     string? PostalCode,
     string? Municipality,
-    string? State)
+    string? State,
+    uint? Version = null,
+    bool? IsForeign = null)
 {
-    /// <summary>The registry's request, keeping what the candidate cannot change from <paramref name="current"/>.</summary>
+    /// <summary>
+    /// The registry's request, keeping what the candidate cannot change from <paramref name="current"/>. «Extranjero» is the
+    /// staff form's field (PLAN D136); left out, it keeps the stored value.
+    /// </summary>
     public PersonRequest ToPersonRequest(Person? current) => new(FirstNames, LastNamePaternal, LastNameMaternal, BirthDate,
-        BirthState, Gender, current?.IsForeign ?? false, Curp, Rfc, Nss, MobilePhone, current?.Email, Street, ExtNumber,
-        Neighborhood, PostalCode, Municipality, State, current?.Source, current?.Notes);
+        BirthState, Gender, IsForeign ?? current?.IsForeign ?? false, Curp, Rfc, Nss, MobilePhone, current?.Email, Street, ExtNumber,
+        Neighborhood, PostalCode, Municipality, State, current?.Source, current?.Notes, Version);
 }
 
 /// <summary>The friendly tracker of «Mi postulación»: Recibida → Contactado → Entrevista → Resultado (prototype).</summary>
@@ -68,7 +75,8 @@ public enum ApplicationStep
 
 /// <summary>
 /// What the candidate is told, never the internal stage: in process, selected (Apto: presented to the company), hired, or
-/// closed (No apto, Descartado, or the vacante cancelled or filled by others) — reasons stay internal.
+/// closed (No apto, Descartado, or the vacante cancelled or filled by others) — reasons stay internal. <see cref="Paused"/>:
+/// the vacante is paused and the application still open (PLAN D118): neutral copy, no interview, never «Te seleccionamos».
 /// </summary>
 public enum ApplicationOutcome
 {
@@ -76,6 +84,7 @@ public enum ApplicationOutcome
     Selected,
     Hired,
     Closed,
+    Paused,
 }
 
 public sealed record CandidateApplicationDto(
@@ -103,3 +112,13 @@ internal sealed class CandidateProfileRequestValidator : AbstractValidator<Candi
                 context.AddFailure(e.PropertyName, e.ErrorMessage);
         });
 }
+
+/// <summary>One checklist of «Mis documentos»: the template of one or more open applications, titled with their vacantes (PLAN D151).</summary>
+public sealed record CandidateChecklistDto(IReadOnlyList<string> OpeningNames, Platform.Core.People.DocumentChecklistDto Checklist);
+
+/// <summary>
+/// «Mis documentos» (audit A-9, E-12; PLAN D151): one checklist per template of the open applications, each titled with its
+/// vacantes; with none open, the latest application's checklist to read only (<see cref="CanUpload"/> false). <see cref="Hired"/>:
+/// no application open and at least one hired («Tu reclutador te dirá si aún hace falta alguno»).
+/// </summary>
+public sealed record CandidateDocumentsDto(Guid PersonId, IReadOnlyList<CandidateChecklistDto> Checklists, bool CanUpload, bool Hired);

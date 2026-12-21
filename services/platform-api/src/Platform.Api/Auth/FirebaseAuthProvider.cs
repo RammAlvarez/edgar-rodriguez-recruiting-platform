@@ -85,4 +85,11 @@ public sealed class FirebaseAuthProvider : IAuthProvider
 
     public Task<string> CreatePasswordSetupLinkAsync(string email, CancellationToken cancellationToken) =>
         _auth.Value.GeneratePasswordResetLinkAsync(email, null, cancellationToken);
+
+    // Firebase's reset link is its own (English) page with the code in «oobCode»; the admin app confirms that code itself.
+    public async Task<string?> CreatePasswordSetupCodeAsync(string email, CancellationToken cancellationToken)
+    {
+        var link = new Uri(await CreatePasswordSetupLinkAsync(email, cancellationToken));
+        return System.Web.HttpUtility.ParseQueryString(link.Query)["oobCode"];
+    }
 }

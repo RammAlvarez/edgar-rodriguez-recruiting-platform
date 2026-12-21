@@ -12,8 +12,27 @@ public sealed record PresignUploadResponse(string StorageKey, string Url, IReadO
 public sealed record ConfirmDocumentRequest(Guid DocumentTypeId, string StorageKey, string OriginalFilename, DateOnly? IssuedAt,
     DateOnly? ExpiresAt);
 
-public sealed record RejectDocumentRequest(string Reason);
+/// <summary>
+/// «Validar» (PLAN D115, D116). <see cref="SeenStatus"/> is the status the reviewer saw, required (400 without it, checked by
+/// the endpoint so a missing body gets the same Spanish message); a document decided since answers 409.
+/// For a type that expires the date is asked: <see cref="ExpiresAt"/> («Vigente hasta») when the type has no fixed validity,
+/// <see cref="IssuedAt"/> («Fecha de emisión») when it has one, the expiry being the issue date plus the type's days.
+/// </summary>
+public sealed record ValidateDocumentRequest(DocumentStatus? SeenStatus, DateOnly? IssuedAt, DateOnly? ExpiresAt);
 
+/// <summary>«Rechazar»; <see cref="SeenStatus"/> as in <see cref="ValidateDocumentRequest"/>, required (PLAN D116).</summary>
+/// <summary>
+/// <see cref="ReasonId"/>: a motivo of «Motivos de rechazo de documento» (PLAN D147); with «Otro», <see cref="Reason"/> is the text the
+/// person reads. Without <see cref="ReasonId"/> the text alone is kept, as before.
+/// </summary>
+public sealed record RejectDocumentRequest(string? Reason, DocumentStatus? SeenStatus = null, Guid? ReasonId = null);
+
+/// <summary>
+/// A document version. <see cref="Status"/> is the stored one, except that a delivered or validated document past its
+/// <see cref="ExpiresAt"/> reads <c>expired</c> (PLAN D115). <see cref="ReviewedByName"/> names whoever validated or rejected
+/// it, for staff only (D116). <see cref="CandidateEmailed"/> is set only on the answer to «Rechazar»: whether the candidate
+/// was emailed the reason (D117).
+/// </summary>
 public sealed record PersonDocumentDto(
     Guid Id,
     Guid DocumentTypeId,
@@ -27,18 +46,34 @@ public sealed record PersonDocumentDto(
     DateTimeOffset? ValidatedAt,
     string? RejectionReason,
     int Version,
-    DateTimeOffset UploadedAt)
+    DateTimeOffset UploadedAt,
+    string? ReviewedByName = null,
+    bool? CandidateEmailed = null)
 {
-    public static PersonDocumentDto From(PersonDocument d) => new(d.Uid, d.DocumentTypeId, d.Status, d.OriginalFilename,
-        d.ContentType, d.SizeBytes, d.IssuedAt, d.ExpiresAt, d.ValidatedBy, d.ValidatedAt, d.RejectionReason, d.Version, d.CreatedAt);
+    public static PersonDocumentDto From(PersonDocument d, DateOnly today, string? reviewedByName = null) => new(d.Uid,
+        d.DocumentTypeId, EffectiveStatus(d, today), d.OriginalFilename, d.ContentType, d.SizeBytes, d.IssuedAt, d.ExpiresAt,
+        d.ValidatedBy, d.ValidatedAt, d.RejectionReason, d.Version, d.CreatedAt, reviewedByName);
+
+    /// <summary>Delivered or validated, past its expiry: <c>expired</c>; it then counts as missing (PLAN D115).</summary>
+    public static DocumentStatus EffectiveStatus(PersonDocument d, DateOnly today) =>
+        d.Status is DocumentStatus.Delivered or DocumentStatus.Validated && d.ExpiresAt is { } e && e < today
+            ? DocumentStatus.Expired
+            : d.Status;
 }
 
-/// <summary>One line of the checklist: a template item with its current document, or a document outside the template.</summary>
+/// <summary>
+/// One line of the checklist: a template item with its current document, or a document outside the template.
+/// <see cref="ValidityDays"/> is the type's fixed validity (null: «Vigente hasta» is asked when it expires).
+/// </summary>
 public sealed record ChecklistItemDto(Guid DocumentTypeId, string Code, string NameEs, bool HasExpiry, bool InTemplate,
-    bool IsRequired, PersonDocumentDto? Current);
+    bool IsRequired, PersonDocumentDto? Current, int? ValidityDays = null);
 
+/// <summary>
+/// <see cref="Completeness"/>: required documents validated and unexpired (Reclutamiento, D114). <see cref="DeliveredCompleteness"/>:
+/// delivered or validated (Nómina → Personal, D123; review round 1: the employee's checklist ring draws this one, like the list).
+/// </summary>
 public sealed record DocumentChecklistDto(Guid PersonId, Guid TemplateId, string TemplateName, decimal Completeness,
-    IReadOnlyList<ChecklistItemDto> Items);
+    IReadOnlyList<ChecklistItemDto> Items, decimal DeliveredCompleteness);
 
 public sealed record DocumentUrlDto(string Url, DateTimeOffset ExpiresAt);
 
@@ -118,6 +153,10 @@ internal sealed class ConfirmDocumentRequestValidator : AbstractValidator<Confir
 
 internal sealed class RejectDocumentRequestValidator : AbstractValidator<RejectDocumentRequest>
 {
-    public RejectDocumentRequestValidator() =>
-        RuleFor(r => r.Reason).NotEmpty().WithMessage("Indica el motivo del rechazo; la persona lo verá.").MaximumLength(300).WithMessage("Admite hasta 300 caracteres.");
+    public RejectDocumentRequestValidator()
+    {
+        RuleFor(r => r.Reason).NotEmpty().When(r => r.ReasonId is null).WithMessage("Indica el motivo del rechazo; la persona lo verá.");
+        RuleFor(r => r.Reason).MaximumLength(300).WithMessage("Admite hasta 300 caracteres.");
+        RuleFor(r => r.SeenStatus).NotNull().WithMessage(DocumentEndpoints.SeenStatusRequired);
+    }
 }

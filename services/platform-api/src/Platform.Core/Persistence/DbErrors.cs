@@ -9,6 +9,18 @@ public static class DbErrors
     /// <summary>The unique index or constraint that rejected the save, or <c>null</c> for any other failure.</summary>
     public static string? UniqueViolation(DbUpdateException e) =>
         e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg ? pg.ConstraintName ?? "" : null;
+
+    /// <summary>
+    /// Postgres aborted the transaction against a concurrent one: a deadlock (40P01) or a serialization failure (40001). Raw SQL
+    /// throws the <see cref="PostgresException"/> itself, a save wraps it, so the whole chain is checked.
+    /// </summary>
+    public static bool IsConcurrencyAbort(Exception? e)
+    {
+        for (; e is not null; e = e.InnerException)
+            if (e is PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure })
+                return true;
+        return false;
+    }
 }
 
 public static class SaveExtensions

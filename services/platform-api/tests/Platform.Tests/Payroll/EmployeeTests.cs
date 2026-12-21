@@ -314,4 +314,30 @@ public sealed class EmployeeTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(HttpStatusCode.Forbidden, (await (await As(UserRole.Recruiter)).GetAsync("/v1/employees")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await (await As(UserRole.Administrator, PermissionModule.Recruiting)).GetAsync("/v1/employees")).StatusCode);
     }
+
+    [Fact]
+    public async Task Personal_counts_a_delivered_document_while_recruiting_counts_only_validated_ones()
+    {
+        // PLAN D123 (amends D114): Nómina → Personal reads delivered or validated; Reclutamiento stays validated-only.
+        await Arrange();
+        var ana = await WithDb(db => db.AddPerson());
+        var employee = await Hire(ana.Uid);
+        var template = (await BodyOf(await _owner.GetAsync($"/v1/employees/{employee}"))).GetProperty("documentTemplateId").GetGuid();
+        var curp = (await BodyOf(await _owner.GetAsync("/v1/catalogs"))).GetProperty("documentTypes").EnumerateArray()
+            .Single(t => t.GetProperty("code").GetString() == "CURP").GetProperty("id").GetGuid();
+        var presign = await BodyOf(await _owner.PostAsJsonAsync("/v1/files/presign-upload",
+            new { personId = ana.Uid, documentTypeId = curp, fileName = "CURP.pdf", contentType = "application/pdf", sizeBytes = 1000 }));
+        var key = presign.GetProperty("storageKey").GetString()!;
+        Factory.Storage.Put(key, 1000, "application/pdf");
+        var upload = await _owner.PostAsJsonAsync($"/v1/people/{ana.Uid}/documents",
+            new { documentTypeId = curp, storageKey = key, originalFilename = "CURP.pdf", issuedAt = (string?)null, expiresAt = (string?)null });
+        Assert.Equal("delivered", (await BodyOf(upload)).GetProperty("status").GetString());
+
+        // One of the eight required documents of «Empleado — expediente», delivered and not reviewed.
+        var row = (await BodyOf(await _owner.GetAsync("/v1/employees"))).EnumerateArray().Single();
+        Assert.Equal("12.50", row.GetProperty("documentsCompleteness").GetString());
+        Assert.Equal("0.00", (await BodyOf(await _owner.GetAsync($"/v1/people/{ana.Uid}/documents?templateId={template}")))
+            .GetProperty("completeness").GetString());
+        Assert.Equal("0.00", (await BodyOf(await _owner.GetAsync($"/v1/people/{ana.Uid}/documents"))).GetProperty("completeness").GetString());
+    }
 }

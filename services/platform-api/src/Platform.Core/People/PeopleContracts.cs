@@ -27,17 +27,22 @@ public sealed record PersonDto(
     string? Municipality,
     string? State,
     CandidateSource? Source,
-    string? Notes)
+    string? Notes,
+    uint Version)
 {
     public static PersonDto From(Person p) => new(p.Uid, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal, p.FullName,
         p.BirthDate, p.BirthState, p.Gender, p.IsForeign, p.Curp, p.Rfc, p.Nss, p.MobilePhone, p.Email, p.Street, p.ExtNumber,
-        p.Neighborhood, p.PostalCode, p.Municipality, p.State, p.Source, p.Notes);
+        p.Neighborhood, p.PostalCode, p.Municipality, p.State, p.Source, p.Notes, p.Version);
 }
 
 /// <summary>A person already registered with the same CURP or RFC (<see cref="IsDeleted"/>: offer to restore, not to duplicate).</summary>
 public sealed record DuplicatePersonDto(Guid Id, string FullName, string? Curp, string? Rfc, bool IsDeleted,
     IReadOnlyList<string> MatchedOn);
 
+/// <remarks>
+/// <see cref="Version"/>: the <see cref="PersonDto.Version"/> the form loaded; required to edit (a stale one answers 409,
+/// PLAN D121), ignored on create.
+/// </remarks>
 public sealed record PersonRequest(
     string FirstNames,
     string LastNamePaternal,
@@ -58,7 +63,8 @@ public sealed record PersonRequest(
     string? Municipality,
     string? State,
     CandidateSource? Source,
-    string? Notes);
+    string? Notes,
+    uint? Version = null);
 
 public sealed class PersonRequestValidator : AbstractValidator<PersonRequest>
 {
@@ -103,6 +109,25 @@ public static class PersonText
     /// <summary>A stored uppercase name as a greeting shows it: "JUAN CARLOS PÉREZ" → "Juan Carlos Pérez".</summary>
     public static string Display(string value) =>
         System.Globalization.CultureInfo.GetCultureInfo("es-MX").TextInfo.ToTitleCase(value.Trim().ToLowerInvariant());
+
+    /// <summary>
+    /// A person as prose speaks of them (PLAN D111): given names first, in title case — «Juan Pérez García». Tables and
+    /// exports keep the stored «PÉREZ GARCÍA JUAN» for sorting.
+    /// </summary>
+    public static string Prose(string firstNames, string lastNamePaternal, string? lastNameMaternal)
+    {
+        var words = Display(string.Join(' ', new[] { firstNames, lastNamePaternal, lastNameMaternal ?? "" }
+            .SelectMany(s => s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))).Split(' ');
+        // «María del Carmen de la Cruz»: the particles stay lowercase inside a name, never as its first word.
+        for (var i = 1; i < words.Length; i++)
+        {
+            if (Particles.Contains(words[i]))
+                words[i] = words[i].ToLowerInvariant();
+        }
+        return string.Join(' ', words);
+    }
+
+    private static readonly HashSet<string> Particles = new(["De", "Del", "La", "Las", "Los", "Y"], StringComparer.Ordinal);
 
     /// <summary>CURP / RFC: trimmed, uppercase, no inner spaces; empty → null.</summary>
     public static string? Id(string? value) => value.Clean()?.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();

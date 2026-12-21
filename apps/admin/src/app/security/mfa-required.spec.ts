@@ -13,8 +13,19 @@ const NOTICE = 'Tu cuenta requiere verificación en dos pasos: actívala para co
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const me = (over: Record<string, unknown>) => ({
-  id: 'u-1', displayName: 'Ana Admin', email: 'ana@x.mx', role: 'administrator', clientId: null, mfaRequired: false, mfaEnabled: false,
-  mfaVerified: false, grants: [], actingFor: null, personId: null, ...over,
+  id: 'u-1',
+  displayName: 'Ana Admin',
+  email: 'ana@x.mx',
+  role: 'administrator',
+  clientId: null,
+  mfaRequired: false,
+  mfaEnabled: false,
+  mfaVerified: false,
+  unansweredCommentsDigest: false,
+  grants: [],
+  actingFor: null,
+  personId: null,
+  ...over,
 });
 
 // Found on the GCP dev deploy (2026-10-27, HANDOFF §11): requiring MFA for your own account left every screen failing, silently.
@@ -23,7 +34,11 @@ describe('when two-step verification becomes required', () => {
 
   async function start(afterChange: Record<string, unknown>) {
     const user: AuthUser = { uid: 'u-1' } as AuthUser;
-    const auth: AuthProvider = { onChange: (l) => (l(user), () => undefined), getToken: async () => 'tok', signOut: async () => undefined };
+    const auth: AuthProvider = {
+      onChange: (l) => (l(user), () => undefined),
+      getToken: async () => 'tok',
+      signOut: async () => undefined,
+    };
     const changed = { value: false };
     const meReads = { count: 0 };
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
@@ -33,12 +48,24 @@ describe('when two-step verification becomes required', () => {
         meReads.count++;
         return json(200, me(changed.value ? afterChange : {}));
       }
-      return json(403, { type: 'https://platform.local/problems/mfa', title: 'MFA', detail: NOTICE });
+      return json(403, {
+        type: 'https://platform.local/problems/mfa',
+        title: 'MFA',
+        detail: NOTICE,
+      });
     });
     vi.stubGlobal('fetch', fetchMock);
 
     const config = { apiUrl: 'http://api.test', auth: {} } as unknown as RuntimeConfig;
-    TestBed.configureTestingModule(createAppConfig(config, { ...auth, signInWithPassword: async () => undefined, sendPasswordReset: async () => undefined }));
+    TestBed.configureTestingModule(
+      createAppConfig(config, {
+        ...auth,
+        signInWithPassword: async () => undefined,
+        sendPasswordReset: async () => undefined,
+        checkPasswordSetupCode: async () => '',
+        setPassword: async () => undefined,
+      }),
+    );
     const router = TestBed.inject(Router);
     const fixture = TestBed.createComponent(Host);
     router.initialNavigation();
@@ -51,7 +78,9 @@ describe('when two-step verification becomes required', () => {
     const { router, fixture, changed } = await start({ mfaRequired: true });
 
     changed.value = true;
-    await expect(TestBed.inject(API_CLIENT).get('/v1/users')).rejects.toMatchObject({ isMfaRequired: true });
+    await expect(TestBed.inject(API_CLIENT).get('/v1/users')).rejects.toMatchObject({
+      isMfaRequired: true,
+    });
     await vi.waitFor(() => expect(router.url).toBe('/verificacion'));
     await vi.waitFor(() => {
       fixture.detectChanges();
@@ -64,10 +93,17 @@ describe('when two-step verification becomes required', () => {
   });
 
   it('asks for the code when it is set up but not passed yet', async () => {
-    const { router, fixture, changed } = await start({ mfaRequired: true, mfaEnabled: true, mfaVerified: false });
+    const { router, fixture, changed } = await start({
+      mfaRequired: true,
+      mfaEnabled: true,
+      mfaVerified: false,
+      unansweredCommentsDigest: false,
+    });
 
     changed.value = true;
-    await expect(TestBed.inject(API_CLIENT).get('/v1/users')).rejects.toMatchObject({ isMfaRequired: true });
+    await expect(TestBed.inject(API_CLIENT).get('/v1/users')).rejects.toMatchObject({
+      isMfaRequired: true,
+    });
     await vi.waitFor(() => expect(router.url).toBe('/verificacion'));
     await vi.waitFor(() => {
       fixture.detectChanges();

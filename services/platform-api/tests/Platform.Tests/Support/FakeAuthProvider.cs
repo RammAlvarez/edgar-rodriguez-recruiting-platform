@@ -44,4 +44,7 @@ public sealed class FakeAuthProvider : IAuthProvider
 
     public Task<string> CreatePasswordSetupLinkAsync(string email, CancellationToken cancellationToken) =>
         LinkFailures-- > 0 ? throw new InvalidOperationException("auth provider down") : Task.FromResult($"https://auth.test/setup?email={Uri.EscapeDataString(email)}");
+
+    public Task<string?> CreatePasswordSetupCodeAsync(string email, CancellationToken cancellationToken) =>
+        LinkFailures-- > 0 ? throw new InvalidOperationException("auth provider down") : Task.FromResult<string?>($"code-{email}");
 }

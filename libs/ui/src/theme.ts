@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, Injectable, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Injectable, input, signal } from '@angular/core';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { MatIcon } from '@angular/material/icon';
 
@@ -59,15 +59,19 @@ export class ThemeService {
   template: `
     <mat-button-toggle-group aria-label="Tema" [value]="theme.mode()" (change)="theme.set($event.value)">
       @for (m of modes; track m.value) {
-        <mat-button-toggle [value]="m.value">
+        <mat-button-toggle [value]="m.value" [attr.aria-label]="compact() ? m.label : null" [title]="compact() ? m.label : ''">
           <mat-icon fontSet="material-symbols-outlined">{{ m.icon }}</mat-icon>
-          {{ m.label }}
+          @if (!compact()) {
+            {{ m.label }}
+          }
         </mat-button-toggle>
       }
     </mat-button-toggle-group>
   `,
 })
 export class ThemePicker {
+  /** Icons only (the candidates' and clients' account menu, audit C-8: «Au…» was cut at 375 px); the label is the tooltip. */
+  readonly compact = input(false);
   readonly theme = inject(ThemeService);
   readonly modes = THEME_MODES;
 }

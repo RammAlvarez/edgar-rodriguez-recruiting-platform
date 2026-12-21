@@ -12,6 +12,7 @@ import { z } from 'zod';
 import type { SiteDto, ZoneDto } from '../data/api-types';
 import { ClientsRepository } from '../data/repositories';
 import { PanelState } from './panel-base';
+import { providePlatformSelect } from '@platform/ui/select-config';
 
 export interface SitePanelData {
   readonly clientId: string;
@@ -21,6 +22,8 @@ export interface SitePanelData {
 
 /** «Nuevo sitio» (prototype): name, zona (municipio) and address. The client's Zona in the lists comes from its sites. */
 @Component({
+  // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
+  providers: [providePlatformSelect()],
   selector: 'app-site-panel',
   imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatInput, MatSelect, MatOption, MatSlideToggle, MatButton],
   changeDetection: ChangeDetectionStrategy.OnPush,

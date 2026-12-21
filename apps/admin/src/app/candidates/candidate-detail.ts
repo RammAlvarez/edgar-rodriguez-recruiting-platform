@@ -6,18 +6,25 @@ import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
+import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
-import { DateKeyPipe, MoneyPipe, openSidePanel, TimestampPipe } from '@platform/ui';
+import { confirm, DateKeyPipe, MoneyPipe, openSidePanel, TimestampPipe, UiPhone } from '@platform/ui';
+import { NO_SHOW_BODY, startDue } from './start-check';
+import { DocumentReview } from './document-review';
 import { DocumentChecklist, type ChecklistDocument, type ChecklistItem } from '@platform/ui/document-checklist';
 import type { CandidateDetailDto, InterviewDto, NoteDto, TimelineEntryDto } from '../data/api-types';
 import { OUTCOME, SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
 import { CandidatesRepository, PeopleRepository } from '../data/recruiting-repositories';
-import { prompt } from '../openings/prompt-dialog';
-import { InterviewPanel, type InterviewPanelData } from './interview-panel';
+import { InterviewFlow } from './interview-flow';
+import { interviewerLabel } from './interview-panel';
 import { NoteEditor, type NoteDraft } from './note-editor';
+import { OtherApplications } from './other-applications';
 import { PersonPanel, type PersonPanelData } from './person-panel';
-import { StageMove } from './stage-move';
+import { pendingAuthorization, StageMove } from './stage-move';
+import { DaysPipe } from '../data/days';
+import { CLIENT_RESPONSE, clientResponseDetail } from '@platform/shared';
+import { urlTab } from '../shell/tab-param';
 
 /**
  * «Perfil del candidato» (SPEC §4.2, ARCHITECTURE §9 2b): header with name, vacante, etapa, reclutador; left column
@@ -26,8 +33,9 @@ import { StageMove } from './stage-move';
  */
 @Component({
   selector: 'app-candidate-detail',
-  imports: [
+  imports: [DaysPipe, UiPhone,
     RouterLink,
+    MatTooltip,
     MatButton,
     MatIcon,
     MatMenu,
@@ -38,6 +46,7 @@ import { StageMove } from './stage-move';
     MatTab,
     DocumentChecklist,
     NoteEditor,
+    OtherApplications,
     MoneyPipe,
     DateKeyPipe,
     TimestampPipe,
@@ -57,25 +66,77 @@ import { StageMove } from './stage-move';
       @if (candidate.value(); as c) {
         <header class="page-header">
           <h1>
-            {{ c.person.fullName }}
+            {{ c.displayName }}
             <span class="subtitle">
               <a [routerLink]="[openingBase, c.openingId]">{{ c.openingName }}</a> · Reclutador: {{ c.recruiterName ?? 'Sin reclutador' }}
             </span>
           </h1>
-          <button matButton="outlined" type="button" [matMenuTriggerFor]="stages" [disabled]="!canMove(c)">
-            <span class="pill" [class]="stageOf(c.stage).tone">{{ stageOf(c.stage).label }}</span>
-            <mat-icon fontSet="material-symbols-outlined" iconPositionEnd>expand_more</mat-icon>
-          </button>
-          <mat-menu #stages="matMenu" xPosition="before">
-            @for (s of allStages; track s) {
-              @if (s !== c.stage) {
-                <button mat-menu-item type="button" (click)="move(c, s)">Mover a {{ stageOf(s).label }}</button>
+          <!-- PLAN D134 (audit R-13, R-20): the candidate's emails, in a menu, only while the application is open. -->
+          @if (c.person.email && isOpen(c)) {
+            <button matButton="outlined" type="button" [matMenuTriggerFor]="emails" [disabled]="inviting()">
+              <mat-icon fontSet="material-symbols-outlined">forward_to_inbox</mat-icon>Correo al candidato
+              <mat-icon fontSet="material-symbols-outlined" iconPositionEnd>expand_more</mat-icon>
+            </button>
+            <mat-menu #emails="matMenu" xPosition="before">
+              <button mat-menu-item type="button" (click)="invite(c)">
+                <mat-icon fontSet="material-symbols-outlined">forward_to_inbox</mat-icon>
+                <span>{{ c.invitationSentAt ? 'Reenviar invitación a Mi postulación' : 'Enviar invitación a Mi postulación' }}</span>
+              </button>
+              <button mat-menu-item type="button" (click)="remind(c)">
+                <mat-icon fontSet="material-symbols-outlined">notification_important</mat-icon><span>Recordar documentos pendientes</span>
+              </button>
+            </mat-menu>
+          }
+          @if (stageMove.canLeave(c.stage)) {
+            <button matButton="outlined" type="button" [matMenuTriggerFor]="stages" [disabled]="!canMove(c)">
+              <span class="pill" [class]="stageOf(c.stage).tone">{{ stageOf(c.stage).label }}</span>
+              <mat-icon fontSet="material-symbols-outlined" iconPositionEnd>expand_more</mat-icon>
+            </button>
+            <mat-menu #stages="matMenu" xPosition="before">
+              @for (s of allStages; track s) {
+                @if (s !== c.stage) {
+                  <button mat-menu-item type="button" (click)="move(c, s)">Mover a {{ stageOf(s).label }}</button>
+                }
               }
-            }
-          </mat-menu>
+            </mat-menu>
+          } @else {
+            <!-- D109: only an Administrador undoes a hire; a Reclutador sees the stage without a menu. -->
+            <span class="pill stage-only" [class]="stageOf(c.stage).tone">{{ stageOf(c.stage).label }}</span>
+          }
         </header>
+        @if (pendingAuthorization(c)) {
+          <p class="consent-chip">
+            <span class="pill negative" matTooltip="El cliente verá solo sus iniciales hasta que el candidato lo autorice en Mi postulación.">Pendiente de autorización</span>
+          </p>
+        }
+        @if (startDue(c)) {
+          <!-- PLAN D150 (audit R-22): once the fecha de ingreso arrived. -->
+          <section class="card start-check" role="group" aria-label="¿Se presentó?">
+            <p><strong>¿Se presentó a su ingreso?</strong> <span class="muted">Fecha de ingreso: {{ c.hiredAt | dateKey }}</span></p>
+            <div class="start-actions">
+              <button matButton="filled" type="button" [disabled]="recordingStart()" (click)="recordStart(c, true)">Ingreso confirmado</button>
+              <button matButton="outlined" type="button" class="destructive" [disabled]="recordingStart()" (click)="recordStart(c, false)">No se presentó</button>
+            </div>
+          </section>
+        } @else if (c.startConfirmedAt) {
+          <p class="muted reason">Ingreso confirmado el {{ c.startConfirmedAt | timestamp }}</p>
+        }
         @if (c.discardReason) {
           <p class="muted reason">Motivo: {{ c.discardReason }}</p>
+        }
+        <!-- PLAN D145 (audit R-11, C-1): the client's answers from the portal, the one in force first. -->
+        @if (c.clientResponses?.length) {
+          <section class="client-answers" aria-label="Respuestas del cliente">
+            @for (r of c.clientResponses; track r.id; let first = $first) {
+              <p [class.earlier]="!first">
+                <span class="pill" [class]="response[r.kind].tone">{{ first ? '' : 'Antes: ' }}{{ response[r.kind].staff }}</span>
+                @if (responseDetail(r); as text) {
+                  <span>{{ text }}</span>
+                }
+                <span class="muted">{{ r.by }} · {{ r.at | timestamp }}</span>
+              </p>
+            }
+          </section>
         }
         <div class="columns">
           <div class="left">
@@ -87,26 +148,28 @@ import { StageMove } from './stage-move';
                 </button>
               </div>
               <dl>
-                <dt>Teléfono</dt><dd>{{ c.person.mobilePhone ?? '—' }}</dd>
+                <dt>Teléfono</dt><dd><ui-phone [phone]="c.person.mobilePhone" /></dd>
                 <dt>Correo</dt><dd>{{ c.person.email ?? '—' }}</dd>
                 <dt>Domicilio</dt><dd>{{ address(c) || '—' }}</dd>
                 <dt>CURP</dt><dd class="mono">{{ c.person.curp ?? '—' }}</dd>
                 <dt>RFC</dt><dd class="mono">{{ c.person.rfc ?? '—' }}</dd>
+                <dt>NSS</dt><dd class="mono">{{ c.person.nss ?? '—' }}</dd>
                 <dt>Fecha de nacimiento</dt><dd>{{ (c.person.birthDate | dateKey) || '—' }}</dd>
                 <dt>Fuente</dt><dd>{{ c.source ? source[c.source] : '—' }}</dd>
+                @if (c.referredBy) {
+                  <dt>Referido por</dt><dd>{{ c.referredBy }}</dd>
+                }
                 <dt>Fecha de captura</dt><dd>{{ c.capturedAt | dateKey }}</dd>
-                <dt>Días de proceso</dt><dd>{{ c.daysInProcess }}</dd>
+                <dt>Días de proceso</dt><dd>{{ c.daysInProcess | days: 'text' }}</dd>
                 <dt>Sueldo ofrecido</dt><dd>{{ (c.offeredSalary | money: true) || '—' }}</dd>
                 @if (c.hiredAt) {
                   <dt>Fecha de ingreso</dt><dd>{{ c.hiredAt | dateKey }}</dd>
                 }
               </dl>
-              @if (c.person.email) {
-                <button matButton type="button" class="invite" (click)="invite(c)" [disabled]="inviting()">
-                  <mat-icon fontSet="material-symbols-outlined">forward_to_inbox</mat-icon>Reenviar invitación a Mi postulación
-                </button>
-              }
             </section>
+            @if (others.value()?.length) {
+              <app-other-applications [applications]="others.value()!" [base]="base" />
+            }
             <section class="card">
               <div class="card-header"><h2>Notas</h2></div>
               <app-note-editor #editor [busy]="savingNote()" (saved)="saveNote(c, $event)" (cancelled)="editingNote.set(null)" />
@@ -129,7 +192,7 @@ import { StageMove } from './stage-move';
             </section>
           </div>
           <div class="right">
-            <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+            <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms" [selectedIndex]="tab.index()" (selectedIndexChange)="tab.select($event)">
               <mat-tab label="Documentos">
                 @if (checklist.value(); as list) {
                   <ui-document-checklist [checklist]="list" [canReview]="true" [uploading]="uploading()"
@@ -151,11 +214,16 @@ import { StageMove } from './stage-move';
                       <mat-icon fontSet="material-symbols-outlined" class="muted">event</mat-icon>
                       <div class="grow">
                         <div class="title">{{ i.scheduledAt | timestamp }}</div>
-                        <div class="muted">{{ i.interviewerName ?? 'Sin entrevistador' }} · {{ i.location ?? 'Sin lugar' }}</div>
+                        <div class="muted">{{ interviewerOf(i) }} · {{ i.location ?? 'Sin lugar' }}</div>
                       </div>
-                      <span class="pill" [class.positive]="i.outcome === 'attended'" [class.negative]="i.outcome === 'no_show'">
-                        {{ outcome[i.outcome] }}
-                      </span>
+                      @if (awaitingOutcome(i)) {
+                        <!-- A past interview still «Pendiente»: the way to record what happened (D106). -->
+                        <button matButton="tonal" type="button" (click)="$event.stopPropagation(); interview(c, i)">Marcar resultado</button>
+                      } @else {
+                        <span class="pill" [class.positive]="i.outcome === 'attended'" [class.negative]="i.outcome === 'no_show'">
+                          {{ outcome[i.outcome] }}
+                        </span>
+                      }
                     </div>
                   } @empty {
                     <p class="list-empty">Sin entrevistas.</p>
@@ -166,7 +234,7 @@ import { StageMove } from './stage-move';
                 <div class="list-card history">
                   @for (h of history.value() ?? []; track $index) {
                     <div class="list-row">
-                      <mat-icon fontSet="material-symbols-outlined" class="muted">{{ h.kind === 'note' ? 'sticky_note_2' : h.kind === 'interview' ? 'event' : 'sync_alt' }}</mat-icon>
+                      <mat-icon fontSet="material-symbols-outlined" class="muted">{{ historyIcon[h.kind] }}</mat-icon>
                       <div class="grow">
                         <div class="title">{{ describe(h) }}</div>
                         <div class="muted">{{ h.author ?? 'Sistema' }} · {{ h.at | timestamp }}</div>
@@ -182,12 +250,45 @@ import { StageMove } from './stage-move';
     </div>
   `,
   styles: `
+    .consent-chip {
+      margin: -16px 0 16px;
+    }
     .reason {
       margin: -16px 0 16px;
     }
+    .start-check {
+      margin: -8px 0 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      p {
+        margin: 0;
+      }
+    }
+    .start-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .client-answers {
+      margin: -8px 0 16px;
+      p {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        margin: 0 0 4px;
+      }
+      .earlier {
+        opacity: 0.75;
+        font: var(--mat-sys-body-small);
+      }
+    }
     .columns {
       display: grid;
-      grid-template-columns: minmax(300px, 5fr) 7fr;
+      /* Wide enough for an email or a CURP on one line at 1280 px (UX inspection 2026-12-19). */
+      grid-template-columns: minmax(380px, 1fr) minmax(0, 1.3fr);
       gap: 24px;
       align-items: start;
     }
@@ -220,12 +321,12 @@ import { StageMove } from './stage-move';
       justify-content: space-between;
       margin-bottom: 8px;
     }
-    .invite {
-      margin-top: 8px;
+    .stage-only {
+      align-self: center;
     }
     dl {
       display: grid;
-      grid-template-columns: max-content 1fr;
+      grid-template-columns: max-content minmax(0, 1fr);
       gap: 6px 16px;
       margin: 0;
     }
@@ -234,7 +335,8 @@ import { StageMove } from './stage-move';
     }
     dd {
       margin: 0;
-      overflow-wrap: anywhere;
+      /* Breaks a long value only when it cannot fit on its own line. */
+      overflow-wrap: break-word;
     }
     .notes {
       display: flex;
@@ -261,22 +363,30 @@ import { StageMove } from './stage-move';
   `,
 })
 export class CandidateDetail {
+  readonly response = CLIENT_RESPONSE;
+  readonly responseDetail = clientResponseDetail;
   private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   private readonly repo = inject(CandidatesRepository);
   private readonly people = inject(PeopleRepository);
-  private readonly stageMove = inject(StageMove);
+  private readonly review = inject(DocumentReview);
+  readonly stageMove = inject(StageMove);
+  private readonly flow = inject(InterviewFlow);
+  readonly pendingAuthorization = pendingAuthorization;
   /** Route param, read from the snapshot: the live queries start in field initializers, before inputs are bound. */
   private readonly candidateId = this.route.snapshot.paramMap.get('id')!;
   readonly workspace = this.route.snapshot.data['workspace'] === true;
   readonly base = this.workspace ? '/mis-candidatos' : '/candidatos';
   readonly openingBase = this.workspace ? '/mis-vacantes' : '/vacantes';
 
+  /** `?tab=documentos` from a bell (PLAN D141). */
+  readonly tab = urlTab(['documentos', 'entrevistas', 'historial']);
   readonly candidate = this.repo.detail(() => this.candidateId);
   readonly notes = this.repo.notes(() => this.candidateId);
   readonly interviews = this.repo.interviews(() => this.candidateId);
   readonly history = this.repo.history(() => this.candidateId);
+  readonly others = this.repo.otherApplications(() => this.candidateId);
   private readonly personId = computed(() => this.candidate.value()?.person.id ?? null);
   readonly checklist = this.people.checklist(
     () => this.personId(),
@@ -302,6 +412,11 @@ export class CandidateDetail {
     return STAGE[s];
   }
 
+  /** An application still in process: the invitation to «Mi postulación» only makes sense there (not once it closed). */
+  isOpen(c: CandidateDetailDto): boolean {
+    return !['hired', 'not_suitable', 'discarded'].includes(c.stage) && c.openingStatus !== 'filled' && c.openingStatus !== 'cancelled';
+  }
+
   canMove(c: CandidateDetailDto): boolean {
     return c.openingStatus !== 'paused' && c.openingStatus !== 'cancelled';
   }
@@ -321,16 +436,24 @@ export class CandidateDetail {
   }
 
   async move(c: CandidateDetailDto, to: CandidateStage): Promise<void> {
-    await this.stageMove.move({ id: c.id, fullName: c.person.fullName }, to);
+    await this.stageMove.move({ id: c.id, displayName: c.displayName, stage: c.stage, clientTransferAuthorized: c.clientTransferAuthorized, capturedAt: c.capturedAt }, to);
+  }
+
+  /** Scheduled in the past and still «Pendiente». */
+  awaitingOutcome(i: InterviewDto): boolean {
+    return i.outcome === 'pending' && new Date(i.scheduledAt).getTime() < Date.now();
   }
 
   editPerson(c: CandidateDetailDto): void {
     openSidePanel<PersonPanel, PersonPanelData>(this.dialog, PersonPanel, { person: c.person });
   }
 
+  /** PLAN D142: a new result proposes the next stage (Apto / No apto, Reprogramar / Descartar). */
   interview(c: CandidateDetailDto, i: InterviewDto | null): void {
-    openSidePanel<InterviewPanel, InterviewPanelData>(this.dialog, InterviewPanel, { candidateId: c.id, interview: i });
+    this.flow.open({ id: c.id, displayName: c.displayName, stage: c.stage, clientTransferAuthorized: c.clientTransferAuthorized }, i);
   }
+
+  readonly interviewerOf = interviewerLabel;
 
   editNote(n: NoteDto): void {
     this.editingNote.set(n.id);
@@ -375,37 +498,67 @@ export class CandidateDetail {
     }
   }
 
-  async validate(d: ChecklistDocument): Promise<void> {
-    await this.attempt(() => this.people.validate(d.id), 'Documento validado');
+  /** Asks the date of a type that expires (PLAN D115); a stale page gets a toast and a fresh checklist (D116). */
+  validate(item: ChecklistItem): Promise<void> {
+    return this.review.validate(item, () => this.checklist.reload());
   }
 
-  async reject(d: ChecklistDocument): Promise<void> {
-    const reason = await prompt(this.dialog, { title: 'Rechazar documento', label: 'Motivo', confirm: 'Rechazar', kind: 'text', destructive: true, maxLength: 300 });
-    if (reason) await this.attempt(() => this.people.reject(d.id, reason), 'Documento rechazado');
+  reject(item: ChecklistItem): Promise<void> {
+    return this.review.reject(item, () => this.checklist.reload(), true);
   }
+
+  readonly historyIcon: Record<TimelineEntryDto['kind'], string> = {
+    stage: 'sync_alt',
+    note: 'sticky_note_2',
+    interview: 'event',
+    email: 'mail',
+    document: 'description',
+  };
 
   readonly inviting = signal(false);
+  readonly recordingStart = signal(false);
+  readonly startDue = (c: CandidateDetailDto) => startDue(c);
+
+  /** «¿Se presentó?» (PLAN D150): a no-show asks first; it reopens the plaza. */
+  async recordStart(c: CandidateDetailDto, showedUp: boolean): Promise<void> {
+    if (!showedUp && !(await confirm(this.dialog, { title: `¿${c.displayName} no se presentó?`, body: NO_SHOW_BODY, confirm: 'No se presentó', destructive: true })))
+      return;
+    this.recordingStart.set(true);
+    try {
+      await this.repo.recordStart(c.id, showedUp);
+      this.snack.open(showedUp ? 'Ingreso confirmado.' : 'Registrado: no se presentó. La plaza vuelve a estar en proceso.', undefined, { duration: 5000 });
+    } catch (e) {
+      this.snack.open(apiMessage(e, 'No se pudo registrar el ingreso.'), undefined, { duration: 6000 });
+    } finally {
+      this.recordingStart.set(false);
+    }
+  }
+
+  /** PLAN D134: emails the missing, rejected or expired required documents; once a day (the API says so otherwise). */
+  async remind(c: CandidateDetailDto): Promise<void> {
+    this.inviting.set(true);
+    try {
+      const r = await this.repo.remindDocuments(c.id);
+      this.snack.open(`Le enviamos un correo a ${r.email} con ${r.documents.length === 1 ? '1 documento pendiente' : `${r.documents.length} documentos pendientes`}.`,
+        undefined, { duration: 6000 });
+    } catch (e) {
+      this.snack.open(apiMessage(e, 'No se pudo enviar el recordatorio.'), undefined, { duration: 6000 });
+    } finally {
+      this.inviting.set(false);
+    }
+  }
 
   /** The capture invitation again (the first one goes out with «Nuevo candidato», PLAN D77). */
   async invite(c: CandidateDetailDto): Promise<void> {
     this.inviting.set(true);
     try {
       const r = await this.repo.invite(c.id);
-      this.snack.open(r.sent ? `Invitación enviada a ${r.email}` : 'No se pudo enviar el correo; inténtalo más tarde.', undefined,
+      this.snack.open(r.sent ? `Le enviamos un correo a ${r.email} con su invitación.` : 'No se pudo enviar el correo; inténtalo más tarde.', undefined,
         { duration: r.sent ? 4000 : 6000 });
     } catch (e) {
       this.snack.open(apiMessage(e, 'Ocurrió un error inesperado.'), undefined, { duration: 6000 });
     } finally {
       this.inviting.set(false);
-    }
-  }
-
-  private async attempt(work: () => Promise<unknown>, done: string): Promise<void> {
-    try {
-      await work();
-      this.snack.open(done, undefined, { duration: 4000 });
-    } catch (e) {
-      this.snack.open(apiMessage(e, 'Ocurrió un error inesperado.'), undefined, { duration: 6000 });
     }
   }
 }

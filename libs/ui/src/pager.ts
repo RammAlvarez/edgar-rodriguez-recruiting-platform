@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatPaginator, MatPaginatorIntl, type PageEvent } from '@angular/material/paginator';
 import type { Sort } from '@angular/material/sort';
 
@@ -68,6 +69,31 @@ export class Pager {
       return sign * compare(x, y);
     });
   }
+}
+
+/**
+ * A {@link Pager} whose sort and page live in the URL (`?orden=-dias&pagina=2`), so coming back from a detail with the
+ * browser's Back keeps them (audit E-17, PLAN D137). Call in an injection context (a field initializer).
+ */
+export function urlPager(): Pager {
+  const route = inject(ActivatedRoute);
+  const router = inject(Router);
+  const pager = new Pager();
+  const params = route.snapshot.queryParamMap;
+  const orden = params.get('orden');
+  if (orden) pager.sort.set({ active: orden.replace(/^-/, ''), direction: orden.startsWith('-') ? 'desc' : 'asc' });
+  const page = Number(params.get('pagina'));
+  if (Number.isInteger(page) && page > 1) pager.index.set(page - 1);
+  effect(() => {
+    const { active, direction } = pager.sort();
+    const index = pager.index();
+    const orden = active && direction ? `${direction === 'desc' ? '-' : ''}${active}` : null;
+    const pagina = index > 0 ? String(index + 1) : null;
+    const current = router.parseUrl(router.url).queryParams;
+    if ((current['orden'] ?? null) === orden && (current['pagina'] ?? null) === pagina) return;
+    void router.navigate([], { relativeTo: route, queryParams: { orden, pagina }, queryParamsHandling: 'merge', replaceUrl: true });
+  });
+  return pager;
 }
 
 function spanishLabels(): MatPaginatorIntl {

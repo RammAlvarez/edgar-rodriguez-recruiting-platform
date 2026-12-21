@@ -26,6 +26,20 @@ public sealed class User : IStamped
     public DateTimeOffset? InvitedAt { get; set; }
     public DateTimeOffset? AcceptedAt { get; set; }
 
+    /// <summary>
+    /// An Administrador's opt-in (Mi perfil, PLAN D141): the daily digest also lists the vacantes whose last client comment has
+    /// no reply.
+    /// </summary>
+    public bool UnansweredCommentsDigest { get; set; }
+
+    /// <summary>
+    /// A Cliente user's «Recibir resumen diario» (PLAN D146): on by default; off, the <c>client-digest</c> job skips them.
+    /// </summary>
+    public bool ClientDailyDigest { get; set; } = true;
+
+    /// <summary>The end of the last window the <c>client-digest</c> job covered for this Cliente user (sent or not; PLAN D146).</summary>
+    public DateTimeOffset? ClientDigestThrough { get; set; }
+
     public List<UserPermission> Permissions { get; set; } = [];
 
     public DateTimeOffset CreatedAt { get; set; }

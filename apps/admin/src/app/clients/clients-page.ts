@@ -11,11 +11,12 @@ import type { ClientDetailDto, ClientListItemDto, OpeningListItemDto } from '../
 import { OpeningsRepository } from '../data/recruiting-repositories';
 import { ClientsRepository } from '../data/repositories';
 import { ClientPanel, type ClientPanelData } from './client-panel';
+import { DaysPipe } from '../data/days';
 
 /** Reclutamiento → Clientes (SPEC §4.5): the clients used by recruiting, with their vacantes abiertas, cubiertas and días promedio. */
 @Component({
   selector: 'app-clients-page',
-  imports: [MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar],
+  imports: [DaysPipe, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -59,7 +60,7 @@ import { ClientPanel, type ClientPanelData } from './client-panel';
           </ng-container>
           <ng-container matColumnDef="avgDays">
             <th mat-header-cell mat-sort-header="avgDays" *matHeaderCellDef class="num">Días promedio</th>
-            <td mat-cell *matCellDef="let c" class="num">{{ stats(c).avgDays ?? '—' }}</td>
+            <td mat-cell *matCellDef="let c" class="num">{{ stats(c).avgDays | days }}</td>
           </ng-container>
           <ng-container matColumnDef="status">
             <th mat-header-cell mat-sort-header="status" *matHeaderCellDef>Estatus</th>

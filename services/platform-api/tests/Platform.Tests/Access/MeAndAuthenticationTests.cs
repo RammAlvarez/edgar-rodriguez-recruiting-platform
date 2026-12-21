@@ -65,6 +65,7 @@ public sealed class MeAndAuthenticationTests(ApiFactory factory) : ApiTest(facto
         // Bound before invites stopped reusing unverified accounts: a stranger's self-registration must not open the portal.
         var client = await WithDb(db => db.AddClient("HEB"));
         var user = await WithDb(db => db.AddUser(UserRole.Client, "Cliente HEB", clientId: client.Uid));
+        await WithDb(db => db.AcceptClientNotice(user.Uid));
         Factory.Auth.Emails[user.AuthUid] = (user.Email, false);
         var response = await Client(user.AuthUid).GetAsync("/v1/client-portal/openings");
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
@@ -136,16 +137,27 @@ public sealed class MeAndAuthenticationTests(ApiFactory factory) : ApiTest(facto
         Assert.Equal(AccessMessages.CoverModeAdminOnly, await Detail(response));
     }
 
-    [Theory]
-    [InlineData(UserRole.Administrator, true)]
-    [InlineData(UserRole.Recruiter, false)]
-    public async Task Cover_mode_target_must_be_an_active_recruiter(UserRole targetRole, bool targetActive)
+    [Fact]
+    public async Task Cover_mode_target_must_be_a_recruiter()
     {
         var admin = await WithDb(db => db.AddUser(UserRole.Administrator));
-        var target = await WithDb(db => db.AddUser(targetRole, active: targetActive));
+        var target = await WithDb(db => db.AddUser(UserRole.Administrator));
         var response = await Client(admin.AuthUid, actingFor: target.Uid.ToString()).GetAsync("/v1/me");
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal(AccessMessages.CoverModeTargetInvalid, await Detail(response));
+    }
+
+    /// <summary>PLAN D122: an inactive recruiter is covered read-only (her history); writes answer 403.</summary>
+    [Fact]
+    public async Task Cover_mode_of_an_inactive_recruiter_is_read_only()
+    {
+        var admin = await WithDb(db => db.AddUser(UserRole.Administrator));
+        var target = await WithDb(db => db.AddUser(UserRole.Recruiter, active: false));
+        var covering = Client(admin.AuthUid, actingFor: target.Uid.ToString());
+        Assert.Equal(HttpStatusCode.OK, (await covering.GetAsync("/v1/me")).StatusCode);
+        var write = await covering.PostAsJsonAsync("/v1/candidates", new { });
+        Assert.Equal(HttpStatusCode.Forbidden, write.StatusCode);
+        Assert.Equal(AccessMessages.CoverModeReadOnly, await Detail(write));
     }
 
     private static async Task<string?> Detail(HttpResponseMessage response) =>

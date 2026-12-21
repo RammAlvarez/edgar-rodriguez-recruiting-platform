@@ -1,29 +1,58 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogActions, MatDialogContent, MatDialogRef, MatDialogTitle } from '@angular/material/dialog';
+import {
+  MAT_DIALOG_DATA,
+  MatDialogActions,
+  MatDialogContent,
+  MatDialogRef,
+  MatDialogTitle,
+} from '@angular/material/dialog';
 import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { curp, email, mobilePhone, rfcPerson } from '@platform/shared';
+import { ApiError } from '@platform/api-client';
+import { birthStateAfterCurpChange, curp, email, mobilePhone, rfcPerson } from '@platform/shared';
+import { pairwise, startWith } from 'rxjs';
 import { API_CLIENT, zodValidator } from '@platform/ui';
 import { z } from 'zod';
 import type { PersonDto, PersonRequest } from '../data/api-types';
 import { GENDER, SOURCES, type CandidateSource, type Gender } from '../data/recruiting-labels';
 import { PanelState } from '../clients/panel-base';
+import { providePlatformSelect } from '@platform/ui/select-config';
 
 export interface PersonPanelData {
   readonly person: PersonDto;
 }
 
-const digits = (n: number, message: string) => z.string().trim().regex(new RegExp(`^\\d{${n}}$`), message);
+const digits = (n: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .regex(new RegExp(`^\\d{${n}}$`), message);
 
 /** «Editar datos personales» of the candidate detail (SPEC §3.1): identity, contact and address; names are stored uppercase. */
 @Component({
+  // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
+  providers: [providePlatformSelect()],
   selector: 'app-person-panel',
-  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatSlideToggle, MatButton],
+  imports: [
+    ReactiveFormsModule,
+    MatDialogTitle,
+    MatDialogContent,
+    MatDialogActions,
+    MatFormField,
+    MatLabel,
+    MatError,
+    MatHint,
+    MatInput,
+    MatSelect,
+    MatOption,
+    MatSlideToggle,
+    MatButton,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>Datos personales</h2>
@@ -33,7 +62,13 @@ const digits = (n: number, message: string) => z.string().trim().regex(new RegEx
         @for (f of identity; track f.name) {
           <mat-form-field>
             <mat-label>{{ f.label }}</mat-label>
-            <input matInput [formControlName]="f.name" [type]="f.type ?? 'text'" [class.mono]="f.mono" autocomplete="off" />
+            <input
+              matInput
+              [formControlName]="f.name"
+              [type]="f.type ?? 'text'"
+              [class.mono]="f.mono"
+              autocomplete="off"
+            />
             @if (f.hint) {
               <mat-hint>{{ f.hint }}</mat-hint>
             }
@@ -54,7 +89,12 @@ const digits = (n: number, message: string) => z.string().trim().regex(new RegEx
         @for (f of contact; track f.name) {
           <mat-form-field>
             <mat-label>{{ f.label }}</mat-label>
-            <input matInput [formControlName]="f.name" [type]="f.type ?? 'text'" autocomplete="off" />
+            <input
+              matInput
+              [formControlName]="f.name"
+              [type]="f.type ?? 'text'"
+              autocomplete="off"
+            />
             @if (f.hint) {
               <mat-hint>{{ f.hint }}</mat-hint>
             }
@@ -83,7 +123,9 @@ const digits = (n: number, message: string) => z.string().trim().regex(new RegEx
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button matButton type="button" (click)="ref.close()">Cancelar</button>
-      <button matButton="filled" type="submit" form="person-form" [disabled]="s.busy()">Guardar</button>
+      <button matButton="filled" type="submit" form="person-form" [disabled]="s.busy()">
+        Guardar
+      </button>
     </mat-dialog-actions>
   `,
   styles: `
@@ -98,13 +140,27 @@ export class PersonPanel {
   private readonly api = inject(API_CLIENT);
   private readonly snack = inject(MatSnackBar);
 
-  readonly genders = (Object.keys(GENDER) as Gender[]).map((value) => ({ value, label: GENDER[value] }));
+  readonly genders = (Object.keys(GENDER) as Gender[]).map((value) => ({
+    value,
+    label: GENDER[value],
+  }));
   readonly sources = SOURCES;
-  readonly identity: readonly { name: string; label: string; type?: string; hint?: string; mono?: boolean }[] = [
+  readonly identity: readonly {
+    name: string;
+    label: string;
+    type?: string;
+    hint?: string;
+    mono?: boolean;
+  }[] = [
     { name: 'firstNames', label: 'Nombre(s)' },
     { name: 'lastNamePaternal', label: 'Apellido paterno' },
     { name: 'lastNameMaternal', label: 'Apellido materno' },
-    { name: 'curp', label: 'CURP', mono: true, hint: 'La fecha de nacimiento y el sexo se toman de la CURP' },
+    {
+      name: 'curp',
+      label: 'CURP',
+      mono: true,
+      hint: 'La fecha y el estado de nacimiento y el sexo se toman de la CURP',
+    },
     { name: 'rfc', label: 'RFC', mono: true },
     { name: 'nss', label: 'NSS', mono: true, hint: '11 dígitos' },
     { name: 'birthDate', label: 'Fecha de nacimiento', type: 'date' },
@@ -138,13 +194,28 @@ export class PersonPanel {
     street: [this.p.street ?? ''],
     extNumber: [this.p.extNumber ?? ''],
     neighborhood: [this.p.neighborhood ?? ''],
-    postalCode: [this.p.postalCode ?? '', zodValidator(digits(5, 'El código postal tiene 5 dígitos.'))],
+    postalCode: [
+      this.p.postalCode ?? '',
+      zodValidator(digits(5, 'El código postal tiene 5 dígitos.')),
+    ],
     municipality: [this.p.municipality ?? ''],
     state: [this.p.state ?? ''],
     source: [(this.p.source ?? null) as CandidateSource | null],
     notes: [this.p.notes ?? ''],
   });
+
   readonly s = new PanelState(this.form);
+
+  constructor() {
+    // PLAN D136: the birth state follows the CURP while the field is empty or still holds what the CURP filled in — never over a
+    // state typed by hand; «NE» (born abroad) fills nothing (review round 1).
+    const curpControl = this.form.controls.curp;
+    curpControl.valueChanges.pipe(startWith(curpControl.value), pairwise()).subscribe(([before, after]) => {
+      const field = this.form.controls.birthState;
+      const state = birthStateAfterCurpChange(before, after, field.value);
+      if (state !== null) field.setValue(state);
+    });
+  }
 
   save(): Promise<void> {
     return this.s.run(async () => {
@@ -171,8 +242,18 @@ export class PersonPanel {
         state: text(v.state),
         source: v.source,
         notes: text(v.notes),
+        // PLAN D121: the version this form loaded; a newer save by someone else answers 409 and nothing is written.
+        version: this.p.version,
       };
-      await this.api.put(`/v1/people/${this.p.id}`, body);
+      try {
+        await this.api.put(`/v1/people/${this.p.id}`, body);
+      } catch (e) {
+        if (!(e instanceof ApiError && e.isStale)) throw e;
+        // The 409 already re-fetched the page's data (X-Invalidates); close so the next «Editar» starts from it.
+        this.snack.open(e.message, undefined, { duration: 8000 });
+        this.ref.close(false);
+        return;
+      }
       this.snack.open('Datos actualizados', undefined, { duration: 4000 });
       this.ref.close(true);
     });

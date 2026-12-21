@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
+import { daysText } from '@platform/shared';
 import { ClientPortal, countOf, FUNNEL, OPENING_STATUS, type ClientOpeningDto } from '../data/portal';
+import { newsBadges } from './news';
 
 /**
  * «Mis vacantes» (SPEC §4.6): a card per vacante with estatus, contratados de solicitadas, días abierta, the líder with phone
@@ -28,9 +30,22 @@ import { ClientPortal, countOf, FUNNEL, OPENING_STATUS, type ClientOpeningDto } 
               <h2>{{ o.displayName }}</h2>
               <span class="pill" [class]="status(o).tone">{{ status(o).label }}</span>
             </div>
-            <div class="line"><strong>{{ o.hired }} de {{ o.headcountRequested }} contratados</strong> · {{ o.daysOpen }} días abierta</div>
+            <!-- PLAN D146 (audit C-2): what is new since the last visit. -->
+            @if (news(o); as badges) {
+              @if (badges.length) {
+                <div class="news" aria-label="Novedades desde tu última visita">
+                  @for (b of badges; track b) {
+                    <span class="pill positive">{{ b }}</span>
+                  }
+                </div>
+              }
+            }
+            <div class="line"><strong>{{ o.hired }} de {{ o.headcountRequested }} contratados</strong> · {{ days(o.daysOpen) }} abierta</div>
+            @if (o.statusReason) {
+              <div class="muted">Motivo: {{ o.statusReason }}</div>
+            }
             @if (o.leadRecruiterName) {
-              <div class="muted">Reclutador líder: {{ o.leadRecruiterName }}@if (o.leadRecruiterPhone) { · {{ o.leadRecruiterPhone }} }</div>
+              <div class="muted">Responsable: {{ o.leadRecruiterName }}@if (o.leadRecruiterPhone) { · {{ o.leadRecruiterPhone }} }</div>
             }
             <div class="funnel" aria-label="Candidatos por etapa">
               @for (f of funnel; track f.stage) {
@@ -83,6 +98,11 @@ import { ClientPortal, countOf, FUNNEL, OPENING_STATUS, type ClientOpeningDto } 
         font: var(--mat-sys-title-medium);
       }
     }
+    .news {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
     .funnel {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -104,9 +124,13 @@ import { ClientPortal, countOf, FUNNEL, OPENING_STATUS, type ClientOpeningDto } 
   `,
 })
 export class OpeningsPage {
+  /** The staff app's wording (UX inspection §5): «Menos de 1 día», «1 día», «12 días». */
+  readonly days = daysText;
+
   readonly openings = inject(ClientPortal).openings();
   readonly funnel = FUNNEL;
   readonly count = countOf;
+  readonly news = newsBadges;
 
   status(o: ClientOpeningDto) {
     return OPENING_STATUS[o.status];

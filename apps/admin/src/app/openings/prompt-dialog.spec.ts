@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { describe, expect, it, vi } from 'vitest';
-import { PromptDialog, type PromptData } from './prompt-dialog';
+import { initialReason, PromptDialog, type PromptData, ReasonDialog, type ReasonData } from './prompt-dialog';
 
 function render(data: PromptData) {
   const close = vi.fn();
@@ -43,5 +43,56 @@ describe('PromptDialog', () => {
     fixture.detectChanges();
     expect(close).not.toHaveBeenCalled();
     expect((fixture.nativeElement as HTMLElement).querySelector('mat-error')?.textContent).toContain('Admite hasta 500 caracteres.');
+  });
+});
+
+describe('ReasonDialog (PLAN D147)', () => {
+  const reasons = [
+    { id: 'a', nameEs: 'No responde', isOther: false },
+    { id: 'b', nameEs: 'No se presentó a la entrevista', isOther: false },
+    { id: 'o', nameEs: 'Otro', isOther: true },
+  ];
+
+  it('preselects the motivo named, else «Otro» with the text', () => {
+    expect(initialReason(reasons, 'No se presentó a la entrevista.')).toEqual({ id: 'b', text: '' });
+    expect(initialReason(reasons, 'Se mudó')).toEqual({ id: 'o', text: 'Se mudó' });
+    expect(initialReason(reasons, undefined)).toEqual({ id: null, text: '' });
+  });
+
+  function renderReason(data: ReasonData) {
+    const close = vi.fn();
+    TestBed.configureTestingModule({
+      imports: [ReasonDialog],
+      providers: [
+        { provide: MAT_DIALOG_DATA, useValue: data },
+        { provide: MatDialogRef, useValue: { close } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ReasonDialog);
+    fixture.detectChanges();
+    return { fixture, close, submit: (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[type="submit"]')! };
+  }
+
+  it('closes with the motivo chosen and no text', () => {
+    const { close, submit } = renderReason({ title: 'Descartado', confirm: 'Marcar', reasons, initial: 'No responde' });
+    submit.click();
+    expect(close).toHaveBeenCalledWith({ reasonId: 'a', reason: null });
+  });
+
+  it('asks for the text with «Otro»', () => {
+    const { fixture, close, submit } = renderReason({ title: 'Descartado', confirm: 'Marcar', reasons });
+    fixture.componentInstance.form.controls.reasonId.setValue('o');
+    fixture.detectChanges();
+    submit.click();
+    expect(close).not.toHaveBeenCalled();
+    fixture.componentInstance.form.controls.text.setValue('  Se mudó de ciudad ');
+    submit.click();
+    expect(close).toHaveBeenCalledWith({ reasonId: 'o', reason: 'Se mudó de ciudad' });
+  });
+
+  it('does not close without a motivo', () => {
+    const { close, submit } = renderReason({ title: 'No apto', confirm: 'Marcar', reasons });
+    submit.click();
+    expect(close).not.toHaveBeenCalled();
   });
 });

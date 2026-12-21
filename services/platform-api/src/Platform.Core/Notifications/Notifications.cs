@@ -22,6 +22,38 @@ public enum NotificationKind
     UserInvited,
     /// <summary>A vacante was assigned to the user, as líder or apoyo (SPEC §4.4).</summary>
     OpeningAssigned,
+    /// <summary>The client commented on a vacante in the Clients app; told to its líder and apoyo (PLAN D107).</summary>
+    ClientComment,
+    /// <summary>A vacante was paused, cancelled or reopened; told to its líder and apoyo, not to who did it (PLAN D118).</summary>
+    OpeningStatusChanged,
+    /// <summary>A deactivated recruiter's vacantes and candidates were handed to the user, in one item (PLAN D122).</summary>
+    WorkReassigned,
+    /// <summary>The candidate completed «Mi perfil» (CURP, RFC, NSS, address) for the first time; told to líder and apoyo (PLAN D136).</summary>
+    ProfileCompleted,
+
+    /// <summary>
+    /// The daily line of an Administrador who opted in: vacantes whose last client comment has no reply yet (PLAN D141); goes out in
+    /// the digest email.
+    /// </summary>
+    UnansweredComments,
+
+    /// <summary>
+    /// The client answered about a presented candidate in the portal («Me interesa», «Agendar entrevista», «No me interesa»); told to
+    /// the vacante's líder and apoyo and the application's recruiter (PLAN D145).
+    /// </summary>
+    ClientResponse,
+
+    /// <summary>
+    /// The person was hired in another vacante: told to the recruiter and the líder of each of their other open applications, closed or
+    /// not (PLAN D148).
+    /// </summary>
+    HiredElsewhere,
+
+    /// <summary>
+    /// «¿Se presentó …?»: the fecha de ingreso of a hire passed with no start recorded; told once to the application's recruiter and the
+    /// vacante's líder by the daily job (PLAN D150).
+    /// </summary>
+    StartToConfirm,
 }
 
 /// <summary>
@@ -62,12 +94,20 @@ internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notif
 }
 
 /// <summary>
-/// Told when a candidate uploads a document from the Candidates app (the document module is Core; who recruits the person is
-/// the Recruiting module's, which implements this).
+/// Told when a candidate uploads a document from the Candidates app, and when staff reject a document (the document module is
+/// Core; who recruits the person is the Recruiting module's, which implements this).
 /// </summary>
 public interface ICandidateDocumentListener
 {
-    Task UploadedAsync(DbContext db, Guid personId, Guid documentId, string documentName, DateTimeOffset now, CancellationToken ct);
+    /// <summary><paramref name="replacedValidated"/>: the upload replaced a document already validated (PLAN D116).</summary>
+    Task UploadedAsync(DbContext db, Guid personId, Guid documentId, string documentName, bool replacedValidated, DateTimeOffset now,
+        CancellationToken ct);
+
+    /// <summary>
+    /// After the rejection is saved: the candidate hears of it by email (PLAN D107); never fails the request. Returns whether
+    /// an email went out, which the staff toast says (D117).
+    /// </summary>
+    Task<bool> RejectedAsync(DbContext db, Guid personId, Guid documentTypeId, string reason, CancellationToken ct);
 }
 
 /// <summary>What a module asks to tell: the same text to every recipient, once per <see cref="Key"/> and user.</summary>
@@ -123,20 +163,26 @@ public sealed record NotificationDto(Guid Id, NotificationKind Kind, string Titl
 /// <summary>The bell: the latest items and how many are unread.</summary>
 public sealed record NotificationsDto(int Unread, IReadOnlyList<NotificationDto> Items);
 
-/// <summary>The bell (SPEC §3.5): the caller's own notifications only — staff of the admin app.</summary>
+/// <summary>
+/// The bell (SPEC §3.5): the caller's own notifications only — staff of the admin app; in cover mode the covered recruiter's,
+/// read only (PLAN D141).
+/// </summary>
 public static class NotificationEndpoints
 {
     public const string Tag = "notifications";
 
     public static readonly AccessRule Access = AccessRule.ForRoles(UserRole.Administrator, UserRole.Recruiter);
 
+    public const string CoverModeReadOnly = "En «Ver como reclutador» los avisos son de solo lectura.";
+
     public static IEndpointRouteBuilder MapNotificationEndpoints(this IEndpointRouteBuilder v1)
     {
         var g = v1.MapGroup("/notifications").WithTags("Notifications");
 
+        // PLAN D141 (audit A-10): in «Ver como reclutador» the bell is the covered recruiter's, read only.
         g.MapGet("", async (DbContext db, RequestContext ctx, CancellationToken ct) =>
             {
-                var me = ctx.RequiredPrincipal.UserId;
+                var me = ctx.ScopeUserId;
                 var mine = db.Set<Notification>().AsNoTracking().Where(n => n.UserId == me);
                 var items = await mine.OrderByDescending(n => n.CreatedAt).ThenByDescending(n => n.Id).Take(50)
                     .Select(n => new NotificationDto(n.Uid, n.Kind, n.Title, n.Body, n.Link, n.CreatedAt, n.ReadAt != null)).ToListAsync(ct);
@@ -146,6 +192,8 @@ public static class NotificationEndpoints
 
         g.MapPost("/{id:guid}/read", async (Guid id, DbContext db, RequestContext ctx, IClock clock, CancellationToken ct) =>
             {
+                if (ctx.ActingFor is not null)
+                    return ApiResults.Forbidden(CoverModeReadOnly);
                 var me = ctx.RequiredPrincipal.UserId;
                 var n = await db.Set<Notification>().SingleOrDefaultAsync(x => x.Uid == id && x.UserId == me, ct);
                 if (n is null)
@@ -155,17 +203,20 @@ public static class NotificationEndpoints
                 return TypedResults.NoContent();
             })
             .WithName("ReadNotification").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .Invalidates(Tag).RequireAccess(Access);
 
         g.MapPost("/read-all", async (DbContext db, RequestContext ctx, IClock clock, CancellationToken ct) =>
             {
+                if (ctx.ActingFor is not null)
+                    return ApiResults.Forbidden(CoverModeReadOnly);
                 var me = ctx.RequiredPrincipal.UserId;
                 var now = clock.UtcNow;
                 await db.Set<Notification>().Where(n => n.UserId == me && n.ReadAt == null)
                     .ExecuteUpdateAsync(s => s.SetProperty(n => n.ReadAt, now), ct);
                 return TypedResults.NoContent();
             })
-            .WithName("ReadAllNotifications").Produces(StatusCodes.Status204NoContent).Invalidates(Tag).RequireAccess(Access);
+            .WithName("ReadAllNotifications").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status403Forbidden).Invalidates(Tag).RequireAccess(Access);
 
         return v1;
     }

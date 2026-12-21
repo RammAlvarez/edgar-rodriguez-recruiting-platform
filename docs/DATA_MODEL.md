@@ -70,7 +70,7 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | Module | Tables |
 |---|---|
 | `core` | users, user_permissions, clients, client_contacts, client_sites, people, person_documents, person_bank_accounts, document_types, document_templates, document_template_items, banks, catalogs (zones, positions_catalog, education_levels, benefits, sources, holidays), notifications |
-| `recruiting` | job_openings, job_opening_events, job_opening_recruiters, candidates, candidate_stage_history, candidate_notes, interviews, opening_comments |
+| `recruiting` | job_openings, job_opening_events, job_opening_recruiters, candidates, candidate_stage_history, candidate_notes, interviews, opening_comments, client_candidate_responses, client_opening_visits |
 | `payroll` | payroll_groups, positions, payroll_group_concepts, pay_concepts, employees, employee_bank_numbers, card_requests, work_schedules, attendance_records, attendance_unlocks, incidents, payroll_periods, prepayroll_lines, prepayroll_line_items |
 | `bank` | paying_accounts, payment_batches, payment_batch_rows, manual_payments, registration_batches, registration_batch_rows |
 | `audit` | audit_log, data_access_log |
@@ -89,8 +89,10 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | `opening_status` | `open`, `in_progress`, `filled`, `cancelled`, `paused` |
 | `opening_priority` | `high`, `medium`, `low` |
 | `candidate_stage` | `new`, `contacted`, `interview`, `suitable`, `not_suitable`, `hired`, `discarded` |
-| `interview_outcome` | `pending`, `attended`, `no_show` |
-| `opening_event_kind` | `created`, `edited`, `status_changed`, `recruiter_assigned`, `recruiter_removed`, `lead_changed` |
+| `interview_outcome` | `pending`, `attended`, `no_show`, `cancelled` (PLAN D118, D119) |
+| `document_type_scope` | `both`, `candidate`, `employee` (PLAN D135) |
+| `reason_kind` | `not_suitable`, `discarded`, `document_rejection`, `client_decline` — which list a motivo belongs to (§3.11, PLAN D147) |
+| `opening_event_kind` | `created`, `edited`, `status_changed`, `recruiter_assigned`, `recruiter_removed`, `lead_changed`, `candidate_hired`, `hire_undone` (PLAN D133), `start_confirmed`, `start_no_show` (PLAN D150) |
 | `candidate_source` | `facebook`, `linkedin`, `whatsapp`, `referral`, `job_board`, `other` |
 | `employee_status` | `active`, `vacation`, `sick_leave`, `suspended`, `terminated` — current value, derived from `employee_status_periods` |
 | `period_type` | `weekly`, `biweekly` |
@@ -106,7 +108,9 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | `document_template_scope` | `candidate`, `employee` |
 | `payment_type` | `spei` (1), `tef` (2), `baz_transfer` (3) |
 | `manual_payment_method` | `cash`, `check`, `other` — how a line was paid outside the bank files (PLAN D94) |
-| `notification_kind` | `document_expiring`, `document_uploaded`, `opening_idle`, `attendance_missing`, `period_in_review`, `user_invited`, `opening_assigned` (D102) — as built; `comment_posted` was never added |
+| `privacy_audience` | `candidate`, `client` — who an aviso de privacidad is for (§3.12, PLAN D128) |
+| `client_response_kind` | `interested` («Me interesa»), `interview_requested` («Agendar entrevista»), `not_interested` («No me interesa») — the client's answer about a presented candidate (§4.6b, PLAN D145) |
+| `notification_kind` | `document_expiring`, `document_uploaded`, `opening_idle`, `attendance_missing`, `period_in_review`, `user_invited`, `opening_assigned` (D102), `client_comment` (D107: a client's comment in the Clients app, to the vacante's líder and apoyo), `opening_status_changed` (D118: a vacante paused, cancelled or reopened, to its líder and apoyo), `work_reassigned` (D122: a deactivated recruiter's work handed to the user, one item), `profile_completed` (D136: the candidate completed «Mi perfil» the first time, to the líder and apoyo of each open application, once per person), `unanswered_comments` (D141: the daily line of an opted-in Administrador, vacantes whose last client comment has no reply), `client_response` (D145: the client answered about a presented candidate, to the vacante's líder and apoyo and the application's recruiter), `hired_elsewhere` (D148: the person was hired in another vacante, to the recruiter and líder of each of their other open applications), `start_to_confirm` (D150: «¿Se presentó …?» the day after a hire's fecha de ingreso, once per hire and fecha — key `start-to-confirm:{candidate}:{fecha}` — to the application's recruiter and the vacante's líder) — as built; `comment_posted` was never added |
 
 ---
 
@@ -128,6 +132,9 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | is_active | boolean default true | |
 | last_login_at | timestamptz | |
 | invited_at / accepted_at | timestamptz | |
+| unanswered_comments_digest | boolean default false | an Administrador's opt-in to the daily «comentarios del cliente sin responder» line (PLAN D141) |
+| client_daily_digest | boolean default true | a Cliente user's «Recibir resumen diario» (portal account menu, PLAN D146) |
+| client_digest_through | timestamptz null | the end of the last window job `client-digest` covered for the user, sent or not; set by a conditional claim before the send; set to now when the user turns the digest back on (PLAN D146) |
 
 ### 3.2 `user_permissions`
 
@@ -187,6 +194,7 @@ The shared registry. Columns were chosen so every bank layout can be produced wi
 | last_name_paternal | text NOT NULL | |
 | last_name_maternal | text | |
 | full_name | text GENERATED | `paternal ‖ ' ' ‖ maternal ‖ ' ' ‖ first_names` — matches the Excel "APELLIDOS NOMBRES" order |
+| search_key | text GENERATED | the names lowercase with accents and «ñ» folded (`translate(lower(…))`), what every name search matches (PLAN D131) |
 | birth_date | date | |
 | birth_state | text | Banregio list ("NUEVO LEON", "COAHUILA", …) |
 | gender | gender default `unspecified` | |
@@ -199,10 +207,11 @@ The shared registry. Columns were chosen so every bank layout can be produced wi
 | street, ext_number, neighborhood, postal_code (5), municipality, state | text | |
 | source | candidate_source | how the person first reached us |
 | notes | text | |
-| privacy_notice_accepted_at | timestamptz | when the person accepted the aviso de privacidad in the Candidates app (ARCHITECTURE §6, PLAN D77) |
+| privacy_notice_accepted_at | timestamptz | when the person last accepted the aviso de privacidad in the Candidates app (ARCHITECTURE §6, PLAN D77); kept in step with `privacy_notice_acceptances` (§3.12, PLAN D128), which holds the versions and consents |
 | deleted_at | timestamptz | soft delete (LFPDPPP erasure handled by anonymization job) |
+| xmin (system column) | xid | the row version, mapped as `Person.Version` (EF concurrency token, no column added): edits send it back and a stale one answers 409 (PLAN D121) |
 
-Indexes: `(curp)`, `(rfc)`, trigram on `full_name`, `(mobile_phone)`.
+Indexes: `(curp)`, `(rfc)`, trigram on `full_name` and on `search_key`, `(mobile_phone)`.
 
 ### 3.7 `person_bank_accounts`
 
@@ -236,12 +245,12 @@ Seed: 002 Banamex, 012 BBVA, 014 Santander, 019 Banjército, 021 HSBC, 030 Bají
 ### 3.9 `document_types`, `document_templates`, `document_template_items`
 
 ```
-document_types(id, code UNIQUE, name_es, has_expiry bool, default_validity_days int NULL, sort_order, is_active)
+document_types(id, code UNIQUE, name_es (unique ignoring case and accents, checked by the API — D135), has_expiry bool, default_validity_days int NULL, sort_order, is_active, scope document_type_scope default both — a template lists only its scope's types and both, D135)
 document_templates(id, name_es UNIQUE (ignoring capitals), scope document_template_scope, is_default bool)   -- one default per scope (partial unique index)
 document_template_items(id, template_id FK, document_type_id FK, is_required bool, UNIQUE(template_id, document_type_id))
 ```
 
-`default_validity_days` only when `has_expiry` (CHECK). Reference rows (13 types, a default template per scope) are inserted by the S3 migration (`ReferenceDataSql`), never overwritten afterwards.
+`default_validity_days` only when `has_expiry` (CHECK). It is the fixed validity counted from the document's issue date; empty with `has_expiry` means «Vigente hasta» is captured (PLAN D115). Reference rows (13 types, a default template per scope) are inserted by the S3 migration (`ReferenceDataSql`), never overwritten afterwards.
 
 Seed codes: `INE`, `CURP`, `RFC`, `NSS`, `ACTA_NAC`, `DOMICILIO`, `ESTUDIOS`, `CUENTA_BANCO`, `ANTECEDENTES`, `RECOMENDACION`, `CV`, `FOTO`, `CONTRATO`.
 
@@ -255,13 +264,14 @@ Seed codes: `INE`, `CURP`, `RFC`, `NSS`, `ACTA_NAC`, `DOMICILIO`, `ESTUDIOS`, `C
 | status | document_status default `delivered` | a row exists once a file is confirmed, so «pending» in the checklist is the absence of a row (PLAN D66) |
 | storage_key | text | S3 object key decided by the API: `people/<person uid>/<doc_type>/<uuid>.<ext>` (bucket from env); objects private, presigned URLs only |
 | original_filename, content_type, size_bytes | | ≤ 10 MB |
-| issued_at, expires_at | date | `expired` set by the daily `document-expiry` job (`POST /internal/jobs/document-expiry`) |
-| validated_by | uuid FK users NULL | |
-| validated_at | timestamptz | |
+| issued_at, expires_at | date | Asked at «Validar» for a type that expires: `expires_at` («Vigente hasta») or `issued_at` («Fecha de emisión»), `expires_at` = `issued_at` + `default_validity_days` (PLAN D115). `expired` is not stored: the API reads a delivered or validated row past `expires_at` as `expired`; the daily `document-expiry` job (`POST /internal/jobs/document-expiry`) only rings the 30/7-day bell |
+| validated_by | uuid FK users NULL | whoever validated **or rejected** it; staff see «Validado por <nombre> · <fecha>» (PLAN D116) |
+| validated_at | timestamptz | when; a decision sent with a different `seenStatus` than the current one answers 409 (D116) |
 | rejection_reason | text | |
 | version | int | re-uploads create a new row; previous kept (`superseded_by`) |
+| xmin (system column) | xid | the row version, mapped as `PersonDocument.RowVersion` (EF concurrency token, no column added): a decision committed between the `seenStatus` check and the save fails the save and answers the same 409 (PLAN D116) |
 
-View `platform.person_document_completeness(person_id, template_id) → numeric(5,2)` used by both apps: required items whose current document is `delivered` or `validated`, truncated to two decimals (PLAN D66). The current document of a type is the row with `superseded_by IS NULL` (partial unique index); `superseded_by` is a deferrable FK so a re-upload swaps versions in one transaction.
+View `platform.person_document_completeness(person_id, template_id) → numeric(5,2)` used by both apps: required items whose current document is `validated` and not expired (`expires_at` null or ≥ today in America/Monterrey), truncated to two decimals (PLAN D66, D114, D115; `delivered` counted too until migration `ValidatedDocumentCompleteness`). Its last column `delivered_completeness` (migration `DeliveredCompletenessForPayroll`, PLAN D123) counts required items whose current document is `delivered` or `validated`, with no expiry check; only Nómina → Personal reads it. Typed CURP/NSS on `people` never count: only `person_documents` rows do (D125). The current document of a type is the row with `superseded_by IS NULL` (partial unique index); `superseded_by` is a deferrable FK so a re-upload swaps versions in one transaction.
 
 ### 3.11 Catalogs
 
@@ -271,10 +281,39 @@ positions_catalog(id, name_es UNIQUE, is_active)                       -- "AUXIL
 education_levels(id, name_es UNIQUE, sort_order, is_active)            -- primaria … maestría
 benefits(id, name_es UNIQUE, is_default, is_active)                    -- "Prestaciones de ley", "Vales de despensa", …
 holidays(id, date UNIQUE, name_es, is_mandatory)                       -- LFT art. 74 (generated per year) + client-specific
+reasons(id, kind reason_kind, name_es, code NULL, sort_order, is_active, UNIQUE(kind, name_es), UNIQUE(kind, code) WHERE code IS NOT NULL)   -- D147: motivos; code = the platform's rows (OTHER, HIRED_ELSEWHERE, OPENING_FILLED, NO_SHOW)
 notifications(id, user_id FK, kind notification_kind, title, body, link, dedupe_key, read_at, emailed_at, created_at)   -- as built (E16, D88); UNIQUE(user_id, dedupe_key)
 ```
 
-Catalog rows are deactivated (`is_active`), never deleted, so past records keep their labels; only `holidays` rows are deleted (a wrong date). `POST /v1/catalogs/holidays/statutory {year}` adds the LFT art. 74 days of a year (fraction IX, election days, by hand).
+Catalog rows are deactivated (`is_active`), never deleted, so past records keep their labels (a motivo is stored as the text shown — `candidates.discard_reason`, `candidate_stage_history.note`, `person_documents.rejection_reason`, `client_candidate_responses.reason` — PLAN D147); only `holidays` rows are deleted (a wrong date). `POST /v1/catalogs/holidays/statutory {year}` adds the LFT art. 74 days of a year (fraction IX, election days, by hand).
+
+### 3.12 `privacy_notices` and `privacy_notice_acceptances` (PLAN D128, D129)
+
+The avisos de privacidad (LFPDPPP 2025) of the two portals, versioned. Edited in Catálogos → Avisos de privacidad.
+
+| `privacy_notices` column | Type | Notes |
+|---|---|---|
+| id / uid | bigint identity / uuid UNIQUE | |
+| audience | privacy_audience NOT NULL | `candidate` (Candidates app) or `client` (Clients app) |
+| version | int NOT NULL CHECK ≥ 1 | UNIQUE `(audience, version)`; the highest of an audience is the current one |
+| body | text NOT NULL | Markdown subset (`#`/`##` headings, paragraphs, `- ` / `1. ` lists, `**bold**`, `*italic*`); ≤ 50,000 characters (API) |
+| published_at | timestamptz NOT NULL | |
+| published_by | uuid FK → users.uid NULL | null for version 1, seeded by the migration `PrivacyNotices` (texts recorded in `docs/AVISO_DE_PRIVACIDAD_CANDIDATOS.md` and `docs/AVISO_DE_PRIVACIDAD_CLIENTES.md`) |
+
+Immutable: the trigger `tr_privacy_notices_immutable` refuses UPDATE and DELETE; a change is a new version.
+
+| `privacy_notice_acceptances` column | Type | Notes |
+|---|---|---|
+| id / uid | bigint identity / uuid UNIQUE | |
+| notice_id | uuid FK → privacy_notices.uid NOT NULL | the version accepted |
+| person_id | uuid FK → people.uid NULL | a candidate's acceptance |
+| user_id | uuid FK → users.uid NULL | a Cliente user's acceptance; CHECK exactly one of `person_id`, `user_id` |
+| accepted_at | timestamptz NOT NULL | |
+| data_use | boolean NOT NULL CHECK true | the finalidades necesarias, sueldo ofrecido included (patrimonial data, art. 7) |
+| client_transfer | boolean NOT NULL | candidates: the vacante's company may see name, sueldo ofrecido, interview, documents % and fecha de ingreso from Apto (art. 35); false for clients |
+| talent_pool | boolean NOT NULL | candidates: keep the profile for other vacantes (bolsa de talento), optional; false for clients |
+
+Append-only: «Mis autorizaciones» adds a row for the current version. The **latest row** of a person or user (any version) holds the consents in force; the current version is accepted when a row for it exists. Indexes `(person_id, accepted_at)`, `(user_id, accepted_at)`, `(notice_id)`. The migration made no acceptance rows from `people.privacy_notice_accepted_at` (no synthetic consents): those candidates accept version 1 at their next sign-in.
 
 ---
 
@@ -312,19 +351,22 @@ Catalog rows are deactivated (`is_active`), never deleted, so past records keep 
 Derived in the API, in the same transaction as the candidate write (PLAN D70): when `count(candidates where stage='hired') >= headcount_requested` → status `filled`, `filled_at = today`; back to `in_progress` when a hire is undone.
 
 ```sql
+-- PLAN D133 (migration OpeningDisplayMarker): a stable, staff-only « · #2» by creation, any status.
 CREATE VIEW platform.job_opening_display AS
 SELECT o.uid AS id,
        cl.short_name || ' – ' || o.position_name
-       || CASE WHEN count(*) FILTER (WHERE o.status IN ('open','in_progress'))
-                    OVER (PARTITION BY o.client_id, lower(o.position_name)) > 1
-               THEN ' · ' || to_char(o.requested_at, 'DD/MM/YYYY') ELSE '' END AS display_name
+       || CASE WHEN row_number() OVER (PARTITION BY o.client_id, lower(o.position_name) ORDER BY o.id) > 1
+               THEN ' · #' || row_number() OVER (PARTITION BY o.client_id, lower(o.position_name) ORDER BY o.id)
+               ELSE '' END AS display_name,          -- staff
+       cl.short_name || ' – ' || o.position_name AS public_name,  -- candidates (emails, app)
+       o.position_name                                           -- the client portal
 FROM platform.job_openings o JOIN platform.clients cl ON cl.uid = o.client_id;
 ```
 Every DTO that references a vacante carries `display_name`; the UI never shows ids.
 
 ### 4.1b `job_opening_events` (Actividad, PLAN D70)
 
-`(id, uid, job_opening_id, kind opening_event_kind, from_status, to_status, reason, recruiter_user_id NULL, user_id, acting_for_user_id NULL, occurred_at)` — append-only; the reason of Pausada/Cancelada lives here.
+`(id, uid, job_opening_id, kind opening_event_kind, from_status, to_status, reason, recruiter_user_id NULL, candidate_id NULL, user_id, acting_for_user_id NULL, occurred_at)` — append-only; the reason of Pausada/Cancelada lives here, and of an undone hire (`candidate_id` names the application of `candidate_hired` / `hire_undone`, PLAN D133).
 
 ### 4.2 `job_opening_recruiters`
 
@@ -339,22 +381,30 @@ Every DTO that references a vacante carries `display_name`; the UI never shows i
 | captured_at | date default today | FECHA_CAPTURA |
 | person_id | uuid FK people | |
 | job_opening_id | uuid FK | |
-| recruiter_id | uuid FK users | defaults to opening lead |
+| recruiter_id | uuid FK users | defaults to opening lead; moved to the replacement when its recruiter is deactivated while the application is open (PLAN D122) |
 | source | candidate_source | |
 | stage | candidate_stage default `new` | |
 | is_suitable | boolean NULL | APTO: true at `suitable`/`hired`, false at `not_suitable` |
 | is_hired | boolean default false | CONTRATADO |
 | hired_at | date | FECHA_INGRESO |
+| hire_decided_on | date NULL | the day (Monterrey) of the move to Contratado; time-to-hire ends here (PLAN D149); backfilled from the stage history, else `hired_at`; cleared when it leaves Contratado |
 | offered_salary | numeric(12,2) | |
 | comments | text | |
 | discard_reason | text | required when `discarded` / `not_suitable` |
+| referred_by | text NULL ≤ 120 | «Referido por», kept only when `source = referral` (PLAN D134) |
+| start_confirmed_at, start_confirmed_by | timestamptz NULL, uuid NULL → users | «Ingreso confirmado» and who (PLAN D150); only on a hire (`ck_candidates_start_confirmed`), cleared when it leaves Contratado; a no-show is Descartado «No se presentó a su ingreso» instead |
+| hire_from_history | boolean NOT NULL DEFAULT false | a hire already Contratado (no start recorded) when «¿Se presentó?» shipped: never asked about (PLAN D150, review round 2; set by the migration `HireFromHistory`); any later stage move clears it |
 | UNIQUE | (person_id, job_opening_id) | |
 
-`days_in_process` = `(hired_at ?? current_date) - captured_at` (view).
+`days_in_process` = `(hire_decided_on ?? current_date) - captured_at` (PLAN D149; it was `hired_at`, the start date).
 
 ### 4.4 `candidate_stage_history`
 
 `(id, candidate_id, from_stage, to_stage, changed_by, acting_for_user_id NULL, changed_at, note)` — feeds the timeline and the Kanban audit; `acting_for_user_id` renders as "Edgar (cubriendo a Mónica Soto)".
+
+### 4.4c `candidate_emails` (PLAN D134)
+
+`(id, uid, candidate_id FK candidates ON DELETE CASCADE, kind text ≤ 40, sent_to citext, sent_by FK users NULL, acting_for_user_id NULL, sent_at)` — append-only; one row per email that went out to the application's candidate (`invitation`, `interview`, `interview_changed`, `interview_cancelled`, `interview_reminder`, `opening_cancelled`, `hired`, `document_rejected` — one row per open application asking for the document —, `documents_reminder`). Never the body. Feeds «Historial», «Enviar / Reenviar invitación» (`CandidateDetailDto.invitationSentAt`) and the reminder's 24-hour limit; written with a raw insert after the send, a failure is logged and never undoes the email. Index `(candidate_id, kind, sent_at)`.
 
 ### 4.4b `candidate_notes` (rich text)
 
@@ -373,11 +423,19 @@ Never exposed to `client` or candidate scopes.
 
 ### 4.5 `interviews`
 
-`(id, candidate_id, scheduled_at timestamptz, interviewer_id FK users, location/text, outcome interview_outcome default 'pending', notes)`.
+`(id, candidate_id, scheduled_at timestamptz, interviewer_id FK users, with_client bool default false, client_contact_id FK client_contacts null (set null on delete), location/text, outcome interview_outcome default 'pending', notes, reminder_sent_at timestamptz null)`. `with_client` («Con el cliente», PLAN D140) leaves `interviewer_id` empty and may name a contact of the vacante's client. `attended` / `no_show` only once `scheduled_at` has passed (D140). `cancelled` is set by staff, when the vacante is cancelled (PLAN D118), when the application moves to No apto, Descartado or Contratado, and for the other applications when a hire fills the vacante (upcoming ones only, D140); `reminder_sent_at` marks the day-before email of job `interview-reminders` (set by a conditional claim before the send, so concurrent runs send once; a failed send is not retried) and is cleared when `scheduled_at` changes (D119). Only interviews the email can reach are claimed (an open application on a vacante that is not paused, of a person with an email), so a set value means «reminded»; skipped ones stay null.
 
 ### 4.6 `opening_comments`
 
-`(id, job_opening_id, author_user_id, body, created_at, visible_to_client bool)` — client-portal thread.
+`(id, job_opening_id, author_user_id, body, created_at, visible_to_client bool, candidate_id FK candidates null (set null on delete))` — client-portal thread. `candidate_id` («Sobre», PLAN D145): the candidate of this vacante the message is about; the client may name only a candidate it sees by name, and reads initials for one it may not see yet.
+
+### 4.6b `client_candidate_responses` (PLAN D145)
+
+`(id, uid, candidate_id FK candidates (cascade), client_user_id FK users, kind client_response_kind, reason varchar(80) null, other_reason varchar(300) null, preferred_dates varchar(300) null, notes varchar(1000) null, created_at, created_by, updated_at, updated_by)`, index `(candidate_id, created_at)`; checks: `reason` is set exactly when `kind = 'not_interested'` (one of «El perfil no se ajusta», «Le falta experiencia», «Sueldo fuera de lo previsto», «Vive lejos o no tiene transporte», «Ya cubrimos la plaza», «Otro»), `other_reason` only with «Otro». Append-only: the client may change their answer; the latest row of a candidate is the one in force (staff see the history). Written only by a Cliente user, about a candidate of their visible vacantes at Apto with the transfer consent in force, on a vacante not cancelled.
+
+### 4.6c `client_opening_visits` (PLAN D146)
+
+`(id, uid, user_id FK users (cascade), job_opening_id FK job_openings (cascade), seen_at timestamptz)`, unique `(user_id, job_opening_id)`. When a Cliente user last opened a vacante in the portal (`POST /v1/client-portal/openings/{id}/seen`); the cards count candidates presented (Apto / Contratado with the transfer consent, from the later of their move into Apto and the start of their consent in force) and team messages visible to the client after it (all before the first visit). Not audited (system-made).
 
 ### 4.7 Reporting views (SPEC §4.7)
 
@@ -475,6 +533,13 @@ SELECT c.uid AS candidate_id, c.source, o.client_id, c.recruiter_id, c.captured_
        c.hired_at - c.captured_at AS days_to_hire
 FROM platform.candidates c JOIN platform.job_openings o ON o.uid = c.job_opening_id;
 ```
+
+**Replaced in place by the migration `HireDecidedAndPresented` (PLAN D149,** `RecruitingReportsSql.PresentedUp`**):**
+`recruiter_performance` and `client_openings` gain `candidates_reached_suitable` (applications that ever reached Apto or
+Contratado — the stage history, or `is_suitable` for rows imported without one: «Presentados (Apto)»), while
+`candidates_presented` keeps counting every application («Capturados»); `platform.summary`'s `candidates_suitable` sums
+`candidates_reached_suitable`; `source_effectiveness.days_to_hire` becomes `hire_decided_on - captured_at` and gains
+`reached_suitable` and `days_to_start` (`hired_at - captured_at`). Conversion everywhere is contratados ÷ presentados.
 
 ## 5. Module `payroll`
 
@@ -865,11 +930,12 @@ Input to every decision: `uid` from `IAuthProvider.VerifyAsync`, `role` and `is_
 
 | Role | Rule |
 |---|---|
-| `client` | `job_openings.client_id = :client_id AND visible_to_client` with `gender_requirement` and `age_range` excluded from the DTO; `candidates` through those openings; person fields masked until `stage ∈ (suitable, hired)`, `offered_salary` visible from `suitable`; never `person_documents`, `person_bank_accounts`, payroll or bank tables |
+| `client` | `job_openings.client_id = :client_id AND visible_to_client` with `gender_requirement`, `age_range`, `payment_bank_ids`, `document_template_id` and `notes` excluded from the DTO (the detail's terms are puesto, headcount, schedule, zona, `monthly_salary`, benefits and education level — PLAN D144); a Cliente user inserts `client_candidate_responses` only for an identified candidate (Apto, transfer consent) of those vacantes, and `opening_comments` with `candidate_id` only for one (PLAN D145); `candidates` through those openings; person fields masked until `stage ∈ (suitable, hired)` **and** the person's latest `privacy_notice_acceptances` row has `client_transfer` (PLAN D129; otherwise initials and «Pendiente de autorización del candidato», plus `hired_at` of a hire), `offered_salary` visible from `suitable` under the same rule; every client-portal data route answers 403 until the user accepted the current client aviso (PLAN D128); never `person_documents`, `person_bank_accounts`, payroll or bank tables |
 | `recruiter` | `job_openings` where `lead_recruiter_id = :uid OR id IN job_opening_recruiters(:uid)`; candidates of those; `person_documents` of those people; nothing in payroll or bank tables, reports |
-| `administrator` (cover mode) | the API receives header `X-Acting-For: <recruiter user uid>`; data scope = that recruiter's rule below, writes stamped with `acting_for_user_id`, `candidates.recruiter_id` defaults to the recruiter. Only `administrator` may send the header. |
+| `administrator` (cover mode) | the API receives header `X-Acting-For: <recruiter user uid>`; data scope = that recruiter's rule below, writes stamped with `acting_for_user_id`, `candidates.recruiter_id` defaults to the recruiter. Only `administrator` may send the header. For an inactive recruiter only reads are allowed (PLAN D122). |
 | `administrator` | everything, minus modules without a grant (`recruiting` covers Inicio, Vacantes, Candidatos, Reclutadores, Clientes and catalog edits — PLAN D69); `client_id`-scoped grants add `payroll_groups.client_id = :client` filters on payroll/bank tables; `payroll_payment_files` is required to generate any `payment_batches` row, `payroll_card_requests` for `registration_batches` |
-| candidate (Candidates app) | own `people` row (via `candidates.person_id` matched by verified email) and own `person_documents` — upload and view, never validate or reject; no `users` row; exactly one person may match the email (PLAN D77) |
+| candidate (Candidates app) | own `people` row (via `candidates.person_id` matched by verified email) and own `person_documents` — upload and view, never validate or reject; own `privacy_notice_acceptances` (add only); no `users` row; exactly one person may match the email (PLAN D77) |
+| anyone (no session) | only `GET /v1/privacy-notices/{audience}/current`, the current aviso de privacidad (`AccessRule.Anonymous`, PLAN D130) |
 
 ---
 

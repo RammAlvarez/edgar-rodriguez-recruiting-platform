@@ -58,16 +58,25 @@ export class PayrollGroupsRepository {
   private readonly api = inject(API_CLIENT);
 
   list(clientId: () => string) {
-    return liveQuery(() => this.api.get<PayrollGroupListItemDto[]>('/v1/payroll/groups', { clientId: clientId() }), ['payroll-groups']);
+    return liveQuery(
+      () => this.api.get<PayrollGroupListItemDto[]>('/v1/payroll/groups', { clientId: clientId() }),
+      ['payroll-groups'],
+    );
   }
 
   /** Every group the grant reaches, with its active puestos and employees (Clientes (nómina)'s two tables). */
   all() {
-    return liveQuery(() => this.api.get<PayrollGroupListItemDto[]>('/v1/payroll/groups'), ['payroll-groups', 'employees']);
+    return liveQuery(
+      () => this.api.get<PayrollGroupListItemDto[]>('/v1/payroll/groups'),
+      ['payroll-groups', 'employees'],
+    );
   }
 
   detail(id: () => string) {
-    return liveQuery(() => this.api.get<PayrollGroupDetailDto>(`/v1/payroll/groups/${id()}`), ['payroll-groups']);
+    return liveQuery(
+      () => this.api.get<PayrollGroupDetailDto>(`/v1/payroll/groups/${id()}`),
+      ['payroll-groups'],
+    );
   }
 
   get(id: string): Promise<PayrollGroupDetailDto> {
@@ -75,7 +84,9 @@ export class PayrollGroupsRepository {
   }
 
   save(id: string | null, body: PayrollGroupRequest): Promise<PayrollGroupDetailDto> {
-    return id ? this.api.put(`/v1/payroll/groups/${id}`, body) : this.api.post('/v1/payroll/groups', body);
+    return id
+      ? this.api.put(`/v1/payroll/groups/${id}`, body)
+      : this.api.post('/v1/payroll/groups', body);
   }
 
   addPosition(groupId: string, body: PositionRequest): Promise<PayrollGroupDetailDto> {
@@ -116,11 +127,17 @@ export class EmployeesRepository {
   }
 
   detail(id: () => string) {
-    return liveQuery(() => this.api.get<EmployeeDetailDto>(`/v1/employees/${id()}`), ['employees', 'card-requests', 'people']);
+    return liveQuery(
+      () => this.api.get<EmployeeDetailDto>(`/v1/employees/${id()}`),
+      ['employees', 'card-requests', 'people'],
+    );
   }
 
   options() {
-    return liveQuery(() => this.api.get<EmployeeOptionsDto>('/v1/employees/options'), ['payroll-groups']);
+    return liveQuery(
+      () => this.api.get<EmployeeOptionsDto>('/v1/employees/options'),
+      ['payroll-groups'],
+    );
   }
 
   create(body: EmployeeRequest): Promise<EmployeeDetailDto> {
@@ -131,11 +148,25 @@ export class EmployeesRepository {
     return this.api.put(`/v1/employees/${id}`, body);
   }
 
-  changeAssignment(id: string, payrollGroupId: string, positionId: string, shift: string): Promise<EmployeeDetailDto> {
+  changeAssignment(
+    id: string,
+    payrollGroupId: string,
+    positionId: string,
+    shift: string,
+  ): Promise<EmployeeDetailDto> {
     return this.api.post(`/v1/employees/${id}/assignment`, { payrollGroupId, positionId, shift });
   }
 
-  rehire(id: string, body: { payrollGroupId: string; positionId: string; shift: string; hiredAt: DateKey; cardBank: RegistrationBank | null }): Promise<EmployeeDetailDto> {
+  rehire(
+    id: string,
+    body: {
+      payrollGroupId: string;
+      positionId: string;
+      shift: string;
+      hiredAt: DateKey;
+      cardBank: RegistrationBank | null;
+    },
+  ): Promise<EmployeeDetailDto> {
     return this.api.post(`/v1/employees/${id}/rehire`, body);
   }
 
@@ -143,8 +174,18 @@ export class EmployeesRepository {
     return this.api.post(`/v1/employees/${id}/status`, body);
   }
 
-  updateStatus(id: string, periodId: string, endDate: DateKey, reference: string | null, confirmPaidDays: boolean): Promise<EmployeeDetailDto> {
-    return this.api.put(`/v1/employees/${id}/status/${periodId}`, { endDate, reference, confirmPaidDays });
+  updateStatus(
+    id: string,
+    periodId: string,
+    endDate: DateKey,
+    reference: string | null,
+    confirmPaidDays: boolean,
+  ): Promise<EmployeeDetailDto> {
+    return this.api.put(`/v1/employees/${id}/status/${periodId}`, {
+      endDate,
+      reference,
+      confirmPaidDays,
+    });
   }
 
   endStatus(id: string, periodId: string): Promise<EmployeeDetailDto> {
@@ -156,14 +197,21 @@ export class EmployeesRepository {
   }
 
   accounts(id: () => string) {
-    return liveQuery(() => this.api.get<BankAccountDto[]>(`/v1/employees/${id()}/bank-accounts`), ['employees']);
+    return liveQuery(
+      () => this.api.get<BankAccountDto[]>(`/v1/employees/${id()}/bank-accounts`),
+      ['employees'],
+    );
   }
 
   addAccount(id: string, body: BankAccountRequest): Promise<BankAccountDto[]> {
     return this.api.post(`/v1/employees/${id}/bank-accounts`, body);
   }
 
-  updateAccount(id: string, accountId: string, body: UpdateBankAccountRequest): Promise<BankAccountDto[]> {
+  updateAccount(
+    id: string,
+    accountId: string,
+    body: UpdateBankAccountRequest,
+  ): Promise<BankAccountDto[]> {
     return this.api.put(`/v1/employees/${id}/bank-accounts/${accountId}`, body);
   }
 
@@ -172,11 +220,20 @@ export class EmployeesRepository {
   }
 
   schedules(id: () => string) {
-    return liveQuery(() => this.api.get<WorkScheduleDto[]>(`/v1/employees/${id()}/schedules`), ['schedules', 'employees']);
+    return liveQuery(
+      () => this.api.get<WorkScheduleDto[]>(`/v1/employees/${id()}/schedules`),
+      ['schedules', 'employees'],
+    );
   }
 
-  saveSchedule(id: string, scheduleId: string | null, body: WorkScheduleRequest): Promise<WorkScheduleDto[]> {
-    return scheduleId ? this.api.put(`/v1/employees/${id}/schedules/${scheduleId}`, body) : this.api.post(`/v1/employees/${id}/schedules`, body);
+  saveSchedule(
+    id: string,
+    scheduleId: string | null,
+    body: WorkScheduleRequest,
+  ): Promise<WorkScheduleDto[]> {
+    return scheduleId
+      ? this.api.put(`/v1/employees/${id}/schedules/${scheduleId}`, body)
+      : this.api.post(`/v1/employees/${id}/schedules`, body);
   }
 
   deleteSchedule(id: string, scheduleId: string): Promise<WorkScheduleDto[]> {
@@ -192,7 +249,11 @@ export class CalendarRepository {
   range(range: () => { from: DateKey; to: DateKey; clientId: string | null }) {
     return liveQuery(() => {
       const r = range();
-      return this.api.get<CalendarDayDto[]>('/v1/calendar', { from: r.from, to: r.to, clientId: r.clientId });
+      return this.api.get<CalendarDayDto[]>('/v1/calendar', {
+        from: r.from,
+        to: r.to,
+        clientId: r.clientId,
+      });
     }, ['schedules', 'employees']);
   }
 }
@@ -203,7 +264,10 @@ export class AttendanceRepository {
   private readonly api = inject(API_CLIENT);
 
   sites(date: () => DateKey) {
-    return liveQuery(() => this.api.get<AttendanceSiteDto[]>('/v1/attendance/sites', { date: date() }), ['attendance', 'schedules']);
+    return liveQuery(
+      () => this.api.get<AttendanceSiteDto[]>('/v1/attendance/sites', { date: date() }),
+      ['attendance', 'schedules'],
+    );
   }
 
   /** Resolves to undefined until a site is chosen. */
@@ -211,12 +275,19 @@ export class AttendanceRepository {
     return liveQuery(() => {
       const q = query();
       return q.siteId
-        ? this.api.get<AttendanceDayDto | undefined>('/v1/attendance/day', { siteId: q.siteId, date: q.date })
+        ? this.api.get<AttendanceDayDto | undefined>('/v1/attendance/day', {
+            siteId: q.siteId,
+            date: q.date,
+          })
         : Promise.resolve(undefined);
     }, ['attendance', 'employees']);
   }
 
-  save(siteId: string, date: DateKey, entries: AttendanceEntryRequest[]): Promise<AttendanceDayDto> {
+  save(
+    siteId: string,
+    date: DateKey,
+    entries: AttendanceEntryRequest[],
+  ): Promise<AttendanceDayDto> {
     return this.api.put('/v1/attendance/day', { siteId, date, entries });
   }
 
@@ -225,7 +296,10 @@ export class AttendanceRepository {
   }
 
   employeeDays(id: () => string, from: DateKey, to: DateKey) {
-    return liveQuery(() => this.api.get<AttendanceRecordDto[]>(`/v1/employees/${id()}/attendance`, { from, to }), ['attendance']);
+    return liveQuery(
+      () => this.api.get<AttendanceRecordDto[]>(`/v1/employees/${id()}/attendance`, { from, to }),
+      ['attendance'],
+    );
   }
 }
 
@@ -242,19 +316,29 @@ export class PrepayrollRepository {
   grid(id: () => string | null) {
     return liveQuery(() => {
       const periodId = id();
-      return periodId ? this.api.get<PrepayrollGridDto | undefined>(`/v1/payroll/periods/${periodId}`) : Promise.resolve(undefined);
+      return periodId
+        ? this.api.get<PrepayrollGridDto | undefined>(`/v1/payroll/periods/${periodId}`)
+        : Promise.resolve(undefined);
     }, ['prepayroll']);
   }
 
   line(id: () => string) {
-    return liveQuery(() => this.api.get<PrepayrollLineDetailDto>(`/v1/payroll/lines/${id()}`), ['prepayroll', 'incidents']);
+    return liveQuery(
+      () => this.api.get<PrepayrollLineDetailDto>(`/v1/payroll/lines/${id()}`),
+      ['prepayroll', 'incidents'],
+    );
   }
 
   closeCapture(periodId: string): Promise<PrepayrollGridDto> {
     return this.api.post(`/v1/payroll/periods/${periodId}/close-capture`, {});
   }
 
-  adjust(lineId: string, column: string, amount: string, reason: string): Promise<PrepayrollLineDetailDto> {
+  adjust(
+    lineId: string,
+    column: string,
+    amount: string,
+    reason: string,
+  ): Promise<PrepayrollLineDetailDto> {
     return this.api.post(`/v1/payroll/lines/${lineId}/adjustments`, { column, amount, reason });
   }
 
@@ -267,7 +351,10 @@ export class PrepayrollRepository {
   }
 
   cardQueue() {
-    return liveQuery(() => this.api.get<CardQueueItemDto[]>('/v1/card-requests'), ['card-requests', 'employees']);
+    return liveQuery(
+      () => this.api.get<CardQueueItemDto[]>('/v1/card-requests'),
+      ['card-requests', 'employees'],
+    );
   }
 }
 
@@ -277,25 +364,34 @@ export class IncidentsRepository {
   private readonly api = inject(API_CLIENT);
 
   periods() {
-    return liveQuery(() => this.api.get<PayrollPeriodDto[]>('/v1/payroll/incidents/periods'), ['prepayroll']);
+    return liveQuery(
+      () => this.api.get<PayrollPeriodDto[]>('/v1/payroll/incidents/periods'),
+      ['prepayroll'],
+    );
   }
 
   employees(periodId: () => string | null) {
     return liveQuery(() => {
       const id = periodId();
-      return id ? this.api.get<EmployeePickDto[]>('/v1/payroll/incidents/employees', { periodId: id }) : Promise.resolve([] as EmployeePickDto[]);
+      return id
+        ? this.api.get<EmployeePickDto[]>('/v1/payroll/incidents/employees', { periodId: id })
+        : Promise.resolve([] as EmployeePickDto[]);
     }, ['employees']);
   }
 
   list(periodId: () => string | null) {
     return liveQuery(() => {
       const id = periodId();
-      return id ? this.api.get<IncidentDto[]>('/v1/payroll/incidents', { periodId: id }) : Promise.resolve([] as IncidentDto[]);
+      return id
+        ? this.api.get<IncidentDto[]>('/v1/payroll/incidents', { periodId: id })
+        : Promise.resolve([] as IncidentDto[]);
     }, ['incidents', 'prepayroll']);
   }
 
   save(id: string | null, body: IncidentRequest): Promise<IncidentDto> {
-    return id ? this.api.put(`/v1/payroll/incidents/${id}`, body) : this.api.post('/v1/payroll/incidents', body);
+    return id
+      ? this.api.put(`/v1/payroll/incidents/${id}`, body)
+      : this.api.post('/v1/payroll/incidents', body);
   }
 
   remove(id: string): Promise<void> {
@@ -312,7 +408,10 @@ export class PaymentsRepository {
   private readonly api = inject(API_CLIENT);
 
   panel(periodId: () => string) {
-    return liveQuery(() => this.api.get<PeriodPaymentsDto>(`/v1/payroll/periods/${periodId()}/payments`), ['payments', 'prepayroll']);
+    return liveQuery(
+      () => this.api.get<PeriodPaymentsDto>(`/v1/payroll/periods/${periodId()}/payments`),
+      ['payments', 'prepayroll'],
+    );
   }
 
   generate(periodId: string): Promise<GeneratedPaymentFilesDto> {
@@ -346,7 +445,10 @@ export class PaymentsRepository {
 
   /** Undefined until the owner types it (the API answers 204). */
   payingAccount() {
-    return liveQuery(() => this.api.get<PayingAccountDto | undefined>('/v1/payroll/paying-account'), ['payments']);
+    return liveQuery(
+      () => this.api.get<PayingAccountDto | undefined>('/v1/payroll/paying-account'),
+      ['payments'],
+    );
   }
 
   setPayingAccount(body: PayingAccountRequest): Promise<PayingAccountDto> {
@@ -360,7 +462,10 @@ export class CardBatchesRepository {
   private readonly api = inject(API_CLIENT);
 
   preview(bank: RegistrationBank, branchToSend: string | null): Promise<RegistrationPreviewDto> {
-    return this.api.get('/v1/card-batches/preview', branchToSend ? { bank, branchToSend } : { bank });
+    return this.api.get(
+      '/v1/card-batches/preview',
+      branchToSend ? { bank, branchToSend } : { bank },
+    );
   }
 
   generate(body: RegistrationBatchRequest): Promise<GeneratedRegistrationDto> {
@@ -368,7 +473,10 @@ export class CardBatchesRepository {
   }
 
   list() {
-    return liveQuery(() => this.api.get<RegistrationBatchDto[]>('/v1/card-batches'), ['card-batches']);
+    return liveQuery(
+      () => this.api.get<RegistrationBatchDto[]>('/v1/card-batches'),
+      ['card-batches'],
+    );
   }
 
   download(batchId: string): Promise<ReportExportDto> {
@@ -399,7 +507,10 @@ export class PayrollReportsRepository {
   private readonly api = inject(API_CLIENT);
 
   options() {
-    return liveQuery(() => this.api.get<PayrollReportOptionsDto>('/v1/payroll-reports/options'), ['prepayroll', 'payroll-reports']);
+    return liveQuery(
+      () => this.api.get<PayrollReportOptionsDto>('/v1/payroll-reports/options'),
+      ['prepayroll', 'payroll-reports'],
+    );
   }
 
   report(query: () => PayrollReportQuery) {

@@ -25,9 +25,12 @@ public sealed record ReportFiltersDto(Guid? ClientId, string? ClientName, Guid? 
 
 // Percentages are fractions truncated to whole points (0.66) and averages truncated to 1 decimal (D42), exactly as shown and exported.
 
-/// <summary>1 · one vacante of a recruiter.</summary>
+/// <summary>
+/// 1 · one vacante of a recruiter. <see cref="Captured"/>: the applications she owns there; <see cref="Presented"/>: those that ever
+/// reached Apto («Presentados (Apto)», PLAN D149); <see cref="Conversion"/> = contratados ÷ presentados.
+/// </summary>
 public sealed record RecruiterPerformanceRowDto(Guid OpeningId, string OpeningName, string ClientName, string PositionName, bool IsLead,
-    DateOnly AssignedAt, OpeningStatus Status, int Presented, int Suitable, int Hired, decimal? Conversion, int? DaysToFill);
+    DateOnly AssignedAt, OpeningStatus Status, int Captured, int Presented, int Hired, decimal? Conversion, int? DaysToFill);
 
 /// <summary>1 · a recruiter's total row (vacantes asignadas, cubiertas, % efectividad, días promedio) and their vacantes.</summary>
 public sealed record RecruiterPerformanceGroupDto(Guid RecruiterId, string RecruiterName, int Assigned, int Filled, decimal? Effectiveness,
@@ -35,9 +38,12 @@ public sealed record RecruiterPerformanceGroupDto(Guid RecruiterId, string Recru
 
 public sealed record RecruiterPerformanceReportDto(ReportFiltersDto Filters, IReadOnlyList<RecruiterPerformanceGroupDto> Recruiters);
 
-/// <summary>2 · the indicators of one range (all clients, or one client).</summary>
+/// <summary>
+/// 2 · the indicators of one range (all clients, or one client): <see cref="Candidates"/> capturados, <see cref="Presented"/> those
+/// that ever reached Apto, <see cref="Conversion"/> = contratados ÷ presentados (PLAN D149).
+/// </summary>
 public sealed record SummaryMetricsDto(int Openings, int Open, int InProgress, int Filled, int Cancelled, int Paused, int Candidates,
-    int Suitable, int Hired, decimal? Conversion, decimal? AvgDaysToFill);
+    int Presented, int Hired, decimal? Conversion, decimal? AvgDaysToFill);
 
 public sealed record ClientSummaryDto(Guid ClientId, string ClientName, SummaryMetricsDto Metrics);
 
@@ -64,16 +70,28 @@ public sealed record FunnelReasonDto(string Reason, int Count);
 /// <summary>4 · the moves to No apto or Descartado in the range, by motivo.</summary>
 public sealed record FunnelLossDto(CandidateStage Outcome, int Count, IReadOnlyList<FunnelReasonDto> Reasons);
 
-public sealed record StageFunnelReportDto(ReportFiltersDto Filters, IReadOnlyList<FunnelStageDto> Stages, IReadOnlyList<FunnelLossDto> Losses);
+/// <summary>
+/// 4 · «No le interesó al cliente» (PLAN D145): candidates whose answer in force from the portal is «No me interesa», given in the
+/// range, by motivo. Counted apart from the stage losses: the candidate may still be Apto.
+/// </summary>
+public sealed record ClientDeclinesDto(int Count, IReadOnlyList<FunnelReasonDto> Reasons);
 
-/// <summary>5 · one fuente (<c>null</c> = «Sin fuente») over the candidates captured in the range.</summary>
-public sealed record SourceRowDto(CandidateSource? Source, int Candidates, int Suitable, int Hired, decimal? Conversion, decimal? AvgDaysToHire);
+public sealed record StageFunnelReportDto(ReportFiltersDto Filters, IReadOnlyList<FunnelStageDto> Stages, IReadOnlyList<FunnelLossDto> Losses,
+    ClientDeclinesDto ClientDeclines);
+
+/// <summary>
+/// 5 · one fuente (<c>null</c> = «Sin fuente») over the candidates captured in the range (PLAN D149): <see cref="Presented"/> ever
+/// reached Apto, <see cref="Conversion"/> = contratados ÷ presentados, <see cref="AvgDaysToHire"/> from capture to the move to
+/// Contratado, <see cref="AvgDaysToStart"/> from capture to the fecha de ingreso.
+/// </summary>
+public sealed record SourceRowDto(CandidateSource? Source, int Candidates, int Presented, int Hired, decimal? Conversion, decimal? AvgDaysToHire,
+    decimal? AvgDaysToStart);
 
 public sealed record SourcesReportDto(ReportFiltersDto Filters, IReadOnlyList<SourceRowDto> Sources);
 
 /// <summary>6 · one client (or the total, <see cref="ClientId"/> <c>null</c>): fill rate = contratados ÷ headcount solicitado.</summary>
 public sealed record ClientOpeningsRowDto(Guid? ClientId, string ClientName, int Openings, int HeadcountRequested, int Hired, decimal? FillRate,
-    int Cancelled, decimal? AvgDaysToFill, int CandidatesPresented);
+    int Cancelled, decimal? AvgDaysToFill, int CandidatesCaptured);
 
 public sealed record ClientOpeningsReportDto(ReportFiltersDto Filters, IReadOnlyList<ClientOpeningsRowDto> Clients, ClientOpeningsRowDto Total);
 

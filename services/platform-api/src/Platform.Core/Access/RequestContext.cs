@@ -14,7 +14,9 @@ public sealed record Principal(
     bool MfaRequired,
     IReadOnlyList<Grant> Grants,
     bool MfaEnabled = false,
-    bool MfaVerified = false)
+    bool MfaVerified = false,
+    string? Phone = null,
+    bool UnansweredCommentsDigest = false)
 {
     public bool IsAdministrator => Role == UserRole.Administrator;
 

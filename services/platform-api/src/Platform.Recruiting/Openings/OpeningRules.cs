@@ -43,7 +43,7 @@ public static class OpeningRules
     }
 
     public static void AddEvent(DbContext db, RequestContext ctx, IClock clock, JobOpening o, OpeningEventKind kind,
-        OpeningStatus? from = null, OpeningStatus? to = null, string? reason = null, Guid? recruiter = null) =>
+        OpeningStatus? from = null, OpeningStatus? to = null, string? reason = null, Guid? recruiter = null, Guid? candidate = null) =>
         db.Add(new JobOpeningEvent
         {
             JobOpeningId = o.Uid,
@@ -52,12 +52,16 @@ public static class OpeningRules
             ToStatus = to,
             Reason = reason,
             RecruiterUserId = recruiter,
+            CandidateId = candidate,
             UserId = ctx.Principal?.UserId,
             ActingForUserId = ctx.ActingFor?.UserId,
             OccurredAt = clock.UtcNow,
         });
 
-    /// <summary>Client, zona, nivel de estudios, plantilla (candidate scope), bancos and líder must exist; 400 on the field.</summary>
+    /// <summary>
+    /// Client, zona, nivel de estudios, plantilla (candidate scope), bancos and líder must exist; 400 on the field. The líder's
+    /// row is locked (PLAN D122, <see cref="UserLocks"/>): call it inside the save's transaction.
+    /// </summary>
     public static async Task<IResult?> ReferenceProblems(DbContext db, OpeningRequest r, CancellationToken ct)
     {
         var errors = new Dictionary<string, string[]>();
@@ -73,13 +77,21 @@ public static class OpeningRules
         var banks = (r.PaymentBankIds ?? []).Distinct().ToList();
         if (banks.Count > 0 && await db.Set<Bank>().CountAsync(b => banks.Contains(b.Uid), ct) != banks.Count)
             errors["paymentBankIds"] = ["Uno de los bancos no existe."];
-        if (r.LeadRecruiterId is { } lead && !await IsActiveRecruiter(db, lead, ct))
+        if (r.LeadRecruiterId is { } lead && !await IsActiveRecruiter(db, lead, ct, locking: true))
             errors["leadRecruiterId"] = [OpeningMessages.NotARecruiter];
         return errors.Count == 0 ? null : ApiResults.Validation(errors);
     }
 
-    public static Task<bool> IsActiveRecruiter(DbContext db, Guid userId, CancellationToken ct) =>
-        db.Set<User>().AnyAsync(u => u.Uid == userId && u.Role == UserRole.Recruiter && u.IsActive, ct);
+    /// <summary>
+    /// With <paramref name="locking"/>, her row is locked <c>FOR SHARE</c> first (PLAN D122): a write that gives her work, inside
+    /// its transaction, either commits before her deactivation reads her workload or finds her inactive.
+    /// </summary>
+    public static async Task<bool> IsActiveRecruiter(DbContext db, Guid userId, CancellationToken ct, bool locking = false)
+    {
+        if (locking)
+            await UserLocks.ShareAsync(db, [userId], ct);
+        return await db.Set<User>().AnyAsync(u => u.Uid == userId && u.Role == UserRole.Recruiter && u.IsActive, ct);
+    }
 
     public static void Apply(JobOpening o, OpeningRequest r)
     {
@@ -144,6 +156,47 @@ public static class OpeningRules
     }
 
     /// <summary>
+    /// PLAN D118: pausing, cancelling or reopening the vacante rings its líder and apoyo (not whoever did it), linking to it in
+    /// «Mis vacantes»; the motivo is the body. One item per status change.
+    /// </summary>
+    public static async Task NotifyStatusChangedAsync(DbContext db, RequestContext ctx, IClock clock, JobOpening o, OpeningStatus to,
+        string? reason, CancellationToken ct)
+    {
+        var actor = ctx.Principal?.UserId;
+        var recipients = o.Recruiters.Select(r => r.UserId).Where(u => u != actor).ToList();
+        if (recipients.Count == 0)
+            return;
+        var name = (await OpeningQueries.DisplayNames(db, [o.Uid], ct)).GetValueOrDefault(o.Uid) ?? o.PositionName;
+        var (title, body) = to switch
+        {
+            OpeningStatus.Paused => ($"Se pausó {name}", $"Motivo: {reason}. Sus candidatos ven que la vacante está en pausa."),
+            OpeningStatus.Cancelled => ($"Se canceló {name}",
+                $"Motivo: {reason}. Se cancelaron sus entrevistas pendientes y se avisó por correo a los candidatos en proceso."),
+            _ => ($"Se reabrió {name}", "Los candidatos que seguían en proceso lo ven de nuevo. Las entrevistas canceladas no se reprograman solas."),
+        };
+        var now = clock.UtcNow;
+        await Notifier.NotifyAsync(db, recipients, new NotificationDraft(NotificationKind.OpeningStatusChanged,
+            $"opening-status:{o.Uid}:{to}:{now:O}", title, body, $"/mis-vacantes/{o.Uid}"), now, ct);
+    }
+
+    /// <summary>
+    /// Audit E-17 (PLAN D137): a Cubierta vacante given more plazas is open again; its líder and apoyo (not whoever did it)
+    /// hear «Se abrió una plaza más en …», one item per change.
+    /// </summary>
+    public static async Task NotifyHeadcountRaisedAsync(DbContext db, RequestContext ctx, IClock clock, JobOpening o, CancellationToken ct)
+    {
+        var actor = ctx.Principal?.UserId;
+        var recipients = o.Recruiters.Select(r => r.UserId).Where(u => u != actor).ToList();
+        if (recipients.Count == 0)
+            return;
+        var name = (await OpeningQueries.DisplayNames(db, [o.Uid], ct)).GetValueOrDefault(o.Uid) ?? o.PositionName;
+        var now = clock.UtcNow;
+        await Notifier.NotifyAsync(db, recipients, new NotificationDraft(NotificationKind.OpeningStatusChanged,
+            $"opening-headcount:{o.Uid}:{o.HeadcountRequested}:{now:O}", $"Se abrió una plaza más en {name}",
+            $"Ahora son {o.HeadcountRequested} plazas solicitadas; la vacante sigue abierta.", $"/mis-vacantes/{o.Uid}"), now, ct);
+    }
+
+    /// <summary>
     /// Makes an assigned recruiter líder; the previous líder stays as apoyo. Saves the demotion first: the one-líder index is
     /// partial, so it cannot be deferred to the end of the statement batch. Run inside a transaction.
     /// </summary>
@@ -159,6 +212,9 @@ public static class OpeningRules
         }
         row.IsLead = true;
         o.LeadRecruiterId = userId;
+        // PLAN D149 (audit R-12): applications nobody owns (captured while the vacante had no líder) count for the new líder.
+        foreach (var c in await db.Set<Candidate>().Where(c => c.JobOpeningId == o.Uid && c.RecruiterId == null).ToListAsync(ct))
+            c.RecruiterId = userId;
         AddEvent(db, ctx, clock, o, OpeningEventKind.LeadChanged, recruiter: userId);
         await NotifyAssignedAsync(db, clock, o, userId, lead: true, ct);
     }

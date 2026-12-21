@@ -44,3 +44,11 @@ export const accessGuard =
       }),
     );
   };
+
+/** The «No pudimos cargar la página» screen with «Reintentar» (`RetryPage`, review round 1). */
+export const RETRY_PATH = 'reintentar';
+
+/** Where «Reintentar» goes: a path of this app only (never another site, never the retry screen itself), else the start. */
+export function safeReturnUrl(url: string | null | undefined): string {
+  return url && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/' + RETRY_PATH) ? url : '/';
+}

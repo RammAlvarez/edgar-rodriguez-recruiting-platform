@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Platform.Core.Clients;
 using Platform.Core.People;
 using Platform.Core.Persistence;
 using Platform.Core.Users;
@@ -17,6 +18,7 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
                 "stage NOT IN ('not_suitable', 'discarded') OR discard_reason IS NOT NULL");
             t.HasCheckConstraint("ck_candidates_hired", "is_hired = (stage = 'hired') AND (stage <> 'hired' OR hired_at IS NOT NULL)");
             t.HasCheckConstraint("ck_candidates_salary", "offered_salary IS NULL OR offered_salary >= 0");
+            t.HasCheckConstraint("ck_candidates_start_confirmed", "start_confirmed_at IS NULL OR stage = 'hired'");
         });
         b.HasIdentityAndUid();
         b.HasStamps();
@@ -31,6 +33,7 @@ internal sealed class CandidateConfiguration : IEntityTypeConfiguration<Candidat
         b.HasOne<Person>().WithMany().HasForeignKey(c => c.PersonId).HasPrincipalKey(p => p.Uid).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<JobOpening>().WithMany().HasForeignKey(c => c.JobOpeningId).HasPrincipalKey(o => o.Uid).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<User>().WithMany().HasForeignKey(c => c.RecruiterId).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<User>().WithMany().HasForeignKey(c => c.StartConfirmedBy).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -45,6 +48,21 @@ internal sealed class CandidateStageChangeConfiguration : IEntityTypeConfigurati
         b.HasOne<Candidate>().WithMany().HasForeignKey(h => h.CandidateId).HasPrincipalKey(c => c.Uid).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<User>().WithMany().HasForeignKey(h => h.ChangedBy).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<User>().WithMany().HasForeignKey(h => h.ActingForUserId).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class CandidateEmailConfiguration : IEntityTypeConfiguration<CandidateEmail>
+{
+    public void Configure(EntityTypeBuilder<CandidateEmail> b)
+    {
+        b.ToTable("candidate_emails");
+        b.HasIdentityAndUid();
+        b.Property(e => e.Kind).HasMaxLength(40);
+        b.Property(e => e.SentTo).HasColumnType("citext");
+        b.HasIndex(e => new { e.CandidateId, e.Kind, e.SentAt });
+        b.HasOne<Candidate>().WithMany().HasForeignKey(e => e.CandidateId).HasPrincipalKey(c => c.Uid).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<User>().WithMany().HasForeignKey(e => e.SentBy).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<User>().WithMany().HasForeignKey(e => e.ActingForUserId).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -75,5 +93,6 @@ internal sealed class InterviewConfiguration : IEntityTypeConfiguration<Intervie
         b.HasOne<Candidate>().WithMany().HasForeignKey(i => i.CandidateId).HasPrincipalKey(c => c.Uid).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<User>().WithMany().HasForeignKey(i => i.InterviewerId).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<User>().WithMany().HasForeignKey(i => i.ActingForUserId).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ClientContact>().WithMany().HasForeignKey(i => i.ClientContactId).HasPrincipalKey(c => c.Uid).OnDelete(DeleteBehavior.SetNull);
     }
 }

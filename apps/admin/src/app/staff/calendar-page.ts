@@ -10,6 +10,7 @@ import { addDaysToKey, type DateKey, formatDateKey, todayKey } from '@platform/s
 import type { AttendanceStatus, CalendarDayDto } from '../data/api-types';
 import { ATTENDANCE } from '../data/payroll-labels';
 import { CalendarRepository } from '../data/payroll-repositories';
+import { providePlatformSelect } from '@platform/ui/select-config';
 
 type View = 'day' | 'week' | 'month';
 
@@ -30,6 +31,8 @@ function isoWeekday(d: DateKey): number {
  * incapacidad…); in S8 the day view becomes the entry to attendance capture.
  */
 @Component({
+  // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
+  providers: [providePlatformSelect()],
   selector: 'app-calendar-page',
   imports: [RouterLink, MatButton, MatIconButton, MatButtonToggleGroup, MatButtonToggle, MatFormField, MatLabel, MatIcon, MatProgressBar, MatSelect, MatOption],
   changeDetection: ChangeDetectionStrategy.OnPush,

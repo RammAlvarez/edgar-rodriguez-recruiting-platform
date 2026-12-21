@@ -68,7 +68,8 @@ gcloud run jobs execute platform-migrate --region us-central1 --wait
 gcloud run deploy platform-api --image …/api:2026-10-17 --region us-central1 --env-vars-file api.env.yaml \
   --min-instances 1 --max-instances 3 --allow-unauthenticated --port 8080
 for job in attendance-lock:'*/15 * * * *' period-roll:'0 8 * * *' status-roll:'5 8 * * *' \
-    document-expiry:'0 9 * * *' notifications-digest:'0 14 * * *'; do
+    document-expiry:'0 9 * * *' notifications-digest:'0 14 * * *' interview-reminders:'0 16 * * *' \
+    client-digest:'0 15 * * *'; do
   gcloud scheduler jobs create http "platform-${job%%:*}" --location us-central1 --schedule "${job#*:}" --time-zone Etc/UTC \
     --http-method POST --uri "https://platform-api-….run.app/internal/jobs/${job%%:*}" \
     --headers X-Internal-Secret=… --attempt-deadline 300s --max-retry-attempts 3

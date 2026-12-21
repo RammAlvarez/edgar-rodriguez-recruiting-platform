@@ -1,27 +1,44 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField, MatLabel, MatPrefix } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
 import { MatIcon } from '@angular/material/icon';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltip } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
-import { openSidePanel, Pager, type SortValue, UiPager } from '@platform/ui';
+import { matchesSearch } from '@platform/shared';
+import { openSidePanel, Session, type SortValue, TimestampPipe, UiPager, urlPager } from '@platform/ui';
 import type { OpeningDetailDto, OpeningListItemDto } from '../data/api-types';
 import { OPENING_STATUS, PRIORITY, type OpeningStatus } from '../data/recruiting-labels';
 import { OpeningsRepository } from '../data/recruiting-repositories';
+import { CoverMode } from '../shell/cover-mode';
+import { openingsEmpty } from '../shell/empty-states';
 import { OpeningPanel, type OpeningPanelData } from './opening-panel';
+import { DaysPipe } from '../data/days';
+import { isActiveOpening } from '../data/work-queue';
+import { visibilityChip } from './visibility';
+import { providePlatformSelect } from '@platform/ui/select-config';
 
 /**
  * Reclutamiento → Vacantes (SPEC §4.1, ARCHITECTURE §9 2a) and the recruiter's «Mis vacantes» (route data `workspace`):
  * the same table; the API already limits a Reclutador — or cover mode — to her vacantes.
  */
 @Component({
+  // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
+  providers: [providePlatformSelect()],
   selector: 'app-openings-page',
-  imports: [MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatSelect, MatOption],
+  imports: [DaysPipe, MatSortModule, UiPager, MatTableModule, MatButton, MatIcon, MatProgressBar, MatFormField, MatLabel, MatPrefix, MatInput, MatSelect, MatOption, MatTooltip, TimestampPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .pill.small {
+      margin-left: 6px;
+      font: var(--mat-sys-label-small);
+    }
+  `,
   template: `
     <div class="page">
       <header class="page-header">
@@ -33,6 +50,11 @@ import { OpeningPanel, type OpeningPanelData } from './opening-panel';
         }
       </header>
       <div class="filter-bar">
+        <mat-form-field subscriptSizing="dynamic" class="search">
+          <mat-label>Buscar vacante</mat-label>
+          <mat-icon matPrefix fontSet="material-symbols-outlined">search</mat-icon>
+          <input matInput [value]="search()" (input)="search.set($any($event.target).value)" autocomplete="off" />
+        </mat-form-field>
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>Cliente</mat-label>
           <mat-select [value]="client()" (valueChange)="client.set($event)">
@@ -46,6 +68,8 @@ import { OpeningPanel, type OpeningPanelData } from './opening-panel';
           <mat-label>Estatus</mat-label>
           <mat-select [value]="status()" (valueChange)="status.set($event)">
             <mat-option [value]="null">Todos</mat-option>
+            <!-- PLAN D142 (audit R-23): «Mis vacantes» starts here. -->
+            <mat-option value="active">Activas (abiertas y en proceso)</mat-option>
             @for (s of statuses; track s.value) {
               <mat-option [value]="s.value">{{ s.label }}</mat-option>
             }
@@ -62,6 +86,14 @@ import { OpeningPanel, type OpeningPanelData } from './opening-panel';
             </mat-select>
           </mat-form-field>
         }
+        <mat-form-field subscriptSizing="dynamic" class="date">
+          <mat-label>Solicitada desde</mat-label>
+          <input matInput type="date" [value]="from()" (change)="from.set($any($event.target).value)" />
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic" class="date">
+          <mat-label>Hasta</mat-label>
+          <input matInput type="date" [value]="to()" (change)="to.set($any($event.target).value)" />
+        </mat-form-field>
       </div>
       @if (openings.loading() && !openings.value()) {
         <mat-progress-bar mode="indeterminate" />
@@ -69,7 +101,8 @@ import { OpeningPanel, type OpeningPanelData } from './opening-panel';
       @if (openings.error(); as e) {
         <p class="form-alert" role="alert">{{ e.message }}</p>
       }
-      <div class="table-card">
+      <!-- PLAN D143: the first column stays in view at 1280 px. -->
+      <div class="table-card sticky-first">
         <table mat-table matSort [matSortActive]="pager.sort().active" [matSortDirection]="pager.sort().direction" (matSortChange)="pager.sortChange($event)" [dataSource]="paged()">
           <ng-container matColumnDef="client">
             <th mat-header-cell mat-sort-header="client" *matHeaderCellDef>Cliente</th>
@@ -77,7 +110,12 @@ import { OpeningPanel, type OpeningPanelData } from './opening-panel';
           </ng-container>
           <ng-container matColumnDef="position">
             <th mat-header-cell mat-sort-header="position" *matHeaderCellDef>Puesto</th>
-            <td mat-cell *matCellDef="let o">{{ positionOf(o) }}</td>
+            <td mat-cell *matCellDef="let o">
+              {{ positionOf(o) }}
+              <!-- PLAN D144: whether the client sees it in the portal. -->
+              @let v = visibility(o);
+              <span class="pill small" [class]="v.tone" [matTooltip]="v.tooltip">{{ v.label }}</span>
+            </td>
           </ng-container>
           <ng-container matColumnDef="zone">
             <th mat-header-cell mat-sort-header="zone" *matHeaderCellDef>Zona</th>
@@ -103,7 +141,15 @@ import { OpeningPanel, type OpeningPanelData } from './opening-panel';
           </ng-container>
           <ng-container matColumnDef="days">
             <th mat-header-cell mat-sort-header="days" *matHeaderCellDef class="num">Días abierta</th>
-            <td mat-cell *matCellDef="let o" class="num">{{ o.daysOpen }}</td>
+            <td mat-cell *matCellDef="let o" class="num">{{ o.daysOpen | days }}</td>
+          </ng-container>
+          <ng-container matColumnDef="role">
+            <th mat-header-cell mat-sort-header="role" *matHeaderCellDef>Mi rol</th>
+            <td mat-cell *matCellDef="let o"><span class="pill" [class.primary]="roleOf(o) === 'Líder'">{{ roleOf(o) }}</span></td>
+          </ng-container>
+          <ng-container matColumnDef="activity">
+            <th mat-header-cell mat-sort-header="activity" *matHeaderCellDef>Última actividad</th>
+            <td mat-cell *matCellDef="let o">{{ (o.lastActivityAt | timestamp) || '—' }}</td>
           </ng-container>
           <ng-container matColumnDef="lead">
             <th mat-header-cell mat-sort-header="lead" *matHeaderCellDef>Reclutador líder</th>
@@ -113,7 +159,7 @@ import { OpeningPanel, type OpeningPanelData } from './opening-panel';
           <tr mat-row *matRowDef="let o; columns: columns" class="clickable" tabindex="0" (click)="go(o)" (keydown.enter)="go(o)"></tr>
           <tr class="mat-mdc-row empty-row" *matNoDataRow>
             <td [attr.colspan]="columns.length">
-              {{ workspace ? 'No tienes vacantes asignadas.' : 'Sin vacantes con estos filtros.' }}
+              {{ emptyText() }}
             </td>
           </tr>
         </table>
@@ -126,15 +172,23 @@ export class OpeningsPage {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   readonly workspace = inject(ActivatedRoute).snapshot.data['workspace'] === true;
+  private readonly session = inject(Session);
+  private readonly coverMode = inject(CoverMode);
   readonly openings = inject(OpeningsRepository).list();
   readonly statuses = (Object.keys(OPENING_STATUS) as OpeningStatus[]).map((value) => ({ value, label: OPENING_STATUS[value].label }));
 
+  /** PLAN D131: the same normaliser as the API (accents, any word order). */
+  readonly search = signal('');
+  /** «Fecha de solicitud» range (UX inspection §2 Vacantes): `yyyy-MM-dd`, empty = open. */
+  readonly from = signal('');
+  readonly to = signal('');
   readonly client = signal<string | null>(null);
-  readonly status = signal<OpeningStatus | null>(null);
+  /** «Activas» by default in «Mis vacantes» (PLAN D142); every status in the Administrador's «Vacantes». */
+  readonly status = signal<OpeningStatus | 'active' | null>(this.workspace ? 'active' : null);
   readonly recruiter = signal<string | null>(null);
 
   readonly columns = this.workspace
-    ? ['client', 'position', 'zone', 'requested', 'hired', 'priority', 'status', 'days']
+    ? ['client', 'position', 'role', 'status', 'requested', 'hired', 'activity', 'priority', 'days', 'zone']
     : ['client', 'position', 'zone', 'requested', 'hired', 'priority', 'status', 'days', 'lead'];
   readonly clientOptions = computed(() => [...new Set((this.openings.value() ?? []).map((o) => o.clientName))].sort());
   readonly recruiterOptions = computed(() =>
@@ -143,9 +197,22 @@ export class OpeningsPage {
   readonly rows = computed(() =>
     (this.openings.value() ?? []).filter(
       (o) =>
+        matchesSearch(this.search(), { text: [o.displayName, o.zoneName, o.leadRecruiterName] }) &&
+        (!this.from() || o.requestedAt >= this.from()) &&
+        (!this.to() || o.requestedAt <= this.to()) &&
         (!this.client() || o.clientName === this.client()) &&
-        (!this.status() || o.status === this.status()) &&
+        (!this.status() || (this.status() === 'active' ? isActiveOpening(o) : o.status === this.status())) &&
         (!this.recruiter() || o.leadRecruiterName === this.recruiter()),
+    ),
+  );
+
+  readonly emptyText = computed(() =>
+    openingsEmpty(
+      this.workspace,
+      // With no vacante at all the next step speaks, whatever the default filter (PLAN D139, D142).
+      (this.openings.value() ?? []).length > 0 &&
+        !!(this.search() || this.from() || this.to() || this.client() || this.status() || this.recruiter()),
+      this.coverMode.active()?.name ?? null,
     ),
   );
 
@@ -159,13 +226,29 @@ export class OpeningsPage {
     status: (o) => this.statusOf(o).label,
     days: (o) => o.daysOpen,
     lead: (o) => o.leadRecruiterName,
+    role: (o) => this.roleOf(o),
+    activity: (o) => (o.lastActivityAt ? new Date(o.lastActivityAt).getTime() : null),
   };
-  readonly pager = new Pager();
+  /** Sort and page in the URL: Back from a vacante keeps them (audit E-17). */
+  readonly pager = urlPager();
   readonly paged = computed(() => this.pager.slice(this.rows(), this.sortBy));
+
+  visibility(o: OpeningListItemDto) {
+    return visibilityChip(o.visibleToClient ?? true, undefined, true);
+  }
 
   /** The puesto as the display name shows it: everything after "Cliente – " (keeps the date suffix of duplicates). */
   positionOf(o: OpeningListItemDto): string {
     return o.displayName.slice(o.clientName.length + 3);
+  }
+
+  /**
+   * «Mis vacantes» lists only her vacantes (the API limits it), so she is Líder where she is the lead and Apoyo
+   * elsewhere; in «Ver como reclutador», the covered recruiter's role.
+   */
+  roleOf(o: OpeningListItemDto): 'Líder' | 'Apoyo' {
+    const me = this.coverMode.recruiterId() ?? this.session.me()?.id;
+    return o.leadRecruiterId && o.leadRecruiterId === me ? 'Líder' : 'Apoyo';
   }
 
   priorityOf(o: OpeningListItemDto): string {

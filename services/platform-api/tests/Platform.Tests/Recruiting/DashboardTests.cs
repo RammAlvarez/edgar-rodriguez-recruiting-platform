@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Json;
 using Platform.Core.Abstractions;
 using Platform.Core.Catalogs;
 using Platform.Core.People;
@@ -50,6 +51,31 @@ public sealed class DashboardTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal([soon.Uid, late.Uid], mine.Select(r => r.GetProperty("personId").GetGuid()));
         Assert.Equal("INE", mine[0].GetProperty("documentTypeName").GetString());
         Assert.Equal(today.AddDays(3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), mine[0].GetProperty("expiresAt").GetString());
+    }
+
+    [Fact]
+    public async Task A_document_validated_with_its_vigente_hasta_reaches_documentos_por_vencer()
+    {
+        // Audit A-1: no screen captured an expiry, so the INE never got here (PLAN D115).
+        var today = new SystemClock().Today();
+        var owner = await AsOwner();
+        var person = await WithDb(db => db.AddPerson("SOFIA", "VENCE", null));
+        var ine = (await BodyOf(await owner.GetAsync("/v1/catalogs"))).GetProperty("documentTypes").EnumerateArray()
+            .Single(t => t.GetProperty("code").GetString() == "INE").GetProperty("id").GetGuid();
+        var presign = await BodyOf(await owner.PostAsJsonAsync("/v1/files/presign-upload",
+            new { personId = person.Uid, documentTypeId = ine, fileName = "ine.pdf", contentType = "application/pdf", sizeBytes = 1000 }));
+        var key = presign.GetProperty("storageKey").GetString()!;
+        Factory.Storage.Put(key, 1000, "application/pdf");
+        var doc = (await BodyOf(await owner.PostAsJsonAsync($"/v1/people/{person.Uid}/documents",
+            new { documentTypeId = ine, storageKey = key, originalFilename = "ine.pdf", issuedAt = (string?)null, expiresAt = (string?)null })))
+            .GetProperty("id").GetGuid();
+        var until = today.AddDays(20).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync($"/v1/documents/{doc}/validate", new { seenStatus = "delivered", expiresAt = until })).StatusCode);
+
+        var row = Assert.Single((await BodyOf(await owner.GetAsync("/v1/dashboard/expiring-documents"))).EnumerateArray(),
+            r => r.GetProperty("documentId").GetGuid() == doc);
+        Assert.Equal(until, row.GetProperty("expiresAt").GetString());
     }
 
     [Fact]

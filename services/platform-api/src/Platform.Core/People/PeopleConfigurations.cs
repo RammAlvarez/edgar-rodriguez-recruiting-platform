@@ -21,14 +21,18 @@ internal sealed class PersonConfiguration : IEntityTypeConfiguration<Person>
         b.HasStamps();
         b.Property(p => p.FullName)
             .HasComputedColumnSql("last_name_paternal || ' ' || COALESCE(last_name_maternal || ' ', '') || first_names", stored: true);
+        b.Property(p => p.SearchKey).HasComputedColumnSql(SearchText.PersonKeySql, stored: true);
         b.Property(p => p.Gender).HasDefaultValue(Gender.Unspecified).HasSentinel(Gender.Unspecified);
         b.Property(p => p.IsForeign).HasDefaultValue(false).HasSentinel(false);
         b.Property(p => p.Email).HasColumnType("citext");
+        // Optimistic concurrency on the system column xmin (PLAN D121): no column is added.
+        b.Property(p => p.Version).IsRowVersion();
         // Soft-deleted people keep their CURP/RFC: a new capture finds them and the UI offers to restore instead.
         b.HasIndex(p => p.Curp).IsUnique().HasFilter("curp IS NOT NULL");
         b.HasIndex(p => p.Rfc).IsUnique().HasFilter("rfc IS NOT NULL");
         b.HasIndex(p => p.MobilePhone);
         b.HasIndex(p => p.FullName).HasMethod("gin").HasOperators("gin_trgm_ops").HasDatabaseName("ix_people_full_name_trgm");
+        b.HasIndex(p => p.SearchKey).HasMethod("gin").HasOperators("gin_trgm_ops").HasDatabaseName("ix_people_search_key_trgm");
     }
 }
 
@@ -46,6 +50,8 @@ internal sealed class PersonDocumentConfiguration : IEntityTypeConfiguration<Per
         b.HasStamps();
         b.Property(d => d.Status).HasDefaultValue(DocumentStatus.Delivered).HasSentinel(DocumentStatus.Delivered);
         b.Property(d => d.Version).HasDefaultValue(1).HasSentinel(1);
+        // Optimistic concurrency on the system column xmin (PLAN D116): no column is added.
+        b.Property(d => d.RowVersion).IsRowVersion();
         b.HasIndex(d => d.StorageKey).IsUnique();
         // The current document of each type.
         b.HasIndex(d => new { d.PersonId, d.DocumentTypeId }).IsUnique().HasFilter("superseded_by IS NULL")

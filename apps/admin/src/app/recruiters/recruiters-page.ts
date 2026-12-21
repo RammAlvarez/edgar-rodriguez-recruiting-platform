@@ -9,7 +9,7 @@ import type { RecruiterSummaryDto } from '../data/api-types';
 import { RecruitersRepository } from '../data/recruiting-repositories';
 import { UserPanel, type UserPanelData } from '../users/user-panel';
 
-/** «% conversión» = contratados / presentados, truncated to a whole percent (no rounding anywhere, PLAN D42). */
+/** «% conversión» = contratados / presentados (ever reached Apto, PLAN D149), truncated to a whole percent (no rounding anywhere, PLAN D42). */
 export function conversion(r: Pick<RecruiterSummaryDto, 'candidatesPresented' | 'candidatesHired'>): string {
   const presented = Number(r.candidatesPresented);
   return presented === 0 ? '—' : `${Math.trunc((Number(r.candidatesHired) * 100) / presented)} %`;
@@ -52,7 +52,8 @@ export function conversion(r: Pick<RecruiterSummaryDto, 'candidatesPresented' | 
               </div>
             </div>
             <div class="stats">
-              <div><span class="value">{{ r.candidatesPresented }}</span><span class="label">Presentados</span></div>
+              <div><span class="value">{{ r.candidatesCaptured }}</span><span class="label">Capturados</span></div>
+              <div><span class="value">{{ r.candidatesPresented }}</span><span class="label">Presentados (Apto)</span></div>
               <div><span class="value">{{ r.candidatesHired }}</span><span class="label">Contratados</span></div>
               <div><span class="value conv">{{ conversion(r) }}</span><span class="label">Conversión</span></div>
             </div>
@@ -155,6 +156,11 @@ export class RecruitersPage {
   }
 
   invite(): void {
-    openSidePanel<UserPanel, UserPanelData>(this.dialog, UserPanel, { user: null, clients: [], myId: this.session.me()?.id ?? '' });
+    openSidePanel<UserPanel, UserPanelData>(this.dialog, UserPanel, {
+      user: null,
+      clients: [],
+      myId: this.session.me()?.id ?? '',
+      fixedRole: 'recruiter',
+    });
   }
 }

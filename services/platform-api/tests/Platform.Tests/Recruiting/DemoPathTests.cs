@@ -46,7 +46,7 @@ public sealed class DemoPathTests(ApiFactory factory) : ApiTest(factory)
             Factory.Storage.Put(key, 1000, "application/pdf");
             var doc = await BodyOf(await admin.PostAsJsonAsync($"/v1/people/{personId}/documents",
                 new { documentTypeId = types[code], storageKey = key, originalFilename = $"{code}.pdf", issuedAt = (string?)null, expiresAt = (string?)null }));
-            Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/v1/documents/{doc.GetProperty("id").GetGuid()}/validate", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"/v1/documents/{doc.GetProperty("id").GetGuid()}/validate", new { seenStatus = "delivered" })).StatusCode);
         }
         var after = await BodyOf(await admin.GetAsync($"/v1/people/{personId}/documents"));
         Assert.NotEqual(before, after.GetProperty("completeness").GetString());
@@ -94,6 +94,9 @@ public sealed class DemoPathTests(ApiFactory factory) : ApiTest(factory)
             .GetProperty("id").GetGuid();
         var laura = await WithDb(db => db.AddUser(UserRole.Client, "Laura (HEB)", clientId: heb.Uid));
         var portal = Client(laura.AuthUid);
+        // PLAN D128: the client accepts her aviso before the portal answers.
+        Assert.Equal(HttpStatusCode.OK, (await portal.PostAsJsonAsync("/v1/client-portal/privacy-notice",
+            new { version = 1, dataUse = true, clientTransfer = false, talentPool = false })).StatusCode);
 
         // 1. The recruiter captures the candidate with an email → the invitation to the Candidates app goes out.
         var recruiter = Client(monica.AuthUid);
@@ -110,7 +113,10 @@ public sealed class DemoPathTests(ApiFactory factory) : ApiTest(factory)
         // 2. The candidate signs in with that email and uploads her INE from the Candidates app.
         var candidate = AsEmail(email);
         Assert.Equal("candidate", (await BodyOf(await candidate.PostAsync("/v1/me/sessions", null))).GetProperty("role").GetString());
-        var ine = (await BodyOf(await candidate.GetAsync("/v1/candidate-portal/documents"))).GetProperty("items").EnumerateArray()
+        // She accepts the aviso de privacidad and authorizes the company to see her data once selected (PLAN D129).
+        Assert.Equal(HttpStatusCode.OK, (await candidate.PostAsJsonAsync("/v1/candidate-portal/privacy-notice",
+            new { version = 1, dataUse = true, clientTransfer = true, talentPool = false })).StatusCode);
+        var ine = (await BodyOf(await candidate.GetAsync("/v1/candidate-portal/documents"))).GetProperty("checklists")[0].GetProperty("checklist").GetProperty("items").EnumerateArray()
             .Single(i => i.GetProperty("code").GetString() == "INE").GetProperty("documentTypeId").GetGuid();
         var presign = await BodyOf(await candidate.PostAsJsonAsync("/v1/files/presign-upload",
             new { personId, documentTypeId = ine, fileName = "ine-frente.jpg", contentType = "image/jpeg", sizeBytes = 350_000 }));
@@ -124,17 +130,17 @@ public sealed class DemoPathTests(ApiFactory factory) : ApiTest(factory)
         var checklist = await BodyOf(await recruiter.GetAsync($"/v1/people/{personId}/documents"));
         var current = checklist.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("code").GetString() == "INE").GetProperty("current");
         Assert.Equal("delivered", current.GetProperty("status").GetString());
-        Assert.Equal(HttpStatusCode.OK, (await recruiter.PostAsync($"/v1/documents/{current.GetProperty("id").GetGuid()}/validate", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await recruiter.PostAsJsonAsync($"/v1/documents/{current.GetProperty("id").GetGuid()}/validate", new { seenStatus = "delivered" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await recruiter.PostAsJsonAsync($"/v1/candidates/{candidateId}/stage", new { stage = "suitable" })).StatusCode);
 
         var seen = Assert.Single((await BodyOf(await portal.GetAsync($"/v1/client-portal/openings/{vacanteId}")))
             .GetProperty("candidates").EnumerateArray());
         Assert.True(seen.GetProperty("isIdentified").GetBoolean());
-        Assert.Equal("LEAL GARZA ROSA", seen.GetProperty("name").GetString());
+        Assert.Equal("Rosa Leal Garza", seen.GetProperty("name").GetString());
         Assert.NotEqual("0.00", seen.GetProperty("documentsCompleteness").GetString());
         var mine = Assert.Single((await BodyOf(await candidate.GetAsync("/v1/candidate-portal/applications"))).EnumerateArray());
         Assert.Equal("selected", mine.GetProperty("outcome").GetString());
-        Assert.Equal("validated", (await BodyOf(await candidate.GetAsync("/v1/candidate-portal/documents"))).GetProperty("items")
+        Assert.Equal("validated", (await BodyOf(await candidate.GetAsync("/v1/candidate-portal/documents"))).GetProperty("checklists")[0].GetProperty("checklist").GetProperty("items")
             .EnumerateArray().Single(i => i.GetProperty("code").GetString() == "INE").GetProperty("current").GetProperty("status").GetString());
     }
 }

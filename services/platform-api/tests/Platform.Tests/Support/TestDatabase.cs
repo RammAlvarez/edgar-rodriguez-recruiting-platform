@@ -22,7 +22,7 @@ public static class TestDatabase
 
     /// <summary>
     /// Empties every table of schema <c>platform</c> except the migrations history, then puts back the reference
-    /// catalogs the migrations insert (banks, document types, zones, …) as a fresh installation has them.
+    /// catalogs the migrations insert (banks, document types, zones, …) and version 1 of the avisos de privacidad as a fresh installation has them.
     /// </summary>
     public static async Task TruncateAsync()
     {
@@ -43,7 +43,7 @@ public static class TestDatabase
             END $$;
             """;
         await command.ExecuteNonQueryAsync();
-        command.CommandText = ReferenceDataSql.Up + PayrollSql.PayConcepts;
+        command.CommandText = ReferenceDataSql.Up + ReferenceDataSql.DocumentTypeScopes + ReferenceDataSql.Reasons + PayrollSql.PayConcepts + PrivacySql.Notices;
         await command.ExecuteNonQueryAsync();
     }
 

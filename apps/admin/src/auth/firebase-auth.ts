@@ -3,6 +3,7 @@ import { initializeApp } from 'firebase/app';
 import {
   type Auth,
   browserLocalPersistence,
+  confirmPasswordReset,
   connectAuthEmulator,
   getAuth,
   onIdTokenChanged,
@@ -10,12 +11,17 @@ import {
   setPersistence,
   signInWithEmailAndPassword,
   signOut,
+  verifyPasswordResetCode,
 } from 'firebase/auth';
 
 /** Admin app sign-in: email + password (TOTP MFA arrives in slice S12). The only admin file that imports Firebase. */
 export interface PasswordAuthProvider extends AuthProvider {
   signInWithPassword(email: string, password: string): Promise<void>;
   sendPasswordReset(email: string): Promise<void>;
+  /** The email a password-setup code belongs to; throws a SignInError when the code is used or expired (PLAN D113). */
+  checkPasswordSetupCode(code: string): Promise<string>;
+  /** Sets the password with that code. */
+  setPassword(code: string, password: string): Promise<void>;
 }
 
 const MESSAGES: Record<string, string> = {
@@ -27,6 +33,9 @@ const MESSAGES: Record<string, string> = {
   'auth/user-disabled': 'Tu cuenta está desactivada. Contacta al administrador.',
   'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
   'auth/network-request-failed': 'Sin conexión. Revisa tu internet e inténtalo de nuevo.',
+  'auth/expired-action-code': 'El enlace venció. Pide a quien te invitó que te reenvíe la invitación.',
+  'auth/invalid-action-code': 'Este enlace ya se usó o no es válido. Pide a quien te invitó que te reenvíe la invitación.',
+  'auth/weak-password': 'La contraseña debe tener al menos 8 caracteres.',
 };
 
 const toSignInError = (e: unknown) =>
@@ -57,6 +66,20 @@ export function createFirebaseAuth(config: RuntimeConfig): PasswordAuthProvider 
     async signInWithPassword(email, password) {
       try {
         await signInWithEmailAndPassword(auth, email, password);
+      } catch (e) {
+        throw toSignInError(e);
+      }
+    },
+    async checkPasswordSetupCode(code) {
+      try {
+        return await verifyPasswordResetCode(auth, code);
+      } catch (e) {
+        throw toSignInError(e);
+      }
+    },
+    async setPassword(code, password) {
+      try {
+        await confirmPasswordReset(auth, code, password);
       } catch (e) {
         throw toSignInError(e);
       }

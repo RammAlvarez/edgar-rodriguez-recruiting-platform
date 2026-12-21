@@ -14,9 +14,11 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { prompt } from '../openings/prompt-dialog';
+import { noteLink, pastedLink } from './note-link';
 
 export interface NoteDraft {
   readonly html: string;
@@ -34,18 +36,20 @@ type Control = 'h1' | 'h2' | 'h3' | 'bold' | 'italic' | 'ordered' | 'bullet' | '
   imports: [MatButton, MatIconButton, MatIcon, MatTooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- mousedown would move the focus (and the caret) out of the editor: on an empty note H1–H3 then left an empty heading
+    <!-- mousedown would move the focus (and the caret) out of the editor: on an empty note a heading then left an empty heading
          and the typing went to the paragraph after it (demo run, 2026-11-25). Keyboard use is unaffected. -->
     <div class="toolbar" role="toolbar" aria-label="Formato" (mousedown)="$event.preventDefault()">
       @for (c of controls; track c.id) {
-        <button matIconButton type="button" [attr.aria-label]="c.label" [matTooltip]="c.label" [attr.aria-pressed]="active()[c.id]"
-                [class.on]="active()[c.id]" (click)="apply(c.id)">
-          @if (c.text) {
-            <span class="heading">{{ c.text }}</span>
-          } @else {
+        @if (c.text) {
+          <!-- Headings by name, not «H1 H2 H3» (UX inspection 2026-12-19). -->
+          <button matButton type="button" class="heading" [matTooltip]="c.label" [attr.aria-pressed]="active()[c.id]"
+                  [class.on]="active()[c.id]" (click)="apply(c.id)">{{ c.text }}</button>
+        } @else {
+          <button matIconButton type="button" [attr.aria-label]="c.label" [matTooltip]="c.label" [attr.aria-pressed]="active()[c.id]"
+                  [class.on]="active()[c.id]" (click)="apply(c.id)">
             <mat-icon fontSet="material-symbols-outlined">{{ c.icon }}</mat-icon>
-          }
-        </button>
+          </button>
+        }
       }
     </div>
     <div #host class="editor" [attr.aria-label]="'Nota'"></div>
@@ -70,7 +74,8 @@ type Control = 'h1' | 'h2' | 'h3' | 'bold' | 'italic' | 'ordered' | 'bullet' | '
       background: var(--mat-sys-secondary-container);
     }
     .heading {
-      font: var(--mat-sys-label-large);
+      min-width: 0;
+      padding: 0 10px;
       font-weight: 700;
     }
     .editor {
@@ -100,6 +105,7 @@ export class NoteEditor {
   readonly cancelled = output<void>();
 
   private readonly dialog = inject(MatDialog);
+  private readonly snack = inject(MatSnackBar);
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('host');
   private editor: Editor | null = null;
 
@@ -108,9 +114,9 @@ export class NoteEditor {
   readonly active = signal<Record<Control, boolean>>({ h1: false, h2: false, h3: false, bold: false, italic: false, ordered: false, bullet: false, link: false });
 
   readonly controls: readonly { id: Control; label: string; text?: string; icon?: string }[] = [
-    { id: 'h1', label: 'Título 1', text: 'H1' },
-    { id: 'h2', label: 'Título 2', text: 'H2' },
-    { id: 'h3', label: 'Título 3', text: 'H3' },
+    { id: 'h1', label: 'Título (encabezado grande)', text: 'Título' },
+    { id: 'h2', label: 'Subtítulo (encabezado mediano)', text: 'Subtítulo' },
+    { id: 'h3', label: 'Sección (encabezado pequeño)', text: 'Sección' },
     { id: 'bold', label: 'Negritas', icon: 'format_bold' },
     { id: 'italic', label: 'Cursiva', icon: 'format_italic' },
     { id: 'ordered', label: 'Lista numerada', icon: 'format_list_numbered' },
@@ -141,6 +147,16 @@ export class NoteEditor {
             },
           }),
         ],
+        // Audit E-16: a pasted web address becomes a link right away (autolink alone waits for a space).
+        editorProps: {
+          handlePaste: (_view, event) => {
+            const text = event.clipboardData?.getData('text/plain');
+            const href = pastedLink(text);
+            if (!href || !this.editor) return false;
+            this.editor.chain().focus().insertContent({ type: 'text', text: text!.trim(), marks: [{ type: 'link', attrs: { href } }] }).run();
+            return true;
+          },
+        },
         onTransaction: () => this.refresh(),
       });
       this.refresh();
@@ -201,7 +217,16 @@ export class NoteEditor {
           return;
         }
         const url = await prompt(this.dialog, { title: 'Agregar hipervínculo', label: 'URL', confirm: 'Aplicar', kind: 'text' });
-        if (url) e.chain().focus().extendMarkRange('link').setLink({ href: /^(https?:|mailto:)/i.test(url) ? url : `https://${url}` }).run();
+        if (!url) return;
+        // Audit E-16: «https://» added when missing; a refused link is said, not dropped in silence.
+        const link = noteLink(url);
+        if ('error' in link) {
+          this.snack.open(link.error, undefined, { duration: 5000 });
+          return;
+        }
+        if (e.state.selection.empty && !e.isActive('link'))
+          e.chain().focus().insertContent({ type: 'text', text: url.trim(), marks: [{ type: 'link', attrs: { href: link.href } }] }).run();
+        else e.chain().focus().extendMarkRange('link').setLink({ href: link.href }).run();
         return;
       }
     }

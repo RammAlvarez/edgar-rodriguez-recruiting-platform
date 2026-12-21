@@ -24,4 +24,10 @@ public interface IAuthProvider
 
     /// <summary>A one-time link the user opens to set their password (admin app, email/password sign-in).</summary>
     Task<string> CreatePasswordSetupLinkAsync(string email, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The one-time code of a password setup, for the admin app's own «Define tu contraseña» page, which confirms it
+    /// through the app's auth adapter (PLAN D113); <c>null</c> when the provider's link carries no code.
+    /// </summary>
+    Task<string?> CreatePasswordSetupCodeAsync(string email, CancellationToken cancellationToken);
 }

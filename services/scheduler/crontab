@@ -5,3 +5,5 @@
 5    8 * * *  /usr/local/bin/run-job status-roll
 0    9 * * *  /usr/local/bin/run-job document-expiry
 0   14 * * *  /usr/local/bin/run-job notifications-digest
+0   15 * * *  /usr/local/bin/run-job client-digest
+0   16 * * *  /usr/local/bin/run-job interview-reminders

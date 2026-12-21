@@ -13,8 +13,12 @@ using Platform.Recruiting.Openings;
 namespace Platform.Recruiting.Recruiters;
 
 /// <summary>KPIs of a recruiter card; the UI derives % conversión = contratados / presentados (SPEC §4.4, report 1).</summary>
+/// <summary>
+/// A recruiter's card (PLAN D149): <see cref="CandidatesCaptured"/> the applications she owns, <see cref="CandidatesPresented"/> those
+/// that ever reached Apto, <see cref="CandidatesHired"/> the hires; conversion = contratados ÷ presentados.
+/// </summary>
 public sealed record RecruiterSummaryDto(Guid Id, string DisplayName, string Email, string? Phone, bool IsActive,
-    int OpeningsAssigned, int CandidatesPresented, int CandidatesSuitable, int CandidatesHired);
+    int OpeningsAssigned, int CandidatesCaptured, int CandidatesPresented, int CandidatesHired);
 
 public sealed record RecruiterAssignmentDto(Guid OpeningId, string DisplayName, bool IsLead, DateOnly AssignedAt, OpeningStatus Status,
     int DaysOpen, int Candidates);
@@ -42,7 +46,8 @@ public static class RecruiterEndpoints
         g.MapPost("/{id:guid}/openings", async (Guid id, AssignOpeningsRequest r, DbContext db, RequestContext ctx, IClock clock,
                 CancellationToken ct) =>
             {
-                if (!await OpeningRules.IsActiveRecruiter(db, id, ct))
+                await using var tx = await db.Database.BeginTransactionAsync(ct);
+                if (!await OpeningRules.IsActiveRecruiter(db, id, ct, locking: true))
                     return ApiResults.NotFound("El reclutador no existe o está inactivo.");
                 var ids = r.OpeningIds.Distinct().ToList();
                 var openings = await db.Set<JobOpening>().Include(o => o.Recruiters).Where(o => ids.Contains(o.Uid)).ToListAsync(ct);
@@ -50,7 +55,6 @@ public static class RecruiterEndpoints
                     return ApiResults.Validation(new Dictionary<string, string[]> { ["openingIds"] = ["Una de las vacantes no existe."] });
                 if (openings.FirstOrDefault(o => !OpeningRules.Active.Contains(o.Status)) is not null)
                     return ApiResults.Conflict("Solo se asignan vacantes abiertas o en proceso.");
-                await using var tx = await db.Database.BeginTransactionAsync(ct);
                 foreach (var o in openings)
                 {
                     if (r.Role == AssignmentRole.Lead)
@@ -81,7 +85,8 @@ public static class RecruiterEndpoints
         await users.OrderBy(u => u.DisplayName).Select(u => new RecruiterSummaryDto(u.Uid, u.DisplayName, u.Email, u.Phone, u.IsActive,
                 db.Set<JobOpeningRecruiter>().Count(r => r.UserId == u.Uid),
                 db.Set<Candidate>().Count(c => c.RecruiterId == u.Uid),
-                db.Set<Candidate>().Count(c => c.RecruiterId == u.Uid && c.IsSuitable == true),
+                db.Set<Candidate>().Count(c => c.RecruiterId == u.Uid && (c.IsSuitable == true || db.Set<CandidateStageChange>()
+                    .Any(h => h.CandidateId == c.Uid && (h.ToStage == CandidateStage.Suitable || h.ToStage == CandidateStage.Hired)))),
                 db.Set<Candidate>().Count(c => c.RecruiterId == u.Uid && c.IsHired)))
             .ToListAsync(ct);
 
