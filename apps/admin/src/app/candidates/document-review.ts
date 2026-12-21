@@ -3,8 +3,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiError, apiMessage } from '@platform/api-client';
 import type { ChecklistItem } from '@platform/ui/document-checklist';
-import { PeopleRepository } from '../data/recruiting-repositories';
-import { prompt } from '../openings/prompt-dialog';
+import { CandidatesRepository, PeopleRepository } from '../data/recruiting-repositories';
+import { chooseReason, prompt } from '../openings/prompt-dialog';
 
 /**
  * «Validar» and «Rechazar» on a checklist row (candidate profile and employee record). Validating a type that expires asks
@@ -19,6 +19,7 @@ export class DocumentReview {
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   private readonly people = inject(PeopleRepository);
+  private readonly candidates = inject(CandidatesRepository);
 
   async validate(item: ChecklistItem, reload: () => void): Promise<void> {
     const d = item.current;
@@ -46,17 +47,18 @@ export class DocumentReview {
   async reject(item: ChecklistItem, reload: () => void, toCandidate = true): Promise<void> {
     const d = item.current;
     if (!d) return;
-    const reason = await prompt(this.dialog, {
+    // PLAN D147: a motivo of «Motivos de rechazo de documento»; «Otro» asks for the text the person reads.
+    const choice = await chooseReason(this.dialog, {
       title: `Rechazar ${item.nameEs}`,
-      label: 'Motivo',
       confirm: 'Rechazar',
-      kind: 'text',
+      reasons: await this.candidates.reasons('document_rejection').catch(() => []),
       destructive: true,
       maxLength: 300,
+      hint: 'La persona lo verá.',
     });
-    if (!reason) return;
+    if (!choice) return;
     await this.run(
-      () => this.people.reject(d, reason),
+      () => this.people.reject(d, choice.reason, choice.reasonId),
       (r) =>
         !toCandidate
           ? 'Documento rechazado'

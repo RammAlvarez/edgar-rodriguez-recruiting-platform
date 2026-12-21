@@ -76,10 +76,11 @@ public sealed record CreateCandidateRequest(Guid? PersonId, PersonRequest? Perso
 public sealed record UpdateCandidateRequest(CandidateSource? Source, decimal? OfferedSalary, string? Comments, string? ReferredBy = null);
 
 /// <summary>
-/// A Kanban move. <see cref="Reason"/> for No apto / Descartado and for a move out of Contratado (PLAN D109), <see cref="HiredAt"/>
-/// (fecha de ingreso) for Contratado.
+/// A Kanban move. No apto / Descartado take a motivo of their catalog (<see cref="ReasonId"/>, PLAN D147; «Otro» with the text
+/// in <see cref="Reason"/>; a bare text is kept as it is). <see cref="Reason"/> also explains a move out of Contratado (PLAN D109)
+/// or out of a decision (D132). <see cref="HiredAt"/> (fecha de ingreso) for Contratado.
 /// </summary>
-public sealed record MoveStageRequest(CandidateStage Stage, string? Reason, DateOnly? HiredAt);
+public sealed record MoveStageRequest(CandidateStage Stage, string? Reason, DateOnly? HiredAt, Guid? ReasonId = null);
 
 /// <summary>
 /// The moved candidate and the vacante's counters, for the toast "HEB – Auxiliar de limpieza: 2 de 3 cubiertas".
@@ -219,7 +220,8 @@ internal sealed class MoveStageRequestValidator : AbstractValidator<MoveStageReq
     {
         RuleFor(r => r.Stage).IsInEnum();
         RuleFor(r => r.Reason).Must(x => x.Clean() is not null)
-            .When(r => r.Stage is CandidateStage.NotSuitable or CandidateStage.Discarded).WithMessage(CandidateMessages.ReasonRequired);
+            .When(r => r.Stage is CandidateStage.NotSuitable or CandidateStage.Discarded && r.ReasonId is null)
+            .WithMessage(CandidateMessages.ReasonRequired);
         RuleFor(r => r.Reason).OptionalText(500);
         RuleFor(r => r.HiredAt).NotNull().When(r => r.Stage == CandidateStage.Hired).WithMessage(CandidateMessages.HiredAtRequired);
     }

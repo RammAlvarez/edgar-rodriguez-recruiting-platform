@@ -1747,6 +1747,137 @@
         }
       }
     },
+    "/v1/catalogs/reasons": {
+      "post": {
+        "tags": [
+          "Catalogs"
+        ],
+        "operationId": "CreateReason",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReasonDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/catalogs/reasons/{id}": {
+      "put": {
+        "tags": [
+          "Catalogs"
+        ],
+        "operationId": "UpdateReason",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReasonDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/clients": {
       "get": {
         "tags": [
@@ -11392,7 +11523,8 @@
           "holidays",
           "banks",
           "documentTypes",
-          "documentTemplates"
+          "documentTemplates",
+          "reasons"
         ],
         "type": "object",
         "properties": {
@@ -11442,6 +11574,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DocumentTemplateDto"
+            }
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReasonDto"
             }
           }
         }
@@ -14670,6 +14808,13 @@
               "string"
             ],
             "format": "date"
+          },
+          "reasonId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -18444,6 +18589,83 @@
           }
         }
       },
+      "ReasonDto": {
+        "required": [
+          "id",
+          "kind",
+          "nameEs",
+          "sortOrder",
+          "isActive",
+          "isOther",
+          "isSystem"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ReasonKind"
+          },
+          "nameEs": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "isOther": {
+            "type": "boolean"
+          },
+          "isSystem": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReasonKind": {
+        "enum": [
+          "not_suitable",
+          "discarded",
+          "document_rejection",
+          "client_decline"
+        ]
+      },
+      "ReasonRequest": {
+        "required": [
+          "kind",
+          "nameEs",
+          "sortOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ReasonKind"
+          },
+          "nameEs": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
       "ReceiveCardRequest": {
         "required": [
           "cardNumber"
@@ -19047,7 +19269,10 @@
         "type": "object",
         "properties": {
           "reason": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "seenStatus": {
             "oneOf": [
@@ -19058,6 +19283,13 @@
                 "$ref": "#/components/schemas/DocumentStatus"
               }
             ]
+          },
+          "reasonId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

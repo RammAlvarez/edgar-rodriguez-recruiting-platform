@@ -34,7 +34,9 @@ public static class CatalogEndpoints
                 (await db.Set<Bank>().OrderBy(b => b.SpeiCode).ToListAsync(ct)).Select(BankDto.From).ToList(),
                 (await db.Set<DocumentType>().OrderBy(d => d.SortOrder).ToListAsync(ct)).Select(DocumentTypeDto.From).ToList(),
                 (await db.Set<DocumentTemplate>().Include(t => t.Items).OrderBy(t => t.NameEs).ToListAsync(ct))
-                    .Select(DocumentTemplateDto.From).ToList())))
+                    .Select(DocumentTemplateDto.From).ToList(),
+                (await db.Set<Reason>().OrderBy(r => r.Kind).ThenBy(r => r.SortOrder).ThenBy(r => r.NameEs).ToListAsync(ct))
+                    .Select(ReasonDto.From).ToList())))
             .WithName("GetCatalogs")
             .RequireAccess(AccessRule.ForRoles(UserRole.Administrator, UserRole.Recruiter));
 
@@ -46,6 +48,7 @@ public static class CatalogEndpoints
         MapBanks(g);
         MapDocumentTypes(g);
         MapDocumentTemplates(g);
+        MapReasons(g);
         return v1;
     }
 
@@ -322,6 +325,44 @@ public static class CatalogEndpoints
             }
             return await db.SaveOrConflictAsync(() => TypedResults.Ok(DocumentTemplateDto.From(t)), conflict, ct, tx);
         }).Mutation<DocumentTemplateRequest, DocumentTemplateDto>("UpdateDocumentTemplate");
+    }
+
+    /// <summary>
+    /// PLAN D147: the four reason catalogs. Names are unique per list ignoring case, accents and spaces (400 on <c>nameEs</c>); a row
+    /// the platform uses (<see cref="Reason.Code"/>) keeps its name and stays active, only its order changes.
+    /// </summary>
+    private static void MapReasons(RouteGroupBuilder g)
+    {
+        static async Task<IResult?> DuplicateReason(DbContext db, ReasonKind kind, string name, Guid? except, CancellationToken ct)
+        {
+            var key = SearchText.Key(name);
+            var names = await db.Set<Reason>().Where(r => r.Kind == kind && r.Uid != except).Select(r => r.NameEs).ToListAsync(ct);
+            return names.Any(n => SearchText.Key(n) == key)
+                ? ApiResults.Validation(new Dictionary<string, string[]> { ["nameEs"] = [Reasons.Duplicate] })
+                : null;
+        }
+
+        g.MapPost("/reasons", async (ReasonRequest r, DbContext db, CancellationToken ct) =>
+        {
+            if (await DuplicateReason(db, r.Kind, r.NameEs, null, ct) is { } duplicate)
+                return duplicate;
+            var reason = new Reason { Kind = r.Kind, NameEs = r.NameEs.Trim(), SortOrder = r.SortOrder, IsActive = r.IsActive };
+            db.Add(reason);
+            return await db.SaveOrConflictAsync(() => TypedResults.Ok(ReasonDto.From(reason)), Reasons.Duplicate, ct);
+        }).Mutation<ReasonRequest, ReasonDto>("CreateReason");
+
+        g.MapPut("/reasons/{id:guid}", async (Guid id, ReasonRequest r, DbContext db, CancellationToken ct) =>
+        {
+            if (await db.Set<Reason>().SingleOrDefaultAsync(x => x.Uid == id, ct) is not { } reason)
+                return ApiResults.NotFound("El motivo no existe.");
+            var name = r.NameEs.Trim();
+            if (reason.Code is not null && (name != reason.NameEs || !r.IsActive))
+                return ApiResults.Validation(new Dictionary<string, string[]> { ["nameEs"] = [Reasons.SystemFixed] });
+            if (await DuplicateReason(db, reason.Kind, name, id, ct) is { } duplicate)
+                return duplicate;
+            (reason.NameEs, reason.SortOrder, reason.IsActive) = (name, r.SortOrder, r.IsActive);
+            return await db.SaveOrConflictAsync(() => TypedResults.Ok(ReasonDto.From(reason)), Reasons.Duplicate, ct);
+        }).Mutation<ReasonRequest, ReasonDto>("UpdateReason");
     }
 
     private static async Task<IResult?> UnknownTypes(DbContext db, DocumentTemplateRequest r, CancellationToken ct)

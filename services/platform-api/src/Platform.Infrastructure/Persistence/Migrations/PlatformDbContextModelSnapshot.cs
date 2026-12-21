@@ -68,6 +68,7 @@ namespace Platform.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "period_type", new[] { "weekly", "biweekly" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "permission_module", new[] { "recruiting", "recruiting_reports", "payroll_prepayroll", "payroll_attendance", "payroll_incidents", "payroll_staff", "payroll_payment_files", "payroll_card_requests", "users" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "privacy_audience", new[] { "candidate", "client" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "reason_kind", new[] { "not_suitable", "discarded", "document_rejection", "client_decline" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "registration_bank", new[] { "banorte", "banregio" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "user_role", new[] { "administrator", "recruiter", "client" });
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
@@ -1360,6 +1361,86 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_holidays_date");
 
                     b.ToTable("holidays", "platform");
+                });
+
+            modelBuilder.Entity("Platform.Core.Catalogs.Reason", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<ReasonKind>("Kind")
+                        .HasColumnType("platform.reason_kind")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("NameEs")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name_es");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<Guid>("Uid")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reasons");
+
+                    b.HasAlternateKey("Uid")
+                        .HasName("ak_reasons_uid");
+
+                    b.HasIndex("Kind", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reasons_kind_code")
+                        .HasFilter("code IS NOT NULL");
+
+                    b.HasIndex("Kind", "NameEs")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reasons_kind_name_es");
+
+                    b.ToTable("reasons", "platform", t =>
+                        {
+                            t.HasCheckConstraint("ck_reasons_code", "code IS NULL OR code ~ '^[A-Z][A-Z0-9_]*$'");
+                        });
                 });
 
             modelBuilder.Entity("Platform.Core.Catalogs.Zone", b =>

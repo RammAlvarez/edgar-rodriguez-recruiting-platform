@@ -19,6 +19,8 @@ export interface CatalogField {
   readonly payrollOnly?: boolean;
   /** Kept in the form (an edit sends the stored value back) but not shown: set by {@link catalogsFor}. */
   readonly hidden?: boolean;
+  /** Read-only on a row the platform uses (`isSystem`, PLAN D147): its name and «Activo» never change. */
+  readonly systemFixed?: boolean;
 }
 
 export interface CatalogColumn {
@@ -58,6 +60,37 @@ export const DOCUMENT_TYPE_SCOPE: Record<string, string> = { both: 'Ambos', cand
 
 const yesNo = (key: string) => (r: Row) => (r[key] ? 'Sí' : 'No');
 const active: CatalogField = { key: 'isActive', label: 'Activo', type: 'toggle', default: true };
+
+/** PLAN D147: the lists of motivos, one per `ReasonKind`. */
+export type ReasonKind = 'not_suitable' | 'discarded' | 'document_rejection' | 'client_decline';
+
+/** «Pide el texto» for «Otro»; «Lo usa la plataforma» for the rows the platform writes itself (name and «Activo» fixed). */
+export function reasonUse(r: Row): string {
+  return r['isOther'] ? 'Pide escribir el motivo' : r['isSystem'] ? 'Lo usa la plataforma' : '';
+}
+
+/** One reason catalog tab (PLAN D147): the rows of its kind; the kind travels as a hidden field. */
+function reasonCatalog(key: string, kind: ReasonKind, label: string): CatalogDef {
+  return {
+    key,
+    label,
+    path: 'reasons',
+    singular: 'motivo',
+    rows: (c) => (c.reasons as unknown as Row[]).filter((r) => r['kind'] === kind),
+    columns: [
+      { key: 'nameEs', label: 'Motivo' },
+      { key: 'sortOrder', label: 'Orden', numeric: true },
+      { key: 'isSystem', label: 'Uso', format: reasonUse },
+    ],
+    fields: [
+      { key: 'kind', label: 'Lista', type: 'text', default: kind, hidden: true },
+      { key: 'nameEs', label: 'Nombre', type: 'text', required: true, systemFixed: true },
+      { key: 'sortOrder', label: 'Orden', type: 'number', required: true, default: 1 },
+      { ...active, systemFixed: true },
+    ],
+    hasActive: true,
+  };
+}
 
 export const CATALOGS: readonly CatalogDef[] = [
   {
@@ -199,6 +232,10 @@ export const CATALOGS: readonly CatalogDef[] = [
     ],
     hasActive: true,
   },
+  reasonCatalog('notSuitableReasons', 'not_suitable', 'Motivos de No apto'),
+  reasonCatalog('discardedReasons', 'discarded', 'Motivos de Descartado'),
+  reasonCatalog('documentRejectionReasons', 'document_rejection', 'Motivos de rechazo de documento'),
+  reasonCatalog('clientDeclineReasons', 'client_decline', 'Motivos de «No me interesa» (cliente)'),
   {
     key: 'holidays',
     label: 'Días festivos',

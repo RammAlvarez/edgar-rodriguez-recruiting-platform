@@ -231,11 +231,22 @@ public static class CandidateEndpoints
         var undoesHire = c.Stage == CandidateStage.Hired;
         if (undoesHire && ctx.RequiredPrincipal.Role != UserRole.Administrator)
             return ApiResults.Forbidden(CandidateMessages.UndoHireForbidden);
-        if (undoesHire && r.Reason.Clean() is null)
+        var discards = r.Stage is CandidateStage.NotSuitable or CandidateStage.Discarded;
+        // PLAN D147: No apto and Descartado take a motivo of their catalog (or a bare text, kept as it is).
+        Reasons.Choice? chosen = null;
+        if (discards)
+        {
+            var (choice, problem) = await Reasons.ResolveAsync(db,
+                r.Stage == CandidateStage.NotSuitable ? ReasonKind.NotSuitable : ReasonKind.Discarded, r.ReasonId, r.Reason, ct);
+            if (problem is not null)
+                return problem;
+            chosen = choice;
+        }
+        if (undoesHire && !discards && r.Reason.Clean() is null)
             return ApiResults.Validation(new Dictionary<string, string[]> { ["reason"] = [CandidateMessages.UndoHireReasonRequired] });
         // PLAN D132 (audit E-9): reversing a decision needs a reason too; Apto → Contratado is the way forward, not a reversal.
         var reverses = CandidateMessages.IsDecision(c.Stage) && r.Stage != CandidateStage.Hired;
-        if (reverses && r.Reason.Clean() is null)
+        if (reverses && !discards && r.Reason.Clean() is null)
             return ApiResults.Validation(new Dictionary<string, string[]> { ["reason"] = [CandidateMessages.ReverseReasonRequired] });
         if (r.Stage == CandidateStage.Hired)
         {
@@ -247,8 +258,7 @@ public static class CandidateEndpoints
         }
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var discards = r.Stage is CandidateStage.NotSuitable or CandidateStage.Discarded;
-        var reason = discards || undoesHire || reverses ? r.Reason.Clean() : null;
+        var reason = discards ? chosen?.Text : undoesHire || reverses ? r.Reason.Clean() : null;
         db.Add(StageChange(ctx, clock, c, c.Stage, r.Stage, reason));
         c.Stage = r.Stage;
         c.IsSuitable = r.Stage switch

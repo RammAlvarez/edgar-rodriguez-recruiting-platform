@@ -530,6 +530,38 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalogs/reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreateReason"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalogs/reasons/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateReason"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/clients": {
         parameters: {
             query?: never;
@@ -2852,6 +2884,7 @@ export type components = {
             banks: components["schemas"]["BankDto"][];
             documentTypes: components["schemas"]["DocumentTypeDto"][];
             documentTemplates: components["schemas"]["DocumentTemplateDto"][];
+            reasons: components["schemas"]["ReasonDto"][];
         };
         ChecklistItemDto: {
             /** Format: uuid */
@@ -3635,6 +3668,8 @@ export type components = {
             reason: null | string;
             /** Format: date */
             hiredAt: DateKey | null;
+            /** Format: uuid */
+            reasonId?: null | string;
         };
         MoveStageResultDto: {
             candidate: components["schemas"]["CandidateDetailDto"];
@@ -4561,6 +4596,27 @@ export type components = {
         PublishPrivacyNoticeRequest: {
             body: string;
         };
+        ReasonDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ReasonKind"];
+            nameEs: string;
+            /** Format: int32 */
+            sortOrder: number | string;
+            isActive: boolean;
+            isOther: boolean;
+            isSystem: boolean;
+        };
+        /** @enum {unknown} */
+        ReasonKind: "not_suitable" | "discarded" | "document_rejection" | "client_decline";
+        ReasonRequest: {
+            kind: components["schemas"]["ReasonKind"];
+            nameEs: string;
+            /** Format: int32 */
+            sortOrder: number | string;
+            /** @default true */
+            isActive: boolean;
+        };
         ReceiveCardRequest: {
             cardNumber: string;
         };
@@ -4708,8 +4764,10 @@ export type components = {
             cardBank: null | components["schemas"]["RegistrationBank"];
         };
         RejectDocumentRequest: {
-            reason: string;
+            reason: null | string;
             seenStatus?: null | components["schemas"]["DocumentStatus"];
+            /** Format: uuid */
+            reasonId?: null | string;
         };
         RejectPaymentRowRequest: {
             reason: string;
@@ -5299,6 +5357,9 @@ export type PrivacyNoticeVersionDto = components['schemas']['PrivacyNoticeVersio
 export type PrivacyStatusDto = components['schemas']['PrivacyStatusDto'];
 export type ProblemDetails = components['schemas']['ProblemDetails'];
 export type PublishPrivacyNoticeRequest = components['schemas']['PublishPrivacyNoticeRequest'];
+export type ReasonDto = components['schemas']['ReasonDto'];
+export type ReasonKind = components['schemas']['ReasonKind'];
+export type ReasonRequest = components['schemas']['ReasonRequest'];
 export type ReceiveCardRequest = components['schemas']['ReceiveCardRequest'];
 export type RecruiterAssignmentDto = components['schemas']['RecruiterAssignmentDto'];
 export type RecruiterDetailDto = components['schemas']['RecruiterDetailDto'];
@@ -6725,6 +6786,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentTemplateDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CreateReason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReasonDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateReason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReasonDto"];
                 };
             };
             /** @description Bad Request */

@@ -80,12 +80,18 @@ public static class DocumentEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
             .RequireAccess(Staff).Invalidates(Tag, PeopleEndpoints.Tag);
 
-        docs.MapPost("/reject", (Guid id, RejectDocumentRequest r, DbContext db, RequestContext ctx, IClock clock, IPersonScope scope,
+        docs.MapPost("/reject", async (Guid id, RejectDocumentRequest r, DbContext db, RequestContext ctx, IClock clock, IPersonScope scope,
                 IEnumerable<Notifications.ICandidateDocumentListener> listeners, CancellationToken ct) =>
-                Review(db, scope, clock, id, r.SeenStatus, (d, _, _) =>
+            {
+                // PLAN D147: a motivo of the catalog; «Otro» keeps the typed text alone, which is what the person reads.
+                var (choice, problem) = await Catalogs.Reasons.ResolveAsync(db, Catalogs.ReasonKind.DocumentRejection, r.ReasonId, r.Reason, ct,
+                    otherPrefix: false);
+                if (problem is not null)
+                    return problem;
+                return await Review(db, scope, clock, id, r.SeenStatus, (d, _, _) =>
                 {
                     d.Status = DocumentStatus.Rejected;
-                    d.RejectionReason = r.Reason.Trim();
+                    d.RejectionReason = choice!.Text;
                     d.ValidatedBy = ctx.RequiredPrincipal.UserId;
                     d.ValidatedAt = clock.UtcNow;
                     return null;
@@ -97,7 +103,8 @@ public static class DocumentEndpoints
                     foreach (var listener in listeners)
                         emailed |= await listener.RejectedAsync(db, d.PersonId, d.DocumentTypeId, d.RejectionReason!, ct);
                     return emailed;
-                }))
+                });
+            })
             .WithName("RejectDocument").Validate<RejectDocumentRequest>().Produces<PersonDocumentDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
             .RequireAccess(Staff).Invalidates(Tag, PeopleEndpoints.Tag);

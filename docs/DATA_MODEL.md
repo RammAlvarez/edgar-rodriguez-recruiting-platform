@@ -91,6 +91,7 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | `candidate_stage` | `new`, `contacted`, `interview`, `suitable`, `not_suitable`, `hired`, `discarded` |
 | `interview_outcome` | `pending`, `attended`, `no_show`, `cancelled` (PLAN D118, D119) |
 | `document_type_scope` | `both`, `candidate`, `employee` (PLAN D135) |
+| `reason_kind` | `not_suitable`, `discarded`, `document_rejection`, `client_decline` — which list a motivo belongs to (§3.11, PLAN D147) |
 | `opening_event_kind` | `created`, `edited`, `status_changed`, `recruiter_assigned`, `recruiter_removed`, `lead_changed`, `candidate_hired`, `hire_undone` (PLAN D133) |
 | `candidate_source` | `facebook`, `linkedin`, `whatsapp`, `referral`, `job_board`, `other` |
 | `employee_status` | `active`, `vacation`, `sick_leave`, `suspended`, `terminated` — current value, derived from `employee_status_periods` |
@@ -280,10 +281,11 @@ positions_catalog(id, name_es UNIQUE, is_active)                       -- "AUXIL
 education_levels(id, name_es UNIQUE, sort_order, is_active)            -- primaria … maestría
 benefits(id, name_es UNIQUE, is_default, is_active)                    -- "Prestaciones de ley", "Vales de despensa", …
 holidays(id, date UNIQUE, name_es, is_mandatory)                       -- LFT art. 74 (generated per year) + client-specific
+reasons(id, kind reason_kind, name_es, code NULL, sort_order, is_active, UNIQUE(kind, name_es), UNIQUE(kind, code) WHERE code IS NOT NULL)   -- D147: motivos; code = the platform's rows (OTHER, HIRED_ELSEWHERE, OPENING_FILLED, NO_SHOW)
 notifications(id, user_id FK, kind notification_kind, title, body, link, dedupe_key, read_at, emailed_at, created_at)   -- as built (E16, D88); UNIQUE(user_id, dedupe_key)
 ```
 
-Catalog rows are deactivated (`is_active`), never deleted, so past records keep their labels; only `holidays` rows are deleted (a wrong date). `POST /v1/catalogs/holidays/statutory {year}` adds the LFT art. 74 days of a year (fraction IX, election days, by hand).
+Catalog rows are deactivated (`is_active`), never deleted, so past records keep their labels (a motivo is stored as the text shown — `candidates.discard_reason`, `candidate_stage_history.note`, `person_documents.rejection_reason`, `client_candidate_responses.reason` — PLAN D147); only `holidays` rows are deleted (a wrong date). `POST /v1/catalogs/holidays/statutory {year}` adds the LFT art. 74 days of a year (fraction IX, election days, by hand).
 
 ### 3.12 `privacy_notices` and `privacy_notice_acceptances` (PLAN D128, D129)
 

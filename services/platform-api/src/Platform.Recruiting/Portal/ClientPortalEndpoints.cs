@@ -75,7 +75,7 @@ public sealed record ClientCandidateDto(
 public sealed record ClientOpeningTermsDto(string PositionName, int HeadcountRequested, string? Schedule, string? ZoneName,
     decimal? MonthlySalary, IReadOnlyList<string> Benefits, string? EducationLevel);
 
-/// <summary><see cref="ResponseReasons"/>: the motivos of «No me interesa», in order (PLAN D145).</summary>
+/// <summary><see cref="ResponseReasons"/>: the active motivos of «No me interesa», in order (PLAN D145; a catalog since D147).</summary>
 public sealed record ClientOpeningDetailDto(ClientOpeningDto Opening, IReadOnlyList<ClientCandidateDto> Candidates, ClientOpeningTermsDto Terms,
     IReadOnlyList<string> ResponseReasons);
 
@@ -276,6 +276,9 @@ public static class ClientPortalEndpoints
             return ApiResults.Conflict(ResponseClosed);
         var notInterested = r.Kind == ClientResponseKind.NotInterested;
         var reason = notInterested ? r.Reason!.Trim() : null;
+        // PLAN D147: the motivo is one of the active «No me interesa» list, edited in Catálogos.
+        if (notInterested && !(await Reasons.ActiveAsync(db, ReasonKind.ClientDecline, ct)).Any(x => x.NameEs == reason))
+            return ApiResults.Validation(new Dictionary<string, string[]> { ["reason"] = ["Elige el motivo."] });
         var response = new ClientCandidateResponse
         {
             CandidateId = candidate.Uid,
@@ -415,7 +418,8 @@ public static class ClientPortalEndpoints
                 interview?.ScheduledAt, completeness, Response: responses[r.c.Uid].FirstOrDefault(), CanRespond: !cancelled,
                 IsNew: fresh.Contains(r.c.Uid)));
         }
-        return TypedResults.Ok(new ClientOpeningDetailDto(card, candidates, terms, ClientResponses.Reasons));
+        var reasons = (await Reasons.ActiveAsync(db, ReasonKind.ClientDecline, ct)).Select(x => x.NameEs).ToList();
+        return TypedResults.Ok(new ClientOpeningDetailDto(card, candidates, terms, reasons));
     }
 
     /// <summary>"J. R.": first name and paternal surname initials (prototype).</summary>

@@ -20,7 +20,7 @@ public enum ClientResponseKind
     /// <summary>«Agendar entrevista», with optional preferred dates and notes.</summary>
     InterviewRequested,
 
-    /// <summary>«No me interesa», with a motivo from <see cref="ClientResponses.Reasons"/>.</summary>
+    /// <summary>«No me interesa», with a motivo of the «No me interesa» catalog (PLAN D147).</summary>
     NotInterested,
 }
 
@@ -37,7 +37,7 @@ public sealed class ClientCandidateResponse : IStamped
     public Guid ClientUserId { get; set; }
     public ClientResponseKind Kind { get; set; }
 
-    /// <summary>«No me interesa»: one of <see cref="ClientResponses.Reasons"/>.</summary>
+    /// <summary>«No me interesa»: the name of a motivo of the catalog when it was given (PLAN D147).</summary>
     public string? Reason { get; set; }
 
     /// <summary>The text of «Otro».</summary>
@@ -92,8 +92,8 @@ internal sealed class ClientResponseRequestValidator : AbstractValidator<ClientR
         RuleFor(r => r.Kind).IsInEnum().WithMessage("Elige una respuesta.");
         When(r => r.Kind == ClientResponseKind.NotInterested, () =>
         {
-            RuleFor(r => r.Reason).Must(x => x is not null && ClientResponses.Reasons.Contains(x.Trim()))
-                .WithMessage("Elige el motivo.");
+            // Checked against the active catalog by the endpoint (PLAN D147).
+            RuleFor(r => r.Reason).Must(x => x.Clean() is not null).WithMessage("Elige el motivo.");
             RuleFor(r => r.OtherReason).Must(x => x.Clean() is not null).When(r => r.Reason?.Trim() == ClientResponses.Other)
                 .WithMessage("Escribe el motivo.");
         });
@@ -109,18 +109,8 @@ internal sealed class ClientResponseRequestValidator : AbstractValidator<ClientR
 /// </summary>
 public static class ClientResponses
 {
+    /// <summary>The «Otro» motivo's name (a platform row of the catalog, PLAN D147: its name never changes).</summary>
     public const string Other = "Otro";
-
-    /// <summary>The motivos of «No me interesa» (a short list plus «Otro»; owner 2026-12-20).</summary>
-    public static readonly IReadOnlyList<string> Reasons =
-    [
-        "El perfil no se ajusta",
-        "Le falta experiencia",
-        "Sueldo fuera de lo previsto",
-        "Vive lejos o no tiene transporte",
-        "Ya cubrimos la plaza",
-        Other,
-    ];
 
     /// <summary>A candidate the client may answer about: identified (Apto) with the transfer consent, on a vacante not cancelled.</summary>
     public const string NotAvailable = "El candidato no está disponible para responder.";

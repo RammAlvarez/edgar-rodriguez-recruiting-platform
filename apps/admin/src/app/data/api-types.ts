@@ -7,6 +7,7 @@ export type CatalogsDto = S['CatalogsDto'];
 export type ZoneDto = S['ZoneDto'];
 export type BankDto = S['BankDto'];
 export type DocumentTypeDto = S['DocumentTypeDto'];
+export type ReasonDto = S['ReasonDto'];
 export type DocumentTemplateDto = S['DocumentTemplateDto'];
 export type HolidayDto = S['HolidayDto'];
 export type PrivacyNoticeVersionDto = S['PrivacyNoticeVersionDto'];

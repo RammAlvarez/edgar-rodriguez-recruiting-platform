@@ -117,3 +117,18 @@ internal sealed class DocumentTemplateItemConfiguration : IEntityTypeConfigurati
         b.HasOne<DocumentType>().WithMany().HasForeignKey(x => x.DocumentTypeId).HasPrincipalKey(t => t.Uid).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+internal sealed class ReasonConfiguration : IEntityTypeConfiguration<Reason>
+{
+    public void Configure(EntityTypeBuilder<Reason> b)
+    {
+        b.ToTable("reasons", t => t.HasCheckConstraint("ck_reasons_code", "code IS NULL OR code ~ '^[A-Z][A-Z0-9_]*$'"));
+        b.HasIdentityAndUid();
+        b.HasStamps();
+        b.Property(x => x.NameEs).HasMaxLength(120);
+        b.Property(x => x.Code).HasMaxLength(30);
+        b.HasIndex(x => new { x.Kind, x.NameEs }).IsUnique();
+        b.HasIndex(x => new { x.Kind, x.Code }).IsUnique().HasFilter("code IS NOT NULL");
+        b.Property(x => x.IsActive).HasDefaultValue(true).HasSentinel(true);
+    }
+}

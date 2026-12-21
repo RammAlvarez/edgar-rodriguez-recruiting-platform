@@ -2,6 +2,8 @@ import { inject, Injectable } from '@angular/core';
 import { API_CLIENT, liveQuery, uploadPersonDocument } from '@platform/ui';
 import { requiredDocuments } from '@platform/ui/document-status';
 import type {
+  CatalogsDto,
+  ReasonDto,
   ExpiringDocumentDto,
   AssignmentRole,
   CandidateDetailDto,
@@ -33,6 +35,9 @@ import type {
   TimelineEntryDto,
 } from './api-types';
 import type { CandidateStage, OpeningStatus } from './recruiting-labels';
+
+/** PLAN D147: the four reason catalogs. */
+export type ReasonKind = ReasonDto['kind'];
 
 /**
  * The hire warning (PLAN D114): the required documents not in yet (none, rejected or expired) and those delivered that nobody
@@ -240,13 +245,21 @@ export class CandidatesRepository {
     return hireDocumentWarning(list);
   }
 
+  /** `reasonId`: a motivo of the No apto / Descartado catalogs (PLAN D147); `reason` its «Otro» text or another move's motivo. */
   move(
     id: string,
     stage: CandidateStage,
     reason: string | null,
     hiredAt: string | null,
+    reasonId: string | null = null,
   ): Promise<MoveStageResultDto> {
-    return this.api.post(`/v1/candidates/${id}/stage`, { stage, reason, hiredAt });
+    return this.api.post(`/v1/candidates/${id}/stage`, { stage, reason, hiredAt, reasonId });
+  }
+
+  /** The active motivos of a reason catalog, in order (PLAN D147). */
+  async reasons(kind: ReasonKind): Promise<ReasonDto[]> {
+    const catalogs = await this.api.get<CatalogsDto>('/v1/catalogs');
+    return catalogs.reasons.filter((r) => r.kind === kind && r.isActive);
   }
 
   saveNote(
@@ -328,13 +341,18 @@ export class PeopleRepository {
     });
   }
 
-  /** The answer's `candidateEmailed` says whether the candidate was told (PLAN D117). */
+  /**
+   * The answer's `candidateEmailed` says whether the candidate was told (PLAN D117). `reasonId`: a motivo of «Motivos de rechazo de
+   * documento» (PLAN D147); `reason` its «Otro» text.
+   */
   reject(
     document: Pick<PersonDocumentDto, 'id' | 'status'>,
-    reason: string,
+    reason: string | null,
+    reasonId: string | null = null,
   ): Promise<PersonDocumentDto> {
     return this.api.post(`/v1/documents/${document.id}/reject`, {
       reason,
+      reasonId,
       seenStatus: document.status,
     });
   }

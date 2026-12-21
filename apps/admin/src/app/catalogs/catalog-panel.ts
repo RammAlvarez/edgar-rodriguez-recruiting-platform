@@ -9,7 +9,7 @@ import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { PanelState } from '../clients/panel-base';
 import { CatalogsRepository } from '../data/repositories';
-import { type CatalogDef, type Row, toRequest } from './catalog-defs';
+import { type CatalogDef, type CatalogField, type Row, toRequest } from './catalog-defs';
 
 export interface CatalogPanelData {
   readonly def: CatalogDef;
@@ -29,6 +29,9 @@ export interface CatalogPanelData {
           @switch (f.type) {
             @case ('toggle') {
               <mat-slide-toggle [formControlName]="f.key">{{ f.label }}</mat-slide-toggle>
+              @if (fixed(f)) {
+                <p class="hint">Este motivo lo usa la plataforma: su nombre no cambia y siempre está activo.</p>
+              }
             }
             @case ('select') {
               <mat-form-field>
@@ -47,7 +50,7 @@ export interface CatalogPanelData {
             @default {
               <mat-form-field>
                 <mat-label>{{ f.label }}</mat-label>
-                <input matInput [type]="f.type" [formControlName]="f.key" [readonly]="!!data.row && !!f.createOnly" autocomplete="off" />
+                <input matInput [type]="f.type" [formControlName]="f.key" [readonly]="(!!data.row && !!f.createOnly) || fixed(f)" autocomplete="off" />
                 @if (f.hint) {
                   <mat-hint>{{ f.hint }}</mat-hint>
                 }
@@ -70,6 +73,11 @@ export interface CatalogPanelData {
     mat-slide-toggle {
       margin: 4px 0 12px;
     }
+    .hint {
+      margin: 0 0 12px;
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-small);
+    }
   `,
 })
 export class CatalogPanel {
@@ -91,6 +99,15 @@ export class CatalogPanel {
   readonly s = new PanelState(this.form);
   /** Payroll fields hidden from a user without a payroll grant keep their control, so an edit sends them back (D108). */
   readonly shown = this.data.def.fields.filter((f) => !f.hidden);
+
+  constructor() {
+    for (const f of this.data.def.fields) if (this.fixed(f)) this.form.controls[f.key]!.disable();
+  }
+
+  /** A field of a platform row that cannot change (PLAN D147). */
+  fixed(f: CatalogField): boolean {
+    return !!f.systemFixed && !!this.data.row?.['isSystem'];
+  }
 
   save(): Promise<void> {
     return this.s.run(async () => {

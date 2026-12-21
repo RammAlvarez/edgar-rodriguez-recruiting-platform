@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MAT_DIALOG_DATA, type MatDialog, MatDialogActions, MatDialogContent, MatDialogRef, MatDialogTitle } from '@angular/material/dialog';
 import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { MatOption, MatSelect } from '@angular/material/select';
 import { errorMessage } from '@platform/ui';
 
 export interface PromptData {
@@ -132,5 +134,128 @@ export function choose<T extends string>(dialog: MatDialog, data: ChoiceData<T>)
       .open<ChoiceDialog, ChoiceData<T>, string | null>(ChoiceDialog, { data, width: 'min(480px, 100vw)' })
       .afterClosed()
       .subscribe((r) => resolve((r as T | null | undefined) ?? null)),
+  );
+}
+
+/** A motivo of a reason catalog as a dialog offers it (PLAN D147). */
+export interface ReasonOption {
+  readonly id: string;
+  readonly nameEs: string;
+  readonly isOther: boolean;
+}
+
+export interface ReasonData {
+  readonly title: string;
+  readonly body?: string;
+  readonly confirm: string;
+  /** The active motivos of the list, in order; «Otro» last. */
+  readonly reasons: readonly ReasonOption[];
+  /** Preselects the motivo of that name; a text that matches none preselects «Otro» with it. */
+  readonly initial?: string;
+  readonly destructive?: boolean;
+  /** The API's limit for the «Otro» text (500 for motivos; 300 for a document's rejection). */
+  readonly maxLength?: number;
+  readonly hint?: string;
+}
+
+/** What a motivo dialog answers: the catalog row and, for «Otro», the text. */
+export interface ReasonChoice {
+  readonly reasonId: string;
+  readonly reason: string | null;
+}
+
+/** The preselection of {@link ReasonDialog}: the row named `initial`, else «Otro» with it as the text. */
+export function initialReason(reasons: readonly ReasonOption[], initial: string | undefined): { id: string | null; text: string } {
+  if (!initial) return { id: null, text: '' };
+  const named = reasons.find((r) => r.nameEs.toLocaleLowerCase('es-MX') === initial.trim().replace(/\.$/, '').toLocaleLowerCase('es-MX'));
+  if (named) return { id: named.id, text: '' };
+  return { id: reasons.find((r) => r.isOther)?.id ?? null, text: initial };
+}
+
+/** A motivo from a catalog (PLAN D147): No apto, Descartado, the rejection of a document; «Otro» asks for the text. */
+@Component({
+  selector: 'app-reason-dialog',
+  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatButton, MatSelect, MatOption],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h2 mat-dialog-title>{{ data.title }}</h2>
+    <mat-dialog-content>
+      @if (data.body) {
+        <p>{{ data.body }}</p>
+      }
+      <form [formGroup]="form" (ngSubmit)="ok()" id="reason-form" novalidate>
+        <mat-form-field class="field">
+          <mat-label>Motivo</mat-label>
+          <mat-select formControlName="reasonId" cdkFocusInitial>
+            @for (r of data.reasons; track r.id) {
+              <mat-option [value]="r.id">{{ r.nameEs }}</mat-option>
+            }
+          </mat-select>
+          @if (data.hint && !isOther()) {
+            <mat-hint>{{ data.hint }}</mat-hint>
+          }
+          <mat-error>Elige el motivo.</mat-error>
+        </mat-form-field>
+        @if (isOther()) {
+          <mat-form-field class="field">
+            <mat-label>Escribe el motivo</mat-label>
+            <textarea matInput formControlName="text" rows="2"></textarea>
+            @if (data.hint) {
+              <mat-hint>{{ data.hint }}</mat-hint>
+            }
+            <mat-error>{{ textError() }}</mat-error>
+          </mat-form-field>
+        }
+      </form>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button matButton type="button" (click)="ref.close(null)">Cancelar</button>
+      <button matButton="filled" type="submit" form="reason-form" [class.destructive]="data.destructive">{{ data.confirm }}</button>
+    </mat-dialog-actions>
+  `,
+  styles: `
+    .field {
+      width: 100%;
+    }
+  `,
+})
+export class ReasonDialog {
+  readonly data = inject<ReasonData>(MAT_DIALOG_DATA);
+  readonly ref = inject(MatDialogRef<ReasonDialog, ReasonChoice | null>);
+  private readonly start = initialReason(this.data.reasons, this.data.initial);
+  readonly form = new FormGroup({
+    reasonId: new FormControl<string | null>(this.start.id, { validators: [Validators.required] }),
+    text: new FormControl(this.start.text, { nonNullable: true, validators: [Validators.maxLength(this.data.maxLength ?? 500)] }),
+  });
+  private readonly chosen = toSignal(this.form.controls.reasonId.valueChanges, { initialValue: this.start.id });
+  readonly isOther = computed(() => !!this.data.reasons.find((r) => r.id === this.chosen())?.isOther);
+
+  textError(): string | null {
+    return errorMessage(this.form.controls.text);
+  }
+
+  ok(): void {
+    this.form.markAllAsTouched();
+    const id = this.form.controls.reasonId.value;
+    if (!id) return;
+    const text = this.form.controls.text.value.trim();
+    if (this.isOther()) {
+      if (text === '') {
+        this.form.controls.text.setErrors({ required: true });
+        return;
+      }
+      if (this.form.controls.text.invalid) return;
+    }
+    this.ref.close({ reasonId: id, reason: this.isOther() ? text : null });
+  }
+}
+
+/** Resolves to the chosen motivo, or null when cancelled. */
+export function chooseReason(dialog: MatDialog, data: ReasonData): Promise<ReasonChoice | null> {
+  return new Promise((resolve) =>
+    dialog
+      .open<ReasonDialog, ReasonData, ReasonChoice | null>(ReasonDialog, { data, width: 'min(440px, 100vw)' })
+      .afterClosed()
+      .subscribe((r) => resolve(r ?? null)),
   );
 }

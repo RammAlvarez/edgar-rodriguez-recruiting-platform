@@ -5,7 +5,7 @@
  */
 import { as, oobCount, waitForOobLink } from '../lib/api.mjs';
 import { HEB, JUAN, MONICA, VACANTE } from './datos';
-import { URLS, aviso, cerrarTodo, click, correo, expect, fill, marcar, menu, mostrarCorreo, navega, nota, paso, pestana, preparado, test, type Page } from './demo';
+import { URLS, aviso, cerrarTodo, click, correo, expect, fill, marcar, menu, opcion, mostrarCorreo, navega, nota, paso, pestana, preparado, test, type Page } from './demo';
 import { celularDeJuan, monica, portalHeb } from './roles';
 
 const COMPROBANTE_DE_NUEVO = new URL('../fixtures/comprobante-demo.jpg', import.meta.url).pathname;
@@ -49,7 +49,9 @@ test('HU-R6 · Revisar y validar documentos', async ({ demo }) => {
 
   await paso(r, 'Rechazar el comprobante de domicilio, con motivo');
   await click(filaDoc(r, 'Comprobante de domicilio').getByRole('button', { name: 'Rechazar' }));
-  await fill(r.getByRole('dialog').getByLabel('Motivo'), 'La foto salió borrosa; súbelo otra vez, por favor.');
+  // PLAN D147: the motivo comes from «Motivos de rechazo de documento»; «Otro» asks for the text the candidate reads.
+  await opcion(r.getByRole('dialog').getByLabel('Motivo'), 'Otro');
+  await fill(r.getByRole('dialog').getByLabel('Escribe el motivo'), 'La foto salió borrosa; súbelo otra vez, por favor.');
   await click(r.getByRole('dialog').getByRole('button', { name: 'Rechazar' }));
   await aviso(r, 'Documento rechazado. Se envió correo al candidato.');
   await correo(demo, JUAN.correo, 'Revisa tu documento: Comprobante de domicilio');

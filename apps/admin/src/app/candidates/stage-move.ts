@@ -7,7 +7,7 @@ import { Session } from '@platform/ui/session';
 import type { InterviewDto, MoveStageResultDto } from '../data/api-types';
 import { STAGE, type CandidateStage } from '../data/recruiting-labels';
 import { CandidatesRepository } from '../data/recruiting-repositories';
-import { prompt } from '../openings/prompt-dialog';
+import { chooseReason, prompt } from '../openings/prompt-dialog';
 import { InterviewPanel, type InterviewPanelData } from './interview-panel';
 
 const today = () => {
@@ -56,6 +56,16 @@ export function reverseBody(from: CandidateStage, to: CandidateStage, authorized
   return `Pasa de ${STAGE[from].label} a ${STAGE[to].label}.${seen} El motivo queda en el historial.`;
 }
 
+/**
+ * The body of the No apto / Descartado dialog (PLAN D147): what happens, and — when it reverses a decision or undoes a hire — what
+ * that means.
+ */
+export function closingBody(from: CandidateStage, to: CandidateStage, authorized: boolean | undefined): string {
+  const effects = 'Sus entrevistas pendientes se cancelan y se le avisa por correo.';
+  if (from === 'hired') return `Deshace la contratación: la vacante puede volver a quedar en proceso. ${effects}`;
+  return reversesDecision(from, to) ? `${reverseBody(from, to, authorized)} ${effects}` : effects;
+}
+
 /** PLAN D142: the toast's line for the interviews a move to an exit stage called off. */
 export function cancelledInterviewsText(n: number): string {
   return n <= 0 ? '' : n === 1 ? ' Se canceló 1 entrevista pendiente.' : ` Se cancelaron ${n} entrevistas pendientes.`;
@@ -101,8 +111,24 @@ export class StageMove {
   ): Promise<MoveStageResultDto | null> {
     const privacy = transferWarning(to, candidate.clientTransferAuthorized);
     let reason: string | null = null;
+    let reasonId: string | null = null;
     let hiredAt: string | null = null;
-    if (candidate.stage === 'hired' && to !== 'hired') {
+    if (to === 'not_suitable' || to === 'discarded') {
+      // PLAN D147: a motivo of the No apto / Descartado catalog; «Otro» asks for the text.
+      if (candidate.stage === 'hired' && !this.canLeave(candidate.stage)) return null;
+      const reasons = await this.candidates.reasons(to).catch(() => []);
+      const choice = await chooseReason(this.dialog, {
+        title: `${STAGE[to].label}: ${candidate.displayName}`,
+        body: closingBody(candidate.stage, to, candidate.clientTransferAuthorized),
+        confirm: `Marcar como ${STAGE[to].label.toLowerCase()}`,
+        reasons,
+        initial: options.suggestedReason,
+        destructive: candidate.stage === 'hired',
+      });
+      if (choice === null) return null;
+      reasonId = choice.reasonId;
+      reason = choice.reason;
+    } else if (candidate.stage === 'hired' && to !== 'hired') {
       if (!this.canLeave(candidate.stage)) return null;
       reason = await prompt(this.dialog, {
         title: `Deshacer contratación: ${candidate.displayName}`,
@@ -123,16 +149,6 @@ export class StageMove {
         kind: 'text',
       });
       if (reason === null) return null;
-    } else if (to === 'not_suitable' || to === 'discarded') {
-      reason = await prompt(this.dialog, {
-        title: `${STAGE[to].label}: ${candidate.displayName}`,
-        body: 'Sus entrevistas pendientes se cancelan y se le avisa por correo.',
-        label: 'Motivo',
-        confirm: `Marcar como ${STAGE[to].label.toLowerCase()}`,
-        kind: 'text',
-        initial: options.suggestedReason,
-      });
-      if (reason === null) return null;
     }
     if (to === 'hired') {
       // Warn, never block (owner, 2026-11-25): a hire may go ahead with documents still to come.
@@ -149,7 +165,7 @@ export class StageMove {
       if (hiredAt === null) return null;
     }
     try {
-      const result = await this.candidates.move(candidate.id, to, reason, hiredAt);
+      const result = await this.candidates.move(candidate.id, to, reason, hiredAt, reasonId);
       const done =
         to === 'hired'
           ? `${result.openingName}: ${result.hired} de ${result.headcountRequested} cubiertas`

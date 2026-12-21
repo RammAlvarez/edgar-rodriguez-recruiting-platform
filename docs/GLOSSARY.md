@@ -39,7 +39,8 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Datos de la vacante (pestaña) | `?tab=datos` | The vacante's details, moved from below the board (D143). |
 | Visible para el cliente · N usuarios / Oculta al cliente (chip) | `visibleToClient`, `OpeningDetailDto.clientPortalUsers`, `visibilityChip` | Whether the vacante shows in the client's portal, and to how many active portal users (D144). |
 | Me interesa · Agendar entrevista · No me interesa (portal) | `ClientResponseKind`: `Interested` · `InterviewRequested` · `NotInterested`, `client_candidate_responses`, `POST /v1/client-portal/candidates/{id}/response` | The client's answer per presented candidate; the latest is in force (D145). |
-| Motivo de «No me interesa» · Otro | `ClientResponses.Reasons`, `reason`, `other_reason` | The short list plus «Otro» with its text (D145). |
+| Motivo de «No me interesa» · Otro | `ReasonKind.ClientDecline`, `responseReasons`, `reason`, `other_reason` | The active list of Catálogos plus «Otro» with its text (D145, D147). |
+| Motivos de No apto · de Descartado · de rechazo de documento · de «No me interesa» (Catálogos) · Otro · Lo usa la plataforma | `reasons` (`Reason`, `ReasonKind`, `Reason.Code`), `/v1/catalogs/reasons`, `reasonId`, `ReasonDialog` | The motivo lists; «Otro» asks for the text; rows with a code are the platform's (D147). |
 | Tu respuesta (portal) · Le interesa al cliente · El cliente pide entrevista · No le interesa al cliente (staff) | `CLIENT_RESPONSE` (`@platform/shared`), `CandidateListItemDto.clientResponse`, `CandidateDetailDto.clientResponses` | How each side reads the answer (D145). |
 | Respuestas del cliente (Mi día) | `MyDayDto.clientResponses` | Answers on an Apto nobody acted on yet (D145). |
 | No le interesó al cliente (Motivos de pérdida) | `StageFunnelReportDto.clientDeclines` | The client's «No me interesa» by motivo in the Embudo (D145). |

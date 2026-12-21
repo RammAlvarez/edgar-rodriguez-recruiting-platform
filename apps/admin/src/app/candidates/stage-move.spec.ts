@@ -1,4 +1,4 @@
-import { cancelledInterviewsText, hireWarning, needsInterview, noInterviewWarning, pendingAuthorization, reverseBody, reversesDecision, TRANSFER_WARNING, transferWarning } from './stage-move';
+import { cancelledInterviewsText, closingBody, hireWarning, needsInterview, noInterviewWarning, pendingAuthorization, reverseBody, reversesDecision, TRANSFER_WARNING, transferWarning } from './stage-move';
 
 describe('hireWarning (PLAN D114)', () => {
   it('lists what is missing and what nobody validated yet', () => {
@@ -57,5 +57,13 @@ describe('interviews and the stage (PLAN D142)', () => {
     expect(cancelledInterviewsText(1)).toBe(' Se canceló 1 entrevista pendiente.');
     expect(cancelledInterviewsText(2)).toBe(' Se cancelaron 2 entrevistas pendientes.');
     expect(noInterviewWarning('Juan Pérez García')).toBe('Juan Pérez García quedó en Entrevista sin entrevista programada.');
+  });
+});
+
+describe('closingBody (PLAN D147)', () => {
+  it('says the effects, and what a reversal or an undone hire means', () => {
+    expect(closingBody('interview', 'discarded', true)).toBe('Sus entrevistas pendientes se cancelan y se le avisa por correo.');
+    expect(closingBody('suitable', 'not_suitable', true)).toContain('El cliente ya vio su nombre.');
+    expect(closingBody('hired', 'discarded', true)).toMatch(/^Deshace la contratación/);
   });
 });
