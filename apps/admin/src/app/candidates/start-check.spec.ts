@@ -8,6 +8,8 @@ describe('startDue (PLAN D150)', () => {
     expect(startDue(hire, '2027-01-06')).toBe(true);
     expect(startDue({ ...hire, startConfirmedAt: new Date() }, '2027-01-07')).toBe(false);
     expect(startDue({ ...hire, openingStatus: 'cancelled' }, '2027-01-07')).toBe(false);
+    // Review round 2: a paused vacante asks nothing, as on the server.
+    expect(startDue({ ...hire, openingStatus: 'paused' }, '2027-01-07')).toBe(false);
     expect(startDue({ ...hire, stage: 'discarded' }, '2027-01-07')).toBe(false);
   });
 });

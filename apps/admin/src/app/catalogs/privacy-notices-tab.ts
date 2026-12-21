@@ -35,15 +35,25 @@ export interface DraftSeed {
 
 /**
  * What the editor shows when the current version is read again (review round 1): null keeps it as it is. A refetch of the same
- * version changes nothing; another audience starts from its text; a new version of the same audience (someone published)
- * replaces the draft only when it was not edited.
+ * version changes nothing; another audience starts from its text; a new version of the same audience replaces the draft when it
+ * was not edited, or when the draft is that version's text (review round 2: the version just published from this editor, so
+ * the editor follows it and a later version published by someone else replaces it too). Returning the text also makes `next`
+ * the seed.
  */
 export function reseedDraft(seeded: DraftSeed | null, draft: string, next: DraftSeed): string | null {
   if (!seeded) return next.body;
   if (seeded.key === next.key) return null;
   const audience = (key: string) => key.slice(0, key.indexOf(':'));
-  if (audience(seeded.key) === audience(next.key) && draft !== seeded.body) return null;
+  if (audience(seeded.key) === audience(next.key) && draft !== seeded.body && draft !== next.body) return null;
   return next.body;
+}
+
+/**
+ * The seed after publishing `draft` as version `id` from this editor (review round 2): the draft is that version's text, so it
+ * counts as not edited and the next version someone else publishes replaces it.
+ */
+export function publishedSeed(audience: PrivacyAudience, id: string, draft: string): DraftSeed {
+  return { key: `${audience}:${id}`, body: draft };
 }
 
 /** «Instalación» for the versions the migrations seeded. */
@@ -227,7 +237,9 @@ export class PrivacyNoticesTab {
     if (!(await confirm(this.dialog, publishConfirmation(audience, Number(c.version) + 1)))) return;
     this.busy.set(true);
     try {
-      const v = await this.repo.publish(audience, this.draft());
+      const draft = this.draft();
+      const v = await this.repo.publish(audience, draft);
+      if (this.audience() === audience && this.draft() === draft) this.seeded = publishedSeed(audience, v.id, draft);
       this.snack.open(`Versión ${v.version} publicada`, undefined, { duration: 5000 });
     } catch (e) {
       this.snack.open(apiFieldMessage(e, 'No se pudo publicar el aviso.'), undefined, { duration: 6000 });

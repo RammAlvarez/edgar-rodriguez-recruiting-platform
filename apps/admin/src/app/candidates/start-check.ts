@@ -4,11 +4,12 @@ import type { CandidateDetailDto } from '../data/api-types';
 type Start = Pick<CandidateDetailDto, 'stage' | 'hiredAt' | 'startConfirmedAt' | 'openingStatus'>;
 
 /**
- * «¿Se presentó?» (PLAN D150, audit R-22): a hire whose fecha de ingreso arrived with no start recorded, on a vacante not
- * cancelled. `today` is the Monterrey date key.
+ * «¿Se presentó?» (PLAN D150, audit R-22): a hire whose fecha de ingreso arrived with no start recorded, on a vacante neither
+ * paused nor cancelled (as «Mi día» and the bell ask, review round 2). `today` is the Monterrey date key.
  */
 export function startDue(c: Start, today: string = todayKey()): boolean {
-  return c.stage === 'hired' && !!c.hiredAt && String(c.hiredAt) <= today && !c.startConfirmedAt && c.openingStatus !== 'cancelled';
+  return c.stage === 'hired' && !!c.hiredAt && String(c.hiredAt) <= today && !c.startConfirmedAt &&
+    c.openingStatus !== 'cancelled' && c.openingStatus !== 'paused';
 }
 
 /** The no-show confirmation: what it does, in the staff's words. */

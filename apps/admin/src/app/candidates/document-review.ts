@@ -3,6 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiError, apiMessage } from '@platform/api-client';
 import type { ChecklistItem } from '@platform/ui/document-checklist';
+import type { ReasonDto } from '../data/api-types';
 import { CandidatesRepository, PeopleRepository } from '../data/recruiting-repositories';
 import { chooseReason, prompt } from '../openings/prompt-dialog';
 
@@ -47,11 +48,19 @@ export class DocumentReview {
   async reject(item: ChecklistItem, reload: () => void, toCandidate = true): Promise<void> {
     const d = item.current;
     if (!d) return;
-    // PLAN D147: a motivo of «Motivos de rechazo de documento»; «Otro» asks for the text the person reads.
+    // PLAN D147: a motivo of «Motivos de rechazo de documento»; «Otro» asks for the text the person reads. Review round 2: without
+    // its catalog the motivo cannot be chosen — say why and leave the document as it is (like the stage move).
+    let reasons: ReasonDto[];
+    try {
+      reasons = await this.candidates.reasons('document_rejection');
+    } catch (e) {
+      this.snack.open(apiMessage(e, 'No se pudieron cargar los motivos. Inténtalo de nuevo.'), undefined, { duration: 6000 });
+      return;
+    }
     const choice = await chooseReason(this.dialog, {
       title: `Rechazar ${item.nameEs}`,
       confirm: 'Rechazar',
-      reasons: await this.candidates.reasons('document_rejection').catch(() => []),
+      reasons,
       destructive: true,
       maxLength: 300,
       hint: 'La persona lo verá.',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hasPlaceholders } from '@platform/ui';
-import { MAX_BODY, publishConfirmation, publishedBy, reseedDraft } from './privacy-notices-tab';
+import { MAX_BODY, publishConfirmation, publishedBy, publishedSeed, reseedDraft } from './privacy-notices-tab';
 
 describe('Avisos de privacidad (PLAN D128)', () => {
   it('confirms a new version naming who must accept again', () => {
@@ -30,5 +30,17 @@ describe('Avisos de privacidad (PLAN D128)', () => {
     expect(reseedDraft(v1, 'Texto 1', { key: 'candidate:2', body: 'Texto 2' })).toBe('Texto 2');
     // Another audience always starts from its own text.
     expect(reseedDraft(v1, 'Texto 1 editado', { key: 'client:7', body: 'Clientes' })).toBe('Clientes');
+  });
+
+  it('follows the version just published from the editor, and then a version someone else publishes (review round 2)', () => {
+    const v1 = { key: 'candidate:1', body: 'Texto 1' };
+    // Published «Texto mío» as version 2: whether the refetch or the publish answer comes first, version 2 becomes the seed.
+    expect(reseedDraft(v1, 'Texto mío', { key: 'candidate:2', body: 'Texto mío' })).toBe('Texto mío');
+    const seeded = publishedSeed('candidate', '2', 'Texto mío');
+    expect(reseedDraft(seeded, 'Texto mío', { key: 'candidate:2', body: 'Texto mío' })).toBeNull();
+    // Then someone else publishes version 3: the unedited draft follows it.
+    expect(reseedDraft(seeded, 'Texto mío', { key: 'candidate:3', body: 'Texto 3' })).toBe('Texto 3');
+    // Edited since publishing: the edits stay.
+    expect(reseedDraft(seeded, 'Texto mío, otra vez', { key: 'candidate:3', body: 'Texto 3' })).toBeNull();
   });
 });

@@ -1,16 +1,20 @@
 import { TestBed } from '@angular/core/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { ApiError } from '@platform/api-client';
 import { safeReturnUrl } from '@platform/ui/guards';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CandidatePortal } from '../data/portal';
 import { routes } from '../app.routes';
 import { CONSENT, mayReseedConsents, privacyTitle } from './consents';
 import { privacyAcceptedGuard } from './privacy-guard';
 
+const snack = { open: vi.fn() };
+
 const run = (accepted: boolean | Error) => {
   TestBed.configureTestingModule({
     providers: [
+      { provide: MatSnackBar, useValue: snack },
       {
         provide: CandidatePortal,
         useValue: {
@@ -44,13 +48,22 @@ describe('privacyAcceptedGuard (PLAN D128)', () => {
     expect(await run(false)).toEqual({ redirect: '/aviso' });
   });
 
-  it('offers «Reintentar» back to the page when the API cannot be reached, and leaves 401/403 to the session', async () => {
+  it('offers «Reintentar» back to the page when the API cannot be reached; sends 401 to sign in and 403 to «Sin acceso»', async () => {
     TestBed.resetTestingModule();
     expect(await run(new ApiError(0, 'Sin conexión'))).toEqual({ redirect: '/reintentar', volver: '/documentos' });
     TestBed.resetTestingModule();
     expect(await run(new ApiError(503, 'Error'))).toEqual({ redirect: '/reintentar', volver: '/documentos' });
     TestBed.resetTestingModule();
-    await expect(run(new ApiError(401, 'Tu sesión expiró'))).rejects.toBeInstanceOf(ApiError);
+    expect(await run(new ApiError(429, 'Espera'))).toEqual({ redirect: '/reintentar', volver: '/documentos' });
+    TestBed.resetTestingModule();
+    expect(await run(new ApiError(401, 'Tu sesión expiró'))).toEqual({ redirect: '/entrar' });
+    TestBed.resetTestingModule();
+    expect(await run(new ApiError(403, 'Sin acceso'))).toEqual({ redirect: '/sin-acceso' });
+    TestBed.resetTestingModule();
+    // Review round 2: another 4xx says why and stays (retrying would not help).
+    snack.open.mockClear();
+    expect(await run(new ApiError(404, 'No encontramos tu postulación.'))).toBe(false);
+    await vi.waitFor(() => expect(snack.open).toHaveBeenCalledWith('No encontramos tu postulación.', undefined, { duration: 6000 }));
     expect(routes.find((r) => r.path === 'reintentar')?.canActivate).toBeUndefined();
     expect(safeReturnUrl('/documentos')).toBe('/documentos');
     expect(safeReturnUrl('//evil.example')).toBe('/');

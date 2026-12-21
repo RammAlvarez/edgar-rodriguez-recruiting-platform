@@ -1,6 +1,6 @@
-import { inject } from '@angular/core';
+import { inject, Injector } from '@angular/core';
 import { type CanActivateFn, Router } from '@angular/router';
-import { retryTree } from '@platform/ui/guards';
+import { retryTree } from '@platform/ui/guard-errors';
 import { CandidatePortal } from '../data/portal';
 
 /**
@@ -10,12 +10,14 @@ import { CandidatePortal } from '../data/portal';
 export const privacyAcceptedGuard: CanActivateFn = async (_route, state) => {
   // inject() only works before the first await.
   const portal = inject(CandidatePortal);
+  const injector = inject(Injector);
   const router = inject(Router);
   try {
     const status = await portal.privacyStatus();
     return status.accepted ? true : router.createUrlTree(['/aviso']);
   } catch (e) {
-    // No connection or a server error: «Reintentar», not a navigation that silently does nothing (review round 1).
-    return retryTree(router, e, state.url);
+    // No connection or a server error: «Reintentar», not a navigation that silently does nothing (review round 1); a 401 or
+    // 403 goes to sign in or «Sin acceso», another 4xx says why in a toast (review round 2).
+    return retryTree(router, e, state.url, injector);
   }
 };
