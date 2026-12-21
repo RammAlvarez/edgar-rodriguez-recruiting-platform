@@ -11,7 +11,12 @@ npm run demo:env        # start the demo environment (first time: builds, migrat
 npm run demo:prepare    # run every section fast and save its snapshot (A…E, fin); ends restored to «A»
 npm run demo:ui         # Playwright UI mode: run the stories one by one
 npm run demo:stop       # stop everything (the data stays for the next demo:env)
+npm run demo:stories-pdf  # docs/DEMO_HISTORIAS_DE_USUARIO.md → .pdf (A4; `-- --png <file>` also saves it as one image)
 ```
+
+The stories document is written in Markdown (`docs/DEMO_HISTORIAS_DE_USUARIO.md`); after editing it, run
+`npm run demo:stories-pdf` and commit both files. The script needs no demo stack: it prints with Playwright's Chromium, or
+with the demo's Chrome when that one is not installed.
 
 ## The environment
 
@@ -51,8 +56,10 @@ with an invented razón social and RFC. Every account the demo creates with a pa
 | Owner | `edgar@demo.test` | used only by setup steps (through the API) |
 | Mónica Soto, recruiter | `monica.soto@demo.test` | invited in HU-A5 with her celular, defines her password on «Define tu contraseña» in HU-R1 |
 | Gabriela Villarreal, HEB | `gabriela.villarreal@demo.test` | portal user from HU-A4 |
-| Juan Pérez, Ana López | `juan.perez@demo.test`, `ana.lopez@demo.test` | candidates |
-| Laura Treviño, recruiter | `laura.trevino@demo.test` | background data of the seed |
+| Juan Pérez, Ana López | `juan.perez@demo.test`, `ana.lopez@demo.test` | candidates; Juan authorises sharing his data in HU-C1, Ana never signs in (the client sees her initials) |
+| Pedro Sánchez | `pedro.sanchez@demo.test` | third HEB candidate, prepared in section D with the aviso accepted and sharing authorised; the client answers «No me interesa» (HU-K6) and «Cerrar a los demás» closes him (HU-A10) |
+| Carla Reyes | `carla.reyes@demo.test` | Administradora without Reportes de reclutamiento (HU-A10) |
+| Laura Treviño, recruiter | `laura.trevino@demo.test` | background data of the seed; Ana's second application (HU-R8) is hers; deactivated with handover to Mónica in HU-A14 |
 
 No email leaves the machine: the API writes each one to its log, and the stories show it in a «Correo» window. The
 candidates' and clients' sign-in links come from the auth emulator. A staff invitation's password link is the
@@ -63,10 +70,10 @@ emulator's bare page; the demo sets the password out of sight and says so («Pre
 | Section | File | Stories |
 |---|---|---|
 | A | `stories/A-administrador.demo.ts` | HU-A1, A11 (Inicio), A2 → A7 |
-| B | `stories/B-reclutador.demo.ts` | HU-R1, R2, A8, R3, R4, R5 |
+| B | `stories/B-reclutador.demo.ts` | HU-R1, A8, R3, R4, R5, R2 («Mi día») |
 | C | `stories/C-candidato.demo.ts` | HU-C1 → C4 (phone window) |
-| D | `stories/D-documentos-y-cliente.demo.ts` | HU-R6, K1, K2, K3 (before Apto), R8 (Apto), K3 (from Apto), K4, R7 |
-| E | `stories/E-cierre.demo.ts` | HU-R8 (contratar), K5, A10, R9 (reusing a person), A12 (undoing a hire), A9 |
+| D | `stories/D-documentos-y-cliente.demo.ts` | HU-R6, K1, K2, K3 (before Apto), R8 (Apto), K3 (from Apto), K6, K4, R7 |
+| E | `stories/E-cierre.demo.ts` | HU-R8 (contratar), R10 (¿Se presentó?), K5, A10, A13 (aviso de privacidad), R9, A12, A9, A14 |
 
 A snapshot named after a section is the state **before** it: `npm run demo:restore -- C` leaves everything ready to present
 section C. Snapshots hold the database (a template copy in the demo Postgres), the auth emulator's accounts, the documents
@@ -111,6 +118,9 @@ Environment variables of the stories (`stories/demo.ts`):
 - No hidden fixed waits; check what may not exist with `count()` / `isVisible()`.
 - The caption lives in a closed shadow root, so `getByText` never matches it.
 - Only logins that are part of a story appear (HU-A1, R1, C1, K1).
+- Lists that open on «Activas» (Mis vacantes, Mis candidatos, PLAN D142) hide Cubierta vacantes and Contratado
+  candidates: switch the filter to «Todos» / «Todas» before looking for them.
+- `pega(field, text)` puts a long text in at once (a paste, e.g. the aviso de privacidad in HU-A13); `fill` types it.
 
 ## Limits
 
@@ -118,4 +128,7 @@ Environment variables of the stories (`stories/demo.ts`):
   wait up to 30 s for a new code (only in fast runs; at demo pace there is always time).
 - The emulator does not keep emailed links in a snapshot: starting section B from its snapshot resends Mónica's invitation
   (shown as a prepared step).
+- «¿Se presentó?» (HU-R10) shows on the profile from the fecha de ingreso itself, so the story hires with today's date;
+  «Mi día» and the bell ask from the next day, which the demo only mentions.
+- HU-A13 publishes version 2 of the client aviso: a rerun of section E from its snapshot starts again from version 1.
 - `demo:stop -- --browser` closes only the presenter's Chrome; the stack keeps running.
