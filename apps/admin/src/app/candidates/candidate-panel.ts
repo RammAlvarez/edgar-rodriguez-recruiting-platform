@@ -110,7 +110,7 @@ export function matchedText(d: Pick<Duplicate, 'matchedOn'>): string {
     <mat-dialog-content>
       <form class="panel-form" [formGroup]="form" (ngSubmit)="save()" id="candidate-form" novalidate>
         <h3 class="section-title">Persona</h3>
-        <mat-button-toggle-group [value]="mode()" (change)="mode.set($event.value)" aria-label="Persona" hideSingleSelectionIndicator>
+        <mat-button-toggle-group [value]="mode()" (change)="mode.set($event.value)" aria-label="Persona" class="person-mode">
           <mat-button-toggle value="existing">Buscar persona ya capturada</mat-button-toggle>
           <mat-button-toggle value="new">Crear nueva persona</mat-button-toggle>
         </mat-button-toggle-group>
@@ -261,6 +261,14 @@ export function matchedText(d: Pick<Duplicate, 'matchedOn'>): string {
   styles: `
     mat-button-toggle-group {
       margin-bottom: 12px;
+    }
+    /* The selected option in the theme's primary color, with its check, and both halves the same width. */
+    .person-mode {
+      --mat-button-toggle-selected-state-background-color: var(--mat-sys-primary);
+      --mat-button-toggle-selected-state-text-color: var(--mat-sys-on-primary);
+      mat-button-toggle {
+        flex: 1;
+      }
     }
     .person {
       display: flex;
