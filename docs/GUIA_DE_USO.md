@@ -95,7 +95,8 @@ correos reales a los que tengan acceso. Sugerencia: con Gmail, `sunombre+candida
 
 - Usen **Chrome** o **Edge** actualizados. Para entrar con dos usuarios a la vez, abran el segundo en una **ventana
   de incógnito**.
-- El botón **«Actualizar»** de la barra superior trae los datos más recientes sin recargar la página.
+- En Admin y Clientes, el botón **«Actualizar»** de la barra superior trae los datos más recientes sin recargar la
+  página. La app de Candidatos no lo tiene: los vuelve a pedir al regresar a la pestaña o a la app.
 - La campana 🔔 muestra los avisos agrupados por día («Hoy», «Ayer»), con los nuevos resaltados. **Cada aviso abre el
   candidato o la vacante en la pestaña correcta** (Documentos, Comentarios del cliente, …).
 - Los celulares y correos que aparecen en pantalla son enlaces: llamar, WhatsApp o escribir un correo.

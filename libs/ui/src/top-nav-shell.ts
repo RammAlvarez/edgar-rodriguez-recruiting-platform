@@ -45,7 +45,9 @@ export interface TopNavItem {
     <mat-toolbar class="toolbar">
       <ui-brand-logo class="brand" variant="mark" />
       <span class="title">{{ title() }}</span>
-      <ui-refresh-button />
+      @if (refreshButton() !== false) {
+        <ui-refresh-button />
+      }
       <button matIconButton type="button" [matMenuTriggerFor]="menu" aria-label="Cuenta" matTooltip="Cuenta">
         <mat-icon fontSet="material-symbols-outlined">account_circle</mat-icon>
       </button>
@@ -97,6 +99,8 @@ export class TopNavShell {
 
   readonly title = input.required<string>();
   readonly items = input.required<readonly TopNavItem[]>();
+  /** Route data `refreshButton: false` hides «Actualizar»: the data is fetched again on coming back to the front anyway. */
+  readonly refreshButton = input<boolean>();
   /** Extra entries of the account menu (route data `menuLinks`), e.g. «Aviso de privacidad» (PLAN D130). */
   readonly menuLinks = input<readonly TopNavItem[]>([]);
   /** A component for the account menu, loaded lazily (route data `menuExtra`), e.g. «Recibir resumen diario» (PLAN D146). */
