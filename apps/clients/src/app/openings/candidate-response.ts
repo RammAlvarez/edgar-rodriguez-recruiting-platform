@@ -9,6 +9,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { apiMessage } from '@platform/api-client';
 import { CLIENT_RESPONSE, clientResponseDetail } from '@platform/shared';
 import { TimestampPipe } from '@platform/ui/pipes';
+import { providePlatformSelect } from '@platform/ui/select-config';
 import {
   ClientPortal,
   type ClientCandidateDto,
@@ -58,6 +59,8 @@ export function sentToast(lead: string | null | undefined): string {
  */
 @Component({
   selector: 'app-candidate-response',
+  // PLAN D62: the select defaults here, not in app.config, so `mat-select` stays out of the initial bundle.
+  providers: [providePlatformSelect()],
   imports: [
     FormsModule,
     MatButton,

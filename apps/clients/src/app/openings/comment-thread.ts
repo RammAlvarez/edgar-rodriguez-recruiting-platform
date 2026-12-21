@@ -8,12 +8,15 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
 import { TimestampPipe } from '@platform/ui/pipes';
+import { providePlatformSelect } from '@platform/ui/select-config';
 import { ClientPortal, type ClientCandidateDto } from '../data/portal';
 import { commentSentToast, emptyThreadText } from './news';
 
 /** «Comentarios» of a vacante (SPEC §4.6): the thread between the client and the recruiters; only messages meant for the client. */
 @Component({
   selector: 'app-comment-thread',
+  // PLAN D62: the select defaults here, not in app.config, so `mat-select` stays out of the initial bundle.
+  providers: [providePlatformSelect()],
   imports: [ReactiveFormsModule, MatFormField, MatLabel, MatInput, MatSelect, MatOption, MatButton, TimestampPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
