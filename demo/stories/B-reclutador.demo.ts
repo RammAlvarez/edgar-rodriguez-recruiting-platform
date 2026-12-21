@@ -6,7 +6,7 @@ import { as, firstLink, mails, setupLinkWorks } from '../lib/api.mjs';
 import { monica } from './roles';
 import { ANA, JUAN, LAURA, MONICA, OTRA_VACANTE, VACANTE } from './datos';
 import {
-  DEMO_PASSWORD, ahora, arrastrar, cerrarLista, cerrarTodo, aviso, click, correo, escribe, expect, fill, menu, navega, nota, opcion, panel, paso, pestana,
+  DEMO_PASSWORD, ahora, arrastrar, cerrarLista, aviso, click, correo, escribe, expect, fill, menu, navega, nota, opcion, panel, paso, pestana,
   presentador, preparado, test, type Page,
 } from './demo';
 

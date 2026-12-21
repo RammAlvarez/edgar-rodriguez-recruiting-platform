@@ -6,7 +6,7 @@
  */
 import { as, client, oobCount, waitForOobLink } from '../lib/api.mjs';
 import { ANA, HEB, JUAN, MONICA, PEDRO, VACANTE } from './datos';
-import { URLS, aviso, cerrarTodo, click, correo, expect, fill, marcar, menu, opcion, mostrarCorreo, navega, nota, paso, pestana, preparado, test, tokens, type Page } from './demo';
+import { URLS, aviso, click, correo, expect, fill, marcar, menu, opcion, mostrarCorreo, navega, nota, paso, pestana, preparado, test, tokens, type Page } from './demo';
 import { celularDeJuan, monica, portalHeb } from './roles';
 
 const COMPROBANTE_DE_NUEVO = new URL('../fixtures/comprobante-demo.jpg', import.meta.url).pathname;
@@ -155,8 +155,7 @@ test('HU-R8 · Presentar al candidato: Apto', async ({ demo }) => {
     const owner = await as('edgar@demo.test');
     const lista = async () => (await owner('GET', '/v1/candidates')) as { id: string; fullName: string; stage: string; openingId: string }[];
     const juan = (await lista()).find((c) => c.fullName === JUAN.nombre)!;
-    let pedro = (await lista()).find((c) => c.fullName === PEDRO.nombre);
-    if (!pedro) {
+    if (!(await lista()).some((c) => c.fullName === PEDRO.nombre)) {
       await owner('POST', '/v1/candidates', {
         personId: null,
         person: {
@@ -166,7 +165,6 @@ test('HU-R8 · Presentar al candidato: Apto', async ({ demo }) => {
         },
         jobOpeningId: juan.openingId, source: 'job_board', offeredSalary: VACANTE.sueldo, comments: null, capturedAt: null,
       });
-      pedro = (await lista()).find((c) => c.fullName === PEDRO.nombre)!;
     }
     // Pedro accepts the aviso in his app (as Juan did in HU-C1) and authorises sharing his data with the company.
     const pedroApi = client((await tokens(PEDRO.correo)).idToken);
