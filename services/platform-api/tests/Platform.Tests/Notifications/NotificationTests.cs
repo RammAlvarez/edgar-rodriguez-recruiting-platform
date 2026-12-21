@@ -251,6 +251,10 @@ public sealed class NotificationTests(ApiFactory factory) : ApiTest(factory)
         // An internal note answers nobody; a reply the client sees does (PLAN D155, UX inspection R24).
         await _owner.PostAsJsonAsync($"/v1/openings/{_opening}/comments", new { body = "Revisar con Mónica", visibleToClient = false });
         Assert.Null(Assert.Single(await Of(_monica.Uid)).ReadAt);
+        // A reply «Sobre» a candidate answers only the comments about that candidate.
+        var (other, _, _) = await Capture();
+        await _owner.PostAsJsonAsync($"/v1/openings/{_opening}/comments", new { body = "Rosa ya hizo entrevista.", visibleToClient = true, candidateId = other });
+        Assert.Null(Assert.Single(await Of(_monica.Uid)).ReadAt);
         var reply = await _owner.PostAsJsonAsync($"/v1/openings/{_opening}/comments", new { body = "Mañana le presentamos a dos.", visibleToClient = true });
         Assert.Contains("notifications", reply.Headers.GetValues("X-Invalidates").Single().Split(','));
         Assert.NotNull(Assert.Single(await Of(_monica.Uid)).ReadAt);

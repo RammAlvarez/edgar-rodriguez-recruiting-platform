@@ -326,7 +326,8 @@ export class CandidatePanel {
 
   readonly matches = toSignal(
     this.search.valueChanges.pipe(
-      filter((v): v is string => typeof v === 'string'),
+      // The «Crear nueva persona» option writes its value into the box before `pick` runs: never a search.
+      filter((v): v is string => typeof v === 'string' && v !== this.CREATE),
       debounceTime(250),
       distinctUntilChanged(),
       switchMap((v) => {
@@ -364,7 +365,8 @@ export class CandidatePanel {
   /** «Crear nueva persona» with the names, CURP or celular typed in the search (UX inspection R5). */
   createFromSearch(): void {
     const typed = this.matches().query;
-    this.search.setValue('', { emitEvent: false });
+    // Emitted: the search starts over, so going back to «Buscar persona» shows no stale «No encontramos…».
+    this.search.setValue('');
     this.form.controls.person.patchValue(prefillFromSearch(typed));
     this.form.controls.person.markAsDirty();
     this.mode.set('new');

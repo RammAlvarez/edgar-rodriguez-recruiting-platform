@@ -106,9 +106,8 @@ public static class RecruitingSources
     public sealed record Choice(string Name, string? Detail, bool IsReferral);
 
     /// <summary>
-    /// Resolves the chosen fuente: an active row, «Otro» with its text, else the free <paramref name="text"/> (normalized).
-    /// <paramref name="current"/>: the name the record already has — an edit that sends no id keeps it even when the row was
-    /// deactivated since. A problem (400) on <c>sourceId</c> / <c>sourceDetail</c> otherwise; <c>(null, null)</c> when nothing was
+    /// Resolves the chosen fuente: an active row, «Otro» with its text, else the free <paramref name="text"/> (a former code or a
+    /// catalog name in any case or accents reads as the row's name; anything else as typed). A problem (400) on <c>sourceId</c> / <c>sourceDetail</c> otherwise; <c>(null, null)</c> when nothing was
     /// given (the validator decides whether that is allowed).
     /// </summary>
     public static async Task<(Choice? Choice, IResult? Problem)> ResolveAsync(DbContext db, Guid? sourceId, string? text, string? detail,
@@ -117,7 +116,15 @@ public static class RecruitingSources
         if (sourceId is not { } id)
         {
             var name = Normalize(text);
-            return (name is null ? null : new Choice(name, null, string.Equals(name, "Referido", StringComparison.OrdinalIgnoreCase)), null);
+            if (name is null)
+                return (null, null);
+            // Review round 1: «referido», «bolsa de trabajo» from an import is the catalog's row, stored by its own name.
+            var key = SearchText.Key(name);
+            var rows = await db.Set<RecruitingSource>().AsNoTracking().Select(s => new { s.NameEs, s.Code }).ToListAsync(ct);
+            var match = rows.FirstOrDefault(s => SearchText.Key(s.NameEs) == key);
+            return match is null
+                ? (new Choice(name, null, false), null)
+                : (new Choice(match.NameEs, null, match.Code == RecruitingSource.ReferralCode), null);
         }
         var row = await db.Set<RecruitingSource>().AsNoTracking().SingleOrDefaultAsync(s => s.Uid == id && s.IsActive, ct);
         if (row is null)

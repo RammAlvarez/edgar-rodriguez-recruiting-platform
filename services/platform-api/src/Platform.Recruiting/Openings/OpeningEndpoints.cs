@@ -365,7 +365,10 @@ public static class OpeningEndpoints
         if (!comment.VisibleToClient)
             return TypedResults.Ok(dto);
         // PLAN D155 (UX inspection R24): a reply the client sees answers the client's comments on this vacante; their bells are read.
-        var answered = await db.Set<OpeningComment>().Where(c => c.JobOpeningId == id && c.CreatedAt <= comment.CreatedAt)
+        // A reply «Sobre» one candidate answers the comments about that candidate only (review round 1).
+        var answered = await db.Set<OpeningComment>()
+            .Where(c => c.JobOpeningId == id && c.CreatedAt <= comment.CreatedAt && c.Uid != comment.Uid
+                && (comment.CandidateId == null || c.CandidateId == comment.CandidateId))
             .Select(c => "client-comment:" + c.Uid).ToListAsync(ct);
         await db.Set<Platform.Core.Notifications.Notification>()
             .Where(n => answered.Contains(n.DedupeKey) && n.ReadAt == null)

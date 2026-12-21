@@ -90,6 +90,10 @@ public sealed class SourceCatalogTests(ApiFactory factory) : ApiTest(factory)
         var (admin, opening) = await Arrange();
         var legacy = await BodyOf(await admin.PostAsJsonAsync("/v1/candidates", Capture(opening, null, source: "job_board")));
         Assert.Equal("Bolsa de trabajo", legacy.GetProperty("source").GetString());
+        // Review round 1: a catalog name in another case is the row (and «referido» keeps «Referido por»).
+        var lower = await BodyOf(await admin.PostAsJsonAsync("/v1/candidates", Capture(opening, null, source: "referido ", referredBy: "Pedro")));
+        Assert.Equal("Referido", lower.GetProperty("source").GetString());
+        Assert.Equal("Pedro", lower.GetProperty("referredBy").GetString());
         var text = await BodyOf(await admin.PostAsJsonAsync("/v1/candidates", Capture(opening, null, source: "Periódico El Norte")));
         Assert.Equal("Periódico El Norte", text.GetProperty("source").GetString());
     }
