@@ -153,42 +153,47 @@ correos reales a los que tengan acceso. Sugerencia: con Gmail, `sunombre+candida
 
 *Administración → Catálogos*
 
-1. ☐ **Días festivos** → «Agregar festivos de ley 2026» → aparecen los festivos oficiales. (Repítalo con 2027.)
-2. ☐ **Prestaciones** → agregue «Bono de asistencia» → aparece en la lista. Agregarla otra vez → «Ya existe una
-   prestación con ese nombre.»
-3. ☐ **Tipos de documento** → la columna *Se pide a* dice *Ambos*, *Candidatos* o *Empleados*. Agregue «Constancia
-   médica», marcando que vence, vigencia 365 días → aparece en la lista. Un nombre repetido (aunque cambien acentos o
-   mayúsculas) no se acepta.
+1. ☐ **Días festivos** → «Agregar festivos de ley 2026» → aparecen los festivos oficiales. Repítalo con 2027.
+2. ☐ **Prestaciones** → agregue «Bono de asistencia» → aparece en la lista.
+3. ☐ Agréguela otra vez → «Ya existe una prestación con ese nombre.»
+4. ☐ **Tipos de documento** → agregue «Constancia médica», marque que vence y ponga vigencia de 365 días → aparece en
+   la lista.
 
    ![Catálogos: Tipos de documento](guia/img/03-catalogos.png)
 
-4. ☐ **Motivos de No apto**, **Motivos de Descartado**, **Motivos de rechazo de documento** y **Motivos de «No me
-   interesa» (cliente)**: cada lista trae motivos de entrada y termina en **«Otro»** (que pide escribir el motivo).
-   Agregue uno («No tiene licencia de manejo») → aparece al mover un candidato a *No apto*. Los motivos que usa la
-   plataforma («Contratado en otra vacante», «Vacante cubierta», «No se presentó a su ingreso») no se renombran ni se
-   apagan.
+5. ☐ **Motivos de No apto** → agregue «No tiene licencia de manejo» → aparece en la lista y se ofrece al mover un
+   candidato a *No apto*.
 
    ![Catálogos: Motivos de No apto](guia/img/03b-catalogos-motivos.png)
 
-5. ☐ **Fuentes de reclutamiento** → la lista que ofrece «Fuente» al capturar un candidato: Facebook, LinkedIn,
-   WhatsApp, **Referido** (pide «Referido por»), Bolsa de trabajo, Indeed / OCC (en línea), Volanteo, Feria de empleo,
-   Llegó a la oficina y **Otro** (pide «¿Cuál?»). Agregue «Radio» → aparece al capturar. Apague una fuente que ya no
-   usen → deja de ofrecerse, pero los candidatos que la tienen la conservan. *Referido* y *Otro* no se renombran ni se
-   apagan.
+6. ☐ **Fuentes de reclutamiento** → agregue «Radio» → se ofrece en «Fuente» al capturar un candidato.
 
    ![Catálogos: Fuentes de reclutamiento](guia/img/03d-catalogos-fuentes.png)
 
-6. ☐ **Avisos de privacidad** → elija **Candidatos** o **Clientes**. Arriba: *Versión vigente*, quién y cuándo la
-   publicó, y la etiqueta **«Faltan datos por completar»** mientras el texto tenga datos entre corchetes (razón social,
-   domicilio, correo de privacidad…). Reemplace los corchetes con los datos reales → **«Vista previa»** → **«Publicar
-   nueva versión»** → confirme «¿Publicar la versión 2?» → «Versión 2 publicada». Una versión publicada no se edita:
-   cada cambio es otra versión; el *Historial* guarda todas.
+7. ☐ **Avisos de privacidad** → elija **Candidatos** → ve la *Versión vigente*, quién y cuándo la publicó, y la etiqueta
+   **«Faltan datos por completar»**.
+8. ☐ Reemplace los datos entre corchetes (razón social, domicilio, correo de privacidad…) → **«Vista previa»** → el
+   aviso se ve completo.
+9. ☐ **«Publicar nueva versión»** → confirme «¿Publicar la versión 2?» → «Versión 2 publicada».
+10. ☐ Repita los pasos 7 a 9 con **Clientes**.
 
-   ![Catálogos: Avisos de privacidad](guia/img/03c-catalogos-aviso.png)
+![Catálogos: Avisos de privacidad](guia/img/03c-catalogos-aviso.png)
 
 > **Importante:** el aviso que viene de entrada es **provisional**. Publiquen el texto revisado por su abogado antes de
-> invitar a candidatos y clientes reales. Al publicar una versión nueva, cada candidato o cliente la acepta de nuevo en
-> su siguiente visita («Cambiamos el aviso; léelo y acéptalo de nuevo para continuar.»).
+> invitar a candidatos y clientes reales.
+
+> **Detalles**
+>
+> - **Tipos de documento:** la columna *Se pide a* dice *Ambos*, *Candidatos* o *Empleados*. No se aceptan nombres
+>   repetidos, aunque cambien acentos o mayúsculas.
+> - **Motivos:** hay cuatro listas: *No apto*, *Descartado*, *rechazo de documento* y *«No me interesa» (cliente)*. Todas
+>   terminan en **«Otro»**, que pide escribir el motivo. Los que usa la plataforma («Contratado en otra vacante»,
+>   «Vacante cubierta», «No se presentó a su ingreso») no se renombran ni se apagan.
+> - **Fuentes:** *Referido* pide «Referido por» y *Otro* pide «¿Cuál?»; estas dos no se renombran ni se apagan. Una
+>   fuente apagada deja de ofrecerse, pero los candidatos que la tienen la conservan.
+> - **Avisos:** una versión publicada no se edita; cada cambio es otra versión y el *Historial* las guarda todas. Al
+>   publicar una nueva, cada candidato o cliente la acepta en su siguiente visita («Cambiamos el aviso; léelo y acéptalo
+>   de nuevo para continuar.»).
 
 ### 3.4 Usuarios y permisos
 
@@ -301,340 +306,444 @@ flowchart TD
 
 *Reclutamiento → Vacantes*
 
-1. ☐ **«Nueva vacante»** → en el panel capture: cliente, zona, puesto (ej. Auxiliar de limpieza), vacantes
-   solicitadas: 2, sueldo mensual, prestaciones (incluya «Bono de asistencia»; las predeterminadas vienen marcadas),
-   horario, **banco de pago** (el banco en que el cliente paga la nómina), documentos requeridos, sexo y edad (estos
-   dos son **internos**: el cliente no los ve). **«Visible en el portal del cliente»** viene marcado → **Guardar** →
-   «Vacante creada», estatus *Abierta*.
+1. ☐ **«Nueva vacante»** → se abre un panel. Capture cliente, zona, puesto (ej. Auxiliar de limpieza), vacantes
+   solicitadas: 2, sueldo mensual, horario, **banco de pago**, documentos requeridos, sexo y edad.
+2. ☐ En prestaciones, agregue «Bono de asistencia» a las que ya vienen marcadas.
+3. ☐ Deje marcado **«Visible en el portal del cliente»** → **Guardar** → «Vacante creada», estatus *Abierta*.
 
    ![Panel «Nueva vacante»](guia/img/11b-nueva-vacante.png)
 
-2. ☐ La vacante aparece en la lista de *Vacantes* (columnas: cliente, puesto, prioridad, estatus, **Contratados «0 de
-   2»**, días abierta y líder; la tabla cabe a 1366 px) y en la pestaña *Vacantes* del cliente. Solo una vacante
-   **oculta** al cliente lleva la etiqueta **«Oculta»** junto al puesto. Su nombre es «CLIENTE – Puesto»; una segunda vacante del mismo cliente y puesto se
-   distingue con « · #2» (solo para el equipo).
-3. ☐ Abra la vacante: arriba, su estatus y la etiqueta **«Visible para el cliente · N usuarios»** (u «Oculta al
-   cliente»), sus datos (solicitadas, contratados, candidatos, días abierta, sueldo) y los botones **Asignar
-   reclutador**, **Editar** y **Más**. Abajo, las pestañas **Pipeline**, **Candidatos**, **Documentos requeridos**,
-   **Comentarios del cliente**, **Actividad** y **Datos de la vacante**.
+4. ☐ Vuelva a la lista → la vacante aparece con cliente, puesto, prioridad, estatus, **Contratados «0 de 2»**, días
+   abierta y líder. También está en la pestaña *Vacantes* del cliente.
+5. ☐ Abra la vacante → arriba ve su estatus, la etiqueta **«Visible para el cliente · N usuarios»**, sus datos y los
+   botones **Asignar reclutador**, **Editar** y **Más**.
+6. ☐ Revise que estén las pestañas **Pipeline**, **Candidatos**, **Documentos requeridos**, **Comentarios del cliente**,
+   **Actividad** y **Datos de la vacante**.
 
    ![Detalle de la vacante](guia/img/11-vacante.png)
 
-4. ☐ Pestaña **Datos de la vacante** → fecha de solicitud, fecha cubierta, horario, prestaciones, banco de pago,
+7. ☐ Pestaña **Datos de la vacante** → fecha de solicitud, fecha cubierta, horario, prestaciones, banco de pago,
    escolaridad, experiencia, sexo / edad (interno) y observaciones.
 
    ![Datos de la vacante](guia/img/11d-datos-vacante.png)
 
-5. ☐ **Más → Duplicar vacante** → se abre «Nueva vacante (copia)» con todo lleno y **oculta** al cliente; nada se
-   guarda hasta **Guardar**. **Más → Pausar** / **Cancelar vacante** piden un motivo (el cliente lo ve) y el diálogo
-   dice qué pasa con los candidatos y las entrevistas: al cancelar, cada candidato en proceso recibe un correo breve.
-   Una vacante *Cubierta* no se pausa ni se cancela.
+8. ☐ **Más → Duplicar vacante** → se abre «Nueva vacante (copia)» con todo lleno y **oculta** al cliente. Nada se guarda
+   hasta **Guardar**.
+9. ☐ Con esa copia guardada, **Más → Pausar** → pide un motivo y dice qué pasa con los candidatos y las entrevistas.
+10. ☐ En la misma copia, **Más → Cancelar vacante** → pide un motivo → queda cancelada.
 
-   ![Menú «Más» de la vacante](guia/img/11c-mas.png)
+![Menú «Más» de la vacante](guia/img/11c-mas.png)
+
+> **Detalles**
+>
+> - **Banco de pago** es el banco en que el cliente paga la nómina.
+> - **Sexo y edad** son internos: el cliente no los ve.
+> - **Oculta:** solo una vacante oculta al cliente lleva la etiqueta **«Oculta»** en la lista; en su detalle dice
+>   «Oculta al cliente».
+> - **Nombre:** es «CLIENTE – Puesto». Una segunda vacante del mismo cliente y puesto se distingue con « · #2», solo para
+>   el equipo.
+> - **Pausar o cancelar:** el cliente ve el motivo. Al cancelar, cada candidato en proceso recibe un correo breve. Una
+>   vacante *Cubierta* no se pausa ni se cancela.
 
 ### 4.3 Reclutador
 
 *Reclutamiento → Reclutadores*
 
-1. ☐ **«Invitar reclutador»** (el rol ya es Reclutador) con el correo de reclutador y su **celular** → «Invitación
-   enviada a …». Quien la recibe abre «Tu acceso a Workforce Solutions» → «Define tu contraseña» → entra directo a
-   **Mi día**.
-2. ☐ Abra al reclutador → ve sus vacantes asignadas y los indicadores **Capturados**, **Presentados (Apto)**,
-   **Contratados** y **Conversión**. Su celular y correo son enlaces.
+1. ☐ **«Invitar reclutador»** con el correo de reclutador y su **celular** (el rol ya viene elegido) → «Invitación
+   enviada a …».
+2. ☐ En una ventana de incógnito, abra el correo «Tu acceso a Workforce Solutions» → «Define tu contraseña» → entra
+   directo a **Mi día**.
+3. ☐ De vuelta como dueño, abra al reclutador → ve sus vacantes asignadas y los indicadores **Capturados**,
+   **Presentados (Apto)**, **Contratados** y **Conversión**.
 
    ![Detalle del reclutador](guia/img/15-reclutador.png)
 
-3. ☐ **«Asignar vacante»** (o, desde la vacante, **«Asignar reclutador»**) → elija **Líder** o **Apoyo** y la vacante
-   de 4.2 → el reclutador recibe en la campana 🔔 el aviso «Te asignaron … como líder». Si la vacante ya tenía líder,
-   el diálogo dice a quién reemplaza.
+4. ☐ **«Asignar vacante»** → elija la vacante de 4.2 y **Líder** → el reclutador recibe en la campana 🔔 «Te asignaron
+   … como líder».
 
    ![Asignar reclutador desde la vacante](guia/img/15b-asignar-reclutador.png)
 
-   > En *Vacantes asignadas*, el menú **⋮** de cada fila tiene **Hacer líder** y **Quitar de la vacante**.
+5. ☐ **«Ver como reclutador»** → entra a **su Mi día** y la barra de arriba dice «Viendo como … · estás cubriendo su
+   trabajo; lo que hagas queda registrado a tu nombre».
+6. ☐ **«Salir»** → regresa a su propia sesión.
 
-4. ☐ **«Ver como reclutador»** → entra a **su Mi día**; la barra de arriba dice «Viendo como … · estás cubriendo su
-   trabajo; lo que hagas queda registrado a tu nombre». El menú se reduce a *Mi día*, *Mis vacantes* y *Mis
-   candidatos*; su campana se ve como «Avisos de … · Solo lectura». Una nota escrita aquí dice «(cubriendo a …)» →
-   **«Salir»**.
+![Ver como reclutador: su Mi día](guia/img/15c-ver-como.png)
 
-   ![Ver como reclutador: su Mi día](guia/img/15c-ver-como.png)
+> **Detalles**
+>
+> - **Asignar** también se puede desde la vacante, con **«Asignar reclutador»**. Si ya tenía líder, el diálogo dice a
+>   quién reemplaza.
+> - En *Vacantes asignadas*, el menú **⋮** de cada fila tiene **Hacer líder** y **Quitar de la vacante**.
+> - **Viendo como reclutador**, el menú se reduce a *Mi día*, *Mis vacantes* y *Mis candidatos*; su campana dice «Avisos
+>   de … · Solo lectura» y las notas que escriba dicen «(cubriendo a …)».
 
 ### 4.4 Mi día de la reclutadora
 
-**Quién:** el reclutador (o el dueño con «Ver como reclutador»).
+**Quién:** el reclutador (o el dueño con «Ver como reclutador»). Algunas secciones se llenan conforme avance en 4.5 a 4.9.
 
-1. ☐ **Mi día** es su pantalla de inicio. Muestra, con su número: **¿Se presentó?** (cuando aplica), **Entrevistas de
-   hoy y mañana** (el entrevistador solo aparece si es otra persona), **Entrevistas sin resultado**, **Documentos por revisar**, **Comentarios del cliente sin
-   responder**, **Respuestas del cliente**, **Candidatos detenidos** (5 días o más sin cambio de etapa) y **Pendientes
-   de autorización**. Cada fila abre el candidato o la vacante en la pestaña correcta.
-   Una entrevista que ya pasó trae los botones **«Asistió»** y **«No se presentó»** en la misma fila: el resultado se
-   guarda ahí y se propone el siguiente paso (Apto / No apto, o Reprogramar / Descartar), sin abrir el perfil.
+1. ☐ Entre → abre en **Mi día**, con los pendientes agrupados y el número de cada grupo.
+2. ☐ Haga clic en una fila → se abre el candidato o la vacante en la pestaña correcta.
+3. ☐ En una entrevista que ya pasó, elija **«Asistió»** o **«No se presentó»** en la misma fila → el resultado se guarda y
+   se propone el siguiente paso.
 
    ![Mi día](guia/img/05b-mi-dia.png)
 
-2. ☐ La campana 🔔 agrupa los avisos por día: asignaciones, documentos subidos («… volvió a subir … (antes
-   rechazado)»), perfiles completos, comentarios y respuestas del cliente. Haga clic en «… subió Identificación
-   oficial» → se abre el perfil en la pestaña **Documentos**. Al validar o rechazar ese documento, el aviso queda
-   leído para todos; al responder al cliente (comentario visible), sus comentarios en esa vacante también.
+4. ☐ Abra la campana 🔔 → los avisos están agrupados por día.
+5. ☐ Haga clic en «… subió Identificación oficial» → se abre el perfil en la pestaña **Documentos**.
 
    ![Campana con avisos](guia/img/05c-campana.png)
 
-3. ☐ **Mis vacantes** y **Mis candidatos** abren en **«Activas»** (sin cubiertas ni contratados); con «Todas» /
-   «Todos» aparecen también. *Mis vacantes* tiene la columna *Mi rol*; *Mis candidatos*, los días en la etapa y la
-   última actividad.
+6. ☐ **Mis vacantes** → abre en **«Activas»**; con «Todos» en *Estatus* aparecen también las cubiertas.
+7. ☐ **Mis candidatos** → abre en **«Activas»**; con «Todas» en *Postulaciones* aparecen también los contratados.
+
+**Qué significa cada grupo de Mi día**
+
+| Grupo | Qué hay que hacer |
+|---|---|
+| **¿Se presentó?** | Confirmar si el contratado llegó a su ingreso (4.9). Solo aparece cuando aplica. |
+| **Entrevistas de hoy y mañana** | Prepararlas. El entrevistador solo aparece si es otra persona. |
+| **Entrevistas sin resultado** | Marcar *Asistió* o *No se presentó*. |
+| **Documentos por revisar** | Validar o rechazar (4.8). |
+| **Comentarios del cliente sin responder** | Responder con una respuesta visible para el cliente. |
+| **Respuestas del cliente** | Mover al candidato o programar la entrevista. |
+| **Candidatos detenidos** | Dar seguimiento: llevan 5 días o más sin cambio de etapa. |
+| **Pendientes de autorización** | El candidato aún no autoriza compartir sus datos con el cliente. |
+
+> **Detalles**
+>
+> - Después de *Asistió* se propone Apto / No apto; después de *No se presentó*, Reprogramar / Descartar.
+> - Al validar o rechazar un documento, su aviso queda leído para todos. Al responder al cliente con un comentario
+>   visible, sus comentarios en esa vacante también.
+> - Si un documento rechazado se sube de nuevo, el aviso dice «… volvió a subir … (antes rechazado)».
+> - *Mis vacantes* tiene la columna *Mi rol*; *Mis candidatos*, los días en la etapa y la última actividad.
 
 ### 4.5 Candidato y Kanban
 
 *Vacante → pestaña Pipeline*
 
-1. ☐ **«Nuevo candidato»** → escriba en **Buscar persona ya capturada** (al menos 3 caracteres de nombre, CURP o
-   celular) para reutilizar a una persona. Si no existe, la lista ofrece **«No encontramos a nadie con «…». Crear nueva
-   persona»**, que abre la captura con el nombre (o CURP, o celular) ya escrito; capture el correo de candidato. Elija
-   la **fuente** de la lista («Otro» pide «¿Cuál?», «Referido» pide «Referido por») y el sueldo ofrecido → **Guardar**.
-   La tarjeta aparece en **Nuevo**, la vacante pasa a *En proceso* y el aviso dice a qué correo se le escribió («Tu
-   postulación: …»). Para capturar varios seguidos use **«Guardar y capturar otro»**: el panel se queda abierto con la
-   misma vacante, fuente y sueldo. Si falta un dato, el panel lleva el cursor a ese campo; **Cancelar** con datos
-   escritos pregunta antes de descartarlos.
+**Capturar**
+
+1. ☐ **«Nuevo candidato»** → escriba al menos 3 caracteres en **Buscar persona ya capturada** → si no existe, ofrece **«No
+   encontramos a nadie con «…». Crear nueva persona»**.
+2. ☐ Elija crearla → el panel abre con lo que escribió ya puesto. Capture el correo de candidato1, la **fuente** y el
+   sueldo ofrecido.
+3. ☐ **Guardar** → la tarjeta aparece en **Nuevo**, la vacante pasa a *En proceso* y el aviso dice a qué correo se le
+   escribió («Tu postulación: …»).
+4. ☐ Capture a candidato2 y a otra persona con **«Guardar y capturar otro»** → el panel se queda abierto con la misma
+   vacante, fuente y sueldo.
 
    ![Panel «Nuevo candidato»](guia/img/12b-nuevo-candidato.png)
 
-   > Con la misma CURP o RFC, el panel avisa «Ya existe una persona con esa CURP» y ofrece **«Usar esta persona»**;
-   > con el mismo celular o correo solo avisa. Si la persona ya está en proceso en otra vacante, avisa «Ya está en
-   > proceso en … con …» (no bloquea) y el perfil muestra la tarjeta **«Otras postulaciones»**.
+**Mover por las etapas**
 
-2. ☐ El tablero cabe en una pantalla: **Nuevo**, **Contactado**, **Entrevista**, **Apto**, **Contratado** y una columna
-   angosta **«Cerrados»** (No apto y Descartado) con **Ver (n)** / **Ocultar**. Cada tarjeta dice «en esta etapa N d»
-   y, si aplica, «Pendiente de autorización» y la respuesta del cliente («Le interesa al cliente», «No le interesa al
-   cliente»).
+5. ☐ Revise el tablero → columnas **Nuevo**, **Contactado**, **Entrevista**, **Apto**, **Contratado** y **«Cerrados»**
+   (No apto y Descartado), que se abre con **Ver (n)**.
 
    ![Pipeline con la columna Cerrados abierta](guia/img/12-pipeline.png)
 
-3. ☐ **Arrastre** la tarjeta a **Contactado**, o use **«Mover a…»** (los tres puntos de la tarjeta; también con el
-   teclado) para el mismo cambio sin arrastrar.
+6. ☐ **Arrastre** una tarjeta a **Contactado** → cambia de columna.
+7. ☐ Mueva otra con los tres puntos → **«Mover a…»** → mismo resultado sin arrastrar.
 
    ![«Mover a…» en una tarjeta](guia/img/12e-mover-a.png)
 
-4. ☐ Suelte la tarjeta en **Entrevista** (o *Mover a Entrevista*) → se abre **«Programar entrevista»** con usted como
-   entrevistador y el sitio del cliente como *Lugar*. *Entrevistador* puede ser alguien del equipo o **«Con el
-   cliente»**, con el *Contacto del cliente* que entrevista. El título dice con quién es («Programar entrevista de …»).
-   Elija la **Fecha** y la **Hora** (lista cada 30 minutos, de 7:00 a 21:30); las **Notas internas** solo las ve el
-   equipo → **Guardar** → al candidato le llega
-   «Tu entrevista: …». Si cierra el panel sin guardar, avisa «… quedó en Entrevista sin entrevista programada.» con
-   **Programar**.
+8. ☐ Suelte una tarjeta en **Entrevista** → se abre **«Programar entrevista de …»**, con usted como entrevistador y el
+   sitio del cliente como *Lugar*.
+9. ☐ Elija **Fecha** y **Hora** → **Guardar** → al candidato le llega «Tu entrevista: …».
 
    ![Programar entrevista al soltar en Entrevista](guia/img/12d-programar-entrevista.png)
 
-5. ☐ Mueva a un candidato a **No apto** o **Descartado** → pide un **motivo de la lista** («Otro» pide escribirlo) y
-   avisa que al candidato le llega un correo de cierre, **sin el motivo** → «Marcar como no apto». La tarjeta pasa a
-   *Cerrados*.
+10. ☐ Mueva a la tercera persona a **No apto** → elija un **motivo de la lista** → «Marcar como no apto» → la tarjeta pasa
+    a *Cerrados* y le llega un correo de cierre **sin el motivo**.
 
-   ![Motivo de la lista al mover a No apto](guia/img/12c-motivo.png)
+    ![Motivo de la lista al mover a No apto](guia/img/12c-motivo.png)
 
-6. ☐ **«Ver perfil»** → el perfil se abre en un panel sobre el Pipeline, sin salir de la vacante («Cerrar perfil» o Esc
-   para volver): datos personales (celular y correo son enlaces; la fuente con lo que se escribió en «Otro»), la tarjeta
-   **«Resumen para el cliente»**, **Notas internas** y las pestañas **Documentos**, **Entrevistas** e **Historial**. La
-   etapa se cambia también con el botón de arriba a la derecha.
+**Trabajar en el perfil**
 
-   ![Perfil del candidato](guia/img/13-candidato.png)
+11. ☐ **«Ver perfil»** → el perfil se abre en un panel sobre el Pipeline. «Cerrar perfil» o Esc para volver.
 
-7. ☐ Pestaña **Entrevistas** → la entrevista programada. **Editar** la fecha, la hora o el lugar envía «Cambió tu
-   entrevista: …»; marcarla *Cancelada*, «Se canceló tu entrevista: …». El día anterior le llega un recordatorio. Si
-   la persona ya tiene otra entrevista a menos de una hora, se guarda con el aviso «Ojo: … ya tiene una entrevista el
-   …». Las notas internas de la entrevista aparecen en la fila. Pasada la hora, la fila trae **«Asistió»** / **«No se
-   presentó»**: el resultado se guarda al momento y propone el siguiente paso.
+    ![Perfil del candidato](guia/img/13-candidato.png)
 
-   ![Entrevistas del candidato](guia/img/13b-entrevistas.png)
+12. ☐ Pestaña **Entrevistas** → **Editar** la hora → al candidato le llega «Cambió tu entrevista: …».
 
-8. ☐ Escriba una **nota** con un título y una lista → **Guardar nota** → aparece arriba con su nombre y fecha. Las
-   notas son internas: ni el cliente ni el candidato las ven.
-9. ☐ Tarjeta **«Resumen para el cliente»** → **Escribir** → unas líneas de experiencia y disponibilidad («2 años como
-   auxiliar de limpieza; disponible para el turno matutino») → **Guardar** → «Resumen guardado». El cliente lo lee
-   junto al nombre solo cuando el candidato es *Apto* y autorizó compartir sus datos.
+    ![Entrevistas del candidato](guia/img/13b-entrevistas.png)
 
-   ![Resumen para el cliente](guia/img/13c-resumen-cliente.png)
-10. ☐ Pestaña **Historial** → cada cambio de etapa con fecha, autor y motivo, y los correos que se le enviaron.
+13. ☐ **Notas internas** → escriba una nota con un título y una lista → **Guardar nota** → aparece arriba con su nombre y
+    fecha.
+14. ☐ **«Resumen para el cliente»** → **Escribir** → «2 años como auxiliar de limpieza; disponible para el turno
+    matutino» → **Guardar** → «Resumen guardado».
+
+    ![Resumen para el cliente](guia/img/13c-resumen-cliente.png)
+
+15. ☐ Pestaña **Historial** → cada cambio de etapa con fecha, autor y motivo, y los correos que se le enviaron.
+
+> **Detalles: captura**
+>
+> - La búsqueda acepta nombre, CURP o celular, y sirve para reutilizar a una persona ya capturada.
+> - En *Fuente*, «Otro» pide «¿Cuál?» y «Referido» pide «Referido por».
+> - Con la misma CURP o RFC, el panel avisa «Ya existe una persona con esa CURP» y ofrece **«Usar esta persona»**. Con el
+>   mismo celular o correo solo avisa.
+> - Si la persona ya está en proceso en otra vacante, avisa «Ya está en proceso en … con …» sin bloquear, y el perfil
+>   muestra la tarjeta **«Otras postulaciones»**.
+> - Si falta un dato, el cursor va a ese campo. **Cancelar** con datos escritos pregunta antes de descartarlos.
+
+> **Detalles: tarjetas y entrevistas**
+>
+> - Cada tarjeta dice «en esta etapa N d» y, si aplica, «Pendiente de autorización» y la respuesta del cliente («Le
+>   interesa al cliente», «No le interesa al cliente»).
+> - *Entrevistador* puede ser alguien del equipo o **«Con el cliente»**, con el *Contacto del cliente* que entrevista. La
+>   hora se elige cada 30 minutos, de 7:00 a 21:30.
+> - Si cierra el panel sin guardar, avisa «… quedó en Entrevista sin entrevista programada.» con **Programar**.
+> - Cambiar la fecha, la hora o el lugar envía «Cambió tu entrevista: …»; marcarla *Cancelada*, «Se canceló tu
+>   entrevista: …». El día anterior el candidato recibe un recordatorio.
+> - Si la persona tiene otra entrevista a menos de una hora, se guarda con el aviso «Ojo: … ya tiene una entrevista el …».
+> - Pasada la hora, la fila trae **«Asistió»** / **«No se presentó»** y propone el siguiente paso.
+
+> **Detalles: perfil**
+>
+> - Muestra los datos personales (celular y correo son enlaces) y las pestañas **Documentos**, **Entrevistas** e
+>   **Historial**. La etapa se cambia también con el botón de arriba a la derecha.
+> - Las notas son internas, también las de la entrevista: ni el cliente ni el candidato las ven.
+> - El cliente lee el resumen junto al nombre solo cuando el candidato es *Apto* y autorizó compartir sus datos.
 
 ### 4.6 App Candidatos
 
 **Quién:** el candidato, desde su celular o computadora.
 
-1. ☐ El correo «Tu postulación: …» lleva a la app → escriba su correo → **«Enviar enlace»** → abra el enlace que le
-   llega **en el mismo dispositivo**. Un enlace viejo o usado deja pedir uno nuevo.
+1. ☐ Abra el correo «Tu postulación: …» → lleva a la app. Escriba su correo → **«Enviar enlace»** → «Te enviamos un enlace a …».
 
    ![Entrar a Mi postulación](guia/img/20-entrar.png)
    ![Enlace enviado](guia/img/20-enlace-enviado.png)
 
-2. ☐ La primera vez aparece el **aviso de privacidad** con tres casillas:
-   - **Obligatoria:** «He leído el aviso de privacidad y acepto el tratamiento de mis datos, incluido el sueldo
-     ofrecido, para las finalidades necesarias.» (**Continuar** se activa solo con ella).
-   - **Opcional:** «Autorizo que, cuando me seleccionen, la empresa de la vacante vea mi nombre, el sueldo ofrecido, mi
-     entrevista y el avance de mis documentos.» Márquela con *candidato1* y **no** con *candidato2*, para probar los dos
-     casos en 4.7.
-   - **Opcional:** «Acepto que conserven mi perfil para ofrecerme otras vacantes (bolsa de talento).»
+2. ☐ Abra el enlace que le llega **en el mismo dispositivo** → aparece el **aviso de privacidad** con tres casillas.
+3. ☐ Marque la **obligatoria** («He leído el aviso de privacidad y acepto…») → se activa **Continuar**.
+4. ☐ Marque la de compartir sus datos («Autorizo que, cuando me seleccionen, la empresa de la vacante vea…») con
+   *candidato1* y **no** con *candidato2* → así prueba los dos casos en 4.7. **Continuar**.
 
    ![Aviso de privacidad con sus autorizaciones](guia/img/20b-aviso.png)
 
-3. ☐ **Mi avance** (la pestaña con que abre la app): la vacante, el avance en pasos (Recibida → Contactado →
-   Entrevista → Seleccionado → Contratado) en palabras sencillas, la entrevista pendiente con fecha, hora y lugar, y,
-   bajo **«Te acompaña»**, el nombre, celular, WhatsApp y correo de su reclutador. La app se actualiza sola al volver a
-   ella.
+5. ☐ **Mi avance** → la vacante, el avance en pasos (Recibida → Contactado → Entrevista → Seleccionado → Contratado), la
+   entrevista pendiente y, en **«Te acompaña»**, los datos de su reclutador.
 
    ![Mi avance](guia/img/22-candidato-postulacion.png)
 
-4. ☐ **Mi perfil:** CURP (la fecha y el estado de nacimiento se llenan con ella), RFC, NSS, celular, domicilio;
-   «Soy extranjero(a)» si aplica → **Guardar**. Una CURP inválida muestra el error en español. Al completar el perfil,
-   su reclutador recibe un aviso. No hay ninguna sección de cuenta bancaria.
+6. ☐ **Mi perfil** → escriba una CURP inválida → muestra el error en español.
+7. ☐ Escriba una CURP válida → la fecha y el estado de nacimiento se llenan solos.
+8. ☐ Complete RFC, NSS, celular y domicilio → **Guardar** → su reclutador recibe un aviso.
 
    ![Mi perfil](guia/img/20-candidato-perfil.png)
 
-5. ☐ Más abajo en *Mi perfil*, **Mis autorizaciones**: las dos casillas opcionales del aviso, que puede cambiar cuando
-   quiera → **«Guardar autorizaciones»**.
+9. ☐ Más abajo, **Mis autorizaciones** → revise las dos casillas opcionales → **«Guardar autorizaciones»**.
 
    ![Mis autorizaciones](guia/img/20c-autorizaciones.png)
 
-6. ☐ **Mis documentos:** una lista por cada postulación abierta. **«Subir foto o PDF»** en INE (PDF) y comprobante de
-   domicilio (JPG; en el celular, con la cámara) → quedan **En revisión**. El porcentaje cuenta solo los documentos
-   **validados**. Las filas de CURP y NSS dicen «Escribir la CURP en *Mi perfil* no basta: sube el documento
-   oficial.»
+10. ☐ **Mis documentos** → **«Subir foto o PDF»** en INE (PDF) y en comprobante de domicilio (JPG; en el celular, con la
+    cámara) → quedan **En revisión**.
 
-   ![Mis documentos](guia/img/21-candidato-documentos.png)
+    ![Mis documentos](guia/img/21-candidato-documentos.png)
+
+> **Detalles**
+>
+> - Un enlace viejo o usado deja pedir uno nuevo.
+> - **Obligatoria:** «He leído el aviso de privacidad y acepto el tratamiento de mis datos, incluido el sueldo ofrecido,
+>   para las finalidades necesarias.»
+> - **Opcional:** «Autorizo que, cuando me seleccionen, la empresa de la vacante vea mi nombre, el sueldo ofrecido, mi
+>   entrevista y el avance de mis documentos.»
+> - **Opcional:** «Acepto que conserven mi perfil para ofrecerme otras vacantes (bolsa de talento).»
+> - Las dos opcionales se cambian cuando quiera en *Mis autorizaciones*.
+> - La app se actualiza sola al volver a ella.
+> - En *Mi perfil* hay «Soy extranjero(a)» para quien aplique. No hay ninguna sección de cuenta bancaria.
+> - *Mis documentos* tiene una lista por cada postulación abierta, y el porcentaje cuenta solo los **validados**.
+> - Escribir la CURP o el NSS en *Mi perfil* no basta: hay que subir el documento oficial.
 
 ### 4.7 App Clientes
 
-**Quién:** el contacto del cliente.
+**Quién:** el contacto del cliente. Para ver los dos casos del paso 4, primero mueva a candidato1 y candidato2 a *Apto*.
 
-1. ☐ El correo «Tu acceso al Portal de clientes» lleva al portal → escriba su correo → abra el enlace que le llega →
-   la primera vez acepte el **aviso de privacidad** y el compromiso de confidencialidad sobre los candidatos (casilla
-   obligatoria) → **Mis vacantes** muestra solo las vacantes visibles: estatus, contratados de solicitados, días
-   abierta, **Responsable** (nombre y celular del reclutador líder), candidatos por etapa y las novedades desde su
-   última visita («N candidatos sin revisar», «N mensajes nuevos»). Una vacante cubierta dice «Cubierta en N días».
+1. ☐ Abra el correo «Tu acceso al Portal de clientes» → escriba su correo → abra el enlace que le llega → la primera vez,
+   acepte el **aviso de privacidad** y el compromiso de confidencialidad.
+2. ☐ **Mis vacantes** → solo las vacantes visibles, con estatus, contratados de solicitados, días abierta,
+   **Responsable**, candidatos por etapa y las novedades desde su última visita.
 
    ![Mis vacantes en el portal del cliente](guia/img/30a-cliente-vacantes.png)
 
-2. ☐ Abra la vacante → la tarjeta **«Datos de la vacante»**: puesto, vacantes solicitadas, turno / horario, zona,
-   sueldo, prestaciones y escolaridad. **No** aparecen sexo, edad, banco de pago ni observaciones internas.
+3. ☐ Abra la vacante → **«Datos de la vacante»** muestra puesto, vacantes solicitadas, turno / horario, zona, sueldo,
+   prestaciones y escolaridad. **No** aparecen sexo, edad, banco de pago ni observaciones internas.
 
    ![Datos de la vacante en el portal](guia/img/30c-cliente-datos-vacante.png)
 
-3. ☐ **Candidatos:** antes de *Apto* solo iniciales, etapa y fecha de captura (la fuente es interna). Los que llegaron
-   desde su última visita dicen **«Sin revisar»**. Desde *Apto*, **si el candidato autorizó compartir sus datos**
-   (candidato1): nombre completo, el **resumen del reclutador**, sueldo ofrecido, la entrevista con el reclutador
-   («Entrevistado por el reclutador el …» cuando ya pasó) y «Documentos validados: N %». **Sin esa autorización** (candidato2): sigue con sus iniciales y «Pendiente de autorización del candidato».
+4. ☐ **Candidatos** → compare a los dos: candidato1, que autorizó, aparece con su nombre; candidato2, con iniciales y
+   «Pendiente de autorización del candidato».
 
    ![Vacante en el portal del cliente](guia/img/30-cliente-vacante.png)
 
-4. ☐ En cada candidato que ve por nombre, responda: **Me interesa** (se envía al momento), **Agendar entrevista**
-   (días u horarios y notas, opcionales) o **No me interesa** (motivo de una lista, «Otro» con texto) → «Respuesta
-   enviada. Le avisamos a …»; la tarjeta dice «Tu respuesta: …» y se puede cambiar. No se puede responder sobre un
-   candidato con iniciales, uno ya contratado o en una vacante cancelada.
+5. ☐ En candidato1, elija **Agendar entrevista** → días, horarios y notas son opcionales → «Respuesta enviada. Le avisamos
+   a …» y la tarjeta dice «Tu respuesta: …».
 
    ![Responder sobre un candidato: Agendar entrevista](guia/img/30d-cliente-respuesta.png)
 
-5. ☐ En la App Administración, el reclutador recibe 🔔 «Al cliente le interesa …» / «El cliente pide entrevista con
-   …» / «Al cliente no le interesa …»; *Mi día → Respuestas del cliente* lo lista (con el motivo) hasta que mueva al
-   candidato o programe la entrevista, y la tarjeta del Kanban lo muestra.
-6. ☐ Escriba un comentario (opcionalmente *Sobre* un candidato) → **Enviar** → aparece en la conversación y en la
-   pestaña **Comentarios**.
+6. ☐ En la App Administración → el reclutador recibe 🔔 «El cliente pide entrevista con …», y aparece en *Mi día →
+   Respuestas del cliente* y en la tarjeta del Kanban.
+7. ☐ De vuelta en el portal, escriba un comentario → **Enviar** → aparece en la conversación y en la pestaña
+   **Comentarios**.
 
    ![Comentario del cliente](guia/img/30b-cliente-comentario.png)
    ![Comentarios](guia/img/31-cliente-comentarios.png)
 
-7. ☐ **Resumen diario:** cuando hay novedades (candidatos presentados, mensajes del equipo, contrataciones, una vacante
-   pausada, cancelada o cubierta), el contacto recibe **un correo al día por la mañana** («Novedades en tu vacante …»).
-   Se apaga en el menú de su cuenta → **«Recibir resumen diario»**. (En DEV, revise el buzón al día siguiente.)
+8. ☐ Al día siguiente, revise el buzón → si hubo novedades, llegó **un correo por la mañana** («Novedades en tu vacante
+   …»).
+
+**Qué ve el cliente de cada candidato**
+
+| | Antes de *Apto* | *Apto*, sin autorización | *Apto*, con autorización |
+|---|---|---|---|
+| Nombre | Iniciales | Iniciales | Completo |
+| Etapa y fecha de captura | Sí | Sí | Sí |
+| Resumen del reclutador, sueldo ofrecido, entrevista y % de documentos validados | No | No | Sí |
+| Puede responder | No | No | Sí |
+
+> **Detalles**
+>
+> - **Respuestas:** **Me interesa** se envía al momento; **Agendar entrevista** acepta días y notas; **No me interesa**
+>   pide un motivo de la lista. Se pueden cambiar. No se responde sobre un candidato ya contratado ni en una vacante
+>   cancelada.
+> - La respuesta sigue en *Mi día* hasta que el reclutador mueva al candidato o programe la entrevista. «No me interesa»
+>   llega como «Al cliente no le interesa …», con el motivo.
+> - **Novedades:** «N candidatos sin revisar», «N mensajes nuevos» y la etiqueta **«Sin revisar»** en cada candidato que
+>   llegó desde su última visita.
+> - Una entrevista pasada dice «Entrevistado por el reclutador el …». Una vacante cubierta, «Cubierta en N días».
+> - Un comentario puede ser *Sobre* un candidato. La fuente del candidato es interna.
+> - **Resumen diario:** incluye candidatos presentados, mensajes del equipo, contrataciones y vacantes pausadas, canceladas
+>   o cubiertas. Se apaga en el menú de su cuenta → **«Recibir resumen diario»**.
 
 ### 4.8 Documentos, Apto y contratación
 
-1. ☐ El perfil del candidato muestra la CURP, RFC, NSS, domicilio y fecha de nacimiento que capturó en 4.6.
-2. ☐ Pestaña **Documentos**: «N entregados · N validados» y el porcentaje (solo validados). **Validar** la INE muestra el
-   documento junto a «Vigente hasta»; si la credencial solo trae el año, escríbalo en **«¿Solo trae el año?»** (2031 →
-   31/12/2031) → *Validado*, con «Validado por … · fecha». **Rechazar** pide un **motivo de la lista** («Ilegible»,
-   «Incompleto», «Vencido»…; «Otro» con texto) y acepta un **«Comentario para la persona»** opcional («Ilegible: la foto
-   salió borrosa») → «Documento rechazado. Se envió correo al candidato.»; el candidato recibe «Revisa tu documento:
-   …», ve el motivo y puede volver a subirlo.
+**Revisar documentos**
+
+1. ☐ Abra el perfil de candidato1 → muestra la CURP, RFC, NSS, domicilio y fecha de nacimiento que capturó en 4.6.
+2. ☐ Pestaña **Documentos** → dice «N entregados · N validados» y el porcentaje.
+3. ☐ **Validar** la INE → el documento se ve junto a «Vigente hasta». Capture la vigencia → queda *Validado*, con
+   «Validado por … · fecha».
 
    ![Validar con el documento a la vista](guia/img/13e-validar-documento.png)
 
-3. ☐ **«Correo al candidato» → «Recordar documentos pendientes»** le envía la lista de lo que falta. (La otra opción
-   reenvía la invitación a Mi postulación.)
+4. ☐ **Rechazar** el comprobante → elija «Ilegible» y comente «La foto salió borrosa» → «Documento rechazado. Se envió
+   correo al candidato.»
+5. ☐ En el buzón del candidato → llegó «Revisa tu documento: …», con el motivo; en la app puede volver a subirlo.
+6. ☐ **«Correo al candidato» → «Recordar documentos pendientes»** → le llega la lista de lo que falta.
 
    ![Correo al candidato](guia/img/13d-correo-candidato.png)
 
-4. ☐ En la **vacante**, pestaña **Comentarios del cliente** → está el comentario de 4.7; respóndalo con «Respuesta
-   visible para el cliente» (la otra opción es una nota interna) → aparece en el portal.
-5. ☐ Mueva a **Apto** → recargue la App Clientes: candidato1 aparece con su nombre; candidato2 sigue con iniciales y
-   en *Mi día → Pendientes de autorización*.
-6. ☐ Botón de etapa → **«Mover a Contratado»** → se abre **«Contratar a …»**:
-   - La **fecha de ingreso es obligatoria** («Indica la fecha de ingreso.») y no puede ser anterior a la captura.
-   - Si faltan documentos obligatorios, el diálogo los **nombra** («Faltan N documentos obligatorios: …», «Sin revisar:
-     …»), pero deja contratar.
-   - Si la persona está en proceso en otra vacante, ofrece **«Cerrar esa postulación (Descartado · Contratado en otra
-     vacante)»** (desmarcado); su reclutador recibe un aviso en cualquier caso.
-   - Si el candidato no autorizó compartir sus datos, lo dice: el cliente verá solo sus iniciales.
+**Responder al cliente**
 
-   → **«Marcar como contratado»** → «… 1 de 2 cubiertas». Al candidato le llega «¡Felicidades! La empresa te contrató»
-   con su fecha de ingreso, y en *Mi avance* ve todos los pasos completos.
+7. ☐ En la **vacante**, pestaña **Comentarios del cliente** → responda el comentario de 4.7 con «Respuesta visible para el
+   cliente» → aparece en el portal.
+
+**Presentar y contratar**
+
+8. ☐ Si no lo hizo en 4.7, mueva a los dos candidatos a **Apto** → candidato2 aparece en *Mi día → Pendientes de
+   autorización*.
+9. ☐ En candidato1, botón de etapa → **«Mover a Contratado»** → se abre **«Contratar a …»**.
 
    ![Cambiar de etapa](guia/img/16a-etapas.png)
-   ![Contratar: fecha de ingreso, documentos faltantes y la otra postulación](guia/img/16-contratar.png)
 
-7. ☐ El candidato contratado **no** tiene ningún botón para pasarlo a Nómina: su proceso termina aquí.
-8. ☐ Como **Administrador**, *Mover a…* desde *Contratado* pide un motivo y avisa que la vacante puede volver a *En
-   proceso* (corregir una contratación por error). Un Reclutador no puede sacar a nadie de *Contratado*.
+10. ☐ Déjelo sin fecha → «Indica la fecha de ingreso.»
+11. ☐ Ponga la fecha de ingreso de hoy → **«Marcar como contratado»** → «… 1 de 2 cubiertas».
+
+    ![Contratar: fecha de ingreso, documentos faltantes y la otra postulación](guia/img/16-contratar.png)
+
+12. ☐ En el buzón del candidato → llegó «¡Felicidades! La empresa te contrató» con su fecha de ingreso, y *Mi avance*
+    muestra todos los pasos completos.
+13. ☐ Revise su perfil → **no** hay ningún botón para pasarlo a Nómina: su proceso termina aquí.
+
+> **Detalles**
+>
+> - Si la credencial solo trae el año, escríbalo en **«¿Solo trae el año?»** (2031 → 31/12/2031).
+> - El motivo de rechazo sale de una lista («Ilegible», «Incompleto», «Vencido»…; «Otro» con texto). El **«Comentario para
+>   la persona»** es opcional.
+> - *Correo al candidato* también reenvía la invitación a Mi postulación.
+> - En *Comentarios del cliente*, la otra opción de respuesta es una nota interna.
+> - La fecha de ingreso no puede ser anterior a la captura.
+> - Si faltan documentos obligatorios, el diálogo los **nombra** («Faltan N documentos obligatorios: …», «Sin revisar: …»)
+>   pero deja contratar.
+> - Si la persona está en proceso en otra vacante, ofrece **«Cerrar esa postulación (Descartado · Contratado en otra
+>   vacante)»**, desmarcado. Su reclutador recibe un aviso en cualquier caso.
+> - Si el candidato no autorizó compartir sus datos, el diálogo lo dice: el cliente verá solo sus iniciales.
+> - **Contratación por error:** solo un **Administrador** puede sacar a alguien de *Contratado*, con un motivo; la vacante
+>   puede volver a *En proceso*.
 
 ### 4.9 ¿Se presentó? y cierre de la vacante
 
-1. ☐ Desde la fecha de ingreso, el perfil del contratado pregunta **«¿Se presentó a su ingreso?»** con **Ingreso
-   confirmado** / **No se presentó**. Desde el día siguiente también aparece primero en *Mi día* y en la campana (al
-   reclutador y al líder).
+**Antes de empezar:** capture dos candidatos más en la vacante (4.5). Los pasos 3, 4 y 6 usan personas distintas.
+
+1. ☐ Desde la fecha de ingreso, abra el perfil del contratado → pregunta **«¿Se presentó a su ingreso?»**.
 
    ![¿Se presentó a su ingreso?](guia/img/16b-se-presento.png)
 
 2. ☐ **Ingreso confirmado** → «Ingreso confirmado el …»; queda en la *Actividad* de la vacante.
-3. ☐ (Con otro contratado) **No se presentó** pide confirmación → pasa a *Descartado* («No se presentó a su
-   ingreso»), la vacante vuelve a *En proceso* si faltan plazas, el cliente lo sabe en su resumen diario y al candidato
-   no se le envía correo.
-4. ☐ Con el segundo contratado la vacante queda **Cubierta**; *Datos de la vacante* muestra la *Fecha cubierta*. En el
-   portal, el cliente ve «Cubierta · 2 de 2» y la fecha de ingreso de cada contratado.
-5. ☐ Si quedan candidatos en proceso: **Más → «Cerrar a los demás (N)»** → los pasa a *Descartado* con el motivo
-   «Vacante cubierta», cancela sus entrevistas y envía a cada uno el correo de cierre **sin el motivo** → «Se cerró 1
-   postulación. Se envió 1 correo de cierre.»
+3. ☐ Contrate a otra persona y elija **No se presentó** → pide confirmación → pasa a *Descartado* («No se presentó a su
+   ingreso») y la vacante sigue o vuelve a *En proceso* si faltan plazas.
+4. ☐ Contrate a alguien más, hasta llenar las 2 plazas → la vacante queda **Cubierta** y *Datos de la vacante* muestra la
+   *Fecha cubierta*.
+5. ☐ En el portal → el cliente ve «Cubierta · 2 de 2» y la fecha de ingreso de cada contratado.
+6. ☐ Con algún candidato aún en proceso, **Más → «Cerrar a los demás (N)»** → «Se cerró 1 postulación. Se envió 1 correo
+   de cierre.»
 
    ![Cerrar a los demás](guia/img/16c-cerrar-demas.png)
 
-6. ☐ El candidato cerrado ve en *Mi avance* «Concluido» (sin el motivo) y recibe «Gracias por tu interés: …»; si
-   aceptó la bolsa de talento, el correo dice que conservan su perfil para otras vacantes.
+7. ☐ En la app del candidato cerrado → *Mi avance* dice «Concluido», sin el motivo, y le llegó «Gracias por tu interés:
+   …».
+
+> **Detalles**
+>
+> - Desde el día siguiente al ingreso, la pregunta aparece primero en *Mi día* y en la campana, al reclutador y al líder.
+> - Cuando alguien no se presenta, el cliente lo sabe en su resumen diario y al candidato no se le envía correo.
+> - *Cerrar a los demás* los pasa a *Descartado* con el motivo «Vacante cubierta», cancela sus entrevistas y les escribe
+>   **sin el motivo**.
+> - Si el candidato aceptó la bolsa de talento, el correo dice que conservan su perfil para otras vacantes.
 
 ### 4.10 Reportes de reclutamiento
 
 *Reclutamiento → Reportes* (solo dueño o quien tenga el permiso)
 
 1. ☐ **Rendimiento por reclutador** → cada reclutador y sus vacantes con **Capturados**, **Presentados (Apto)**,
-   **Contratados**, **Conversión** (contratados entre presentados: un capturado que nunca llegó a *Apto* no la baja) y
-   **Días para cubrir**. Cada vacante dice si el reclutador es **Líder** o **Apoyo** (como apoyo, sus números son solo
-   los candidatos que él capturó) y la tabla cierra con **Total del periodo**. Filtre por cliente, reclutador y periodo (Este mes, Trimestre, Año en curso o fechas).
-2. ☐ Revise también **Resumen de reclutamiento** (compara con el periodo anterior), **Vacantes abiertas y
-   envejecimiento**, **Embudo por etapa**, **Fuentes de reclutamiento** (una fila por fuente del catálogo) y **Vacantes por cliente**.
-3. ☐ **«Exportar Excel»** / **«Exportar PDF»** descargan el reporte.
+   **Contratados**, **Conversión** y **Días para cubrir**; la tabla cierra con **Total del periodo**.
+2. ☐ Filtre por cliente, reclutador y periodo (Este mes, Trimestre, Año en curso o fechas) → las cifras cambian.
+3. ☐ Abra los demás: **Resumen de reclutamiento**, **Vacantes abiertas y envejecimiento**, **Embudo por etapa**, **Fuentes
+   de reclutamiento** y **Vacantes por cliente**.
+4. ☐ **«Exportar Excel»** y **«Exportar PDF»** → se descarga el reporte.
 
 ![Reportes de reclutamiento](guia/img/14-reportes.png)
 
+> **Detalles**
+>
+> - **Conversión** es contratados entre presentados: un capturado que nunca llegó a *Apto* no la baja.
+> - Cada vacante dice si el reclutador es **Líder** o **Apoyo**. Como apoyo, sus números son solo los candidatos que él
+>   capturó.
+> - *Resumen de reclutamiento* compara con el periodo anterior. *Fuentes* tiene una fila por fuente del catálogo.
+
 ### 4.11 Bajas: reclutador y cliente
 
-1. ☐ **Desactivar a un reclutador con trabajo en curso** (*Reclutadores →* el reclutador *→ Activo*, o *Usuarios →
-   Desactivar usuario*): el diálogo «¿Desactivar a …?» lo resume («Lidera N vacantes y tiene N candidatos en proceso.»)
-   y pide el **reclutador que recibe su trabajo** → **«Desactivar y reasignar»** → «…: inactivo; su trabajo se
-   reasignó». Quien recibe queda como líder de sus vacantes y reclutador de sus candidatos en proceso, recibe un aviso
-   y las entrevistas pendientes cambian de entrevistador. Los candidatos cerrados y las vacantes cubiertas o canceladas
-   siguen a nombre de quien se fue. Sin otro reclutador activo, el diálogo lo dice y no lo desactiva.
+1. ☐ *Reclutadores →* abra a un reclutador con trabajo en curso → apague **Activo** → «¿Desactivar a …?» resume su trabajo
+   («Lidera N vacantes y tiene N candidatos en proceso.»).
+2. ☐ Elija al **reclutador que recibe su trabajo** → **«Desactivar y reasignar»** → «…: inactivo; su trabajo se
+   reasignó».
 
    ![Desactivar a un reclutador y pasar su trabajo](guia/img/15d-desactivar-reclutador.png)
 
-2. ☐ **Desactivar un cliente** (*Clientes →* el cliente *→ Editar → Activo* → **Guardar**): el diálogo «¿Desactivar a
-   …?» dice qué vacantes tiene abiertas y qué usuarios en el portal, y ofrece **pausar sus vacantes** (motivo «Cliente
-   inactivo») y **desactivar a sus usuarios del portal** (las dos opciones, apagadas de entrada).
+3. ☐ *Clientes →* abra el cliente → **Editar** → apague **Activo** → **Guardar** → «¿Desactivar a …?» dice qué vacantes
+   tiene abiertas y qué usuarios en el portal.
 
    ![Desactivar un cliente](guia/img/10c-desactivar-cliente.png)
+
+> **Detalles**
+>
+> - Al reclutador también se le desactiva en *Usuarios → Desactivar usuario*. Sin otro reclutador activo, el diálogo lo
+>   dice y no lo desactiva.
+> - Quien recibe el trabajo queda como líder de sus vacantes, reclutador de sus candidatos en proceso y entrevistador de
+>   sus entrevistas pendientes, y recibe un aviso. Los candidatos cerrados y las vacantes cubiertas o canceladas siguen a
+>   nombre de quien se fue.
+> - Al desactivar un cliente puede **pausar sus vacantes** (motivo «Cliente inactivo») y **desactivar a sus usuarios del
+>   portal**. Las dos opciones vienen apagadas.
 
 ---
 
@@ -719,19 +828,26 @@ flowchart TD
 
 La semana aparece sola en cuanto hay asistencia capturada en ella.
 
-1. ☐ Elija el grupo y la semana actual → la tabla con una fila por empleado; la fila del tiempo extra refleja la
-   incidencia de 5.5 y la falta de 5.4.
-2. ☐ Haga clic en una celda de SUELDO → **desglose** del cálculo → **«Ajustar celda»** con un motivo → el total cambia
-   exactamente por la diferencia.
-3. ☐ **Excel** descarga la prenómina.
-4. ☐ Cuando la semana cierra queda *En revisión* → **«Pagar»** → **«Generar archivos de pago»** → la semana queda
-   *Pagada* y se descarga el archivo de **Banco Azteca**.
-5. ☐ Después de subirlo al portal del banco → **«Marcar subido al banco»**.
+1. ☐ En **Período**, elija la semana actual de su grupo → una fila por empleado, con el tiempo extra de 5.5 y la falta de
+   5.4.
+2. ☐ Haga clic en un importe de SUELDO → se abre el **desglose** del cálculo.
+3. ☐ **«Ajustar celda»** con un motivo → el total cambia exactamente por la diferencia.
+4. ☐ **Excel** → se descarga la prenómina.
+5. ☐ **«Cerrar captura»** → confirme → «Captura cerrada; el período está en revisión».
+6. ☐ **«Pagar»** → **«Generar archivos de pago»** → la semana queda *Pagada* y se descarga el archivo de **Banco Azteca**.
+7. ☐ Después de subirlo al portal del banco → **«Marcar subido al banco»**.
 
 ![Prenómina](guia/img/44-prenomina.png)
 
-> Para probar el pago sin esperar a que cierre la semana, capture asistencia de la **semana pasada** el primer día de
-> pruebas.
+> **Detalles**
+>
+> - La semana pasa sola a *En revisión* cuando cierra su último día; **«Cerrar captura»** la adelanta. Al hacerlo, los días
+>   sin captura quedan como **falta** y después solo se corrigen con «Cambiar» y un motivo.
+> - Para no cerrar la semana en curso durante las pruebas, capture asistencia de la **semana pasada** el primer día y haga
+>   con ella los pasos 5 a 7.
+> - Una semana *Pagada* ya no cambia: las correcciones son un retroactivo en el siguiente período.
+> - Si hay cuentas nuevas, el panel de pago avisa que se genera también un archivo de cuentas frecuentes: súbalo al banco
+>   **primero**.
 
 ### 5.7 Alta de tarjetas (Banorte / Banregio)
 
