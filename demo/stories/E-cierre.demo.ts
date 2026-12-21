@@ -176,8 +176,7 @@ test('HU-A12 · Corregir una contratación por error', async ({ page }) => {
   await expect(page.getByRole('tabpanel').getByText('Fecha de ingreso equivocada')).toBeVisible();
 
   await paso(page, 'La recontrato con la fecha correcta: la vacante vuelve a quedar Cubierta');
-  await click(page.getByRole('button').filter({ hasText: 'Apto' }).first());
-  await click(page.getByRole('menuitem', { name: 'Mover a Contratado' }));
+  await contratar(page, ANA.prosa, 'Apto');
   await click(page.getByRole('dialog').getByRole('button', { name: 'Marcar como contratado' }));
   await aviso(page, '2 de 2 cubiertas');
 });
