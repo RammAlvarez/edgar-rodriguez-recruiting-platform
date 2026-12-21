@@ -393,6 +393,7 @@ Every DTO that references a vacante carries `display_name`; the UI never shows i
 | discard_reason | text | required when `discarded` / `not_suitable` |
 | referred_by | text NULL ≤ 120 | «Referido por», kept only when `source = referral` (PLAN D134) |
 | start_confirmed_at, start_confirmed_by | timestamptz NULL, uuid NULL → users | «Ingreso confirmado» and who (PLAN D150); only on a hire (`ck_candidates_start_confirmed`), cleared when it leaves Contratado; a no-show is Descartado «No se presentó a su ingreso» instead |
+| hire_from_history | boolean NOT NULL DEFAULT false | a hire already Contratado (no start recorded) when «¿Se presentó?» shipped: never asked about (PLAN D150, review round 2; set by the migration `HireFromHistory`); any later stage move clears it |
 | UNIQUE | (person_id, job_opening_id) | |
 
 `days_in_process` = `(hire_decided_on ?? current_date) - captured_at` (PLAN D149; it was `hired_at`, the start date).

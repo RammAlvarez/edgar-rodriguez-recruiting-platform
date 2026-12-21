@@ -108,7 +108,16 @@ public static class OtherApplications
     public static async Task<(int Closed, List<(Guid CandidateId, DateTimeOffset ScheduledAt)> Cancelled)> AfterHireAsync(DbContext db,
         RequestContext ctx, IClock clock, Candidate hired, string personName, string openingName, bool close, CancellationToken ct)
     {
-        var others = await Open(db).AsTracking().Where(c => c.PersonId == hired.PersonId && c.Uid != hired.Uid).ToListAsync(ct);
+        // Review round 2: the stage move already locked these rows (and their vacantes) in CandidateLocks' global order; locking
+        // again is a no-op for them and also covers an application captured since. They are read again under the locks, so one
+        // moved meanwhile (hired, closed) is skipped instead of overwritten.
+        var found = await Open(db).Where(c => c.PersonId == hired.PersonId && c.Uid != hired.Uid)
+            .Select(c => new { c.Uid, c.JobOpeningId }).ToListAsync(ct);
+        if (found.Count == 0)
+            return (0, []);
+        await CandidateLocks.LockManyAsync(db, found.Select(c => c.JobOpeningId).ToList(), found.Select(c => c.Uid).ToList(), ct);
+        var foundIds = found.Select(c => c.Uid).ToList();
+        var others = await Open(db).AsTracking().Where(c => foundIds.Contains(c.Uid)).ToListAsync(ct);
         if (others.Count == 0)
             return (0, []);
         var openingIds = others.Select(o => o.JobOpeningId).Distinct().ToList();

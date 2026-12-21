@@ -96,6 +96,11 @@ public sealed class AfterHireTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal("¿Se presentó Ana Ramírez?", bell.Title);
         Assert.Equal($"/mis-candidatos/{ana}", bell.Link);
 
+        // Review round 2: a body without «showedUp» is a 400, never a no-show.
+        var empty = await monica.PostAsJsonAsync($"/v1/candidates/{ana}/start", new { });
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+        Assert.Equal(CandidateStage.Hired, await WithDb(db => db.Set<Candidate>().Where(c => c.Uid == ana).Select(c => c.Stage).SingleAsync()));
+
         var detail = await BodyOf(await Start(monica, ana, true));
         Assert.Equal("hired", detail.GetProperty("stage").GetString());
         Assert.NotEqual(JsonValueKind.Null, detail.GetProperty("startConfirmedAt").ValueKind);
@@ -120,13 +125,17 @@ public sealed class AfterHireTests(ApiFactory factory) : ApiTest(factory)
         var (beto, _) = await Capture("Beto");
         await Move(ana, "hired", hiredAt: "2027-01-04");
         await Move(beto, "hired", hiredAt: "2027-01-04");
-        // Beto's hire was decided before the feature shipped: history, never a backlog.
+        // Beto's hire was decided before the feature shipped: history, never a backlog (marked by the HireFromHistory migration's
+        // backfill, review round 2: whatever the deploy date).
         await WithDb(async db =>
         {
             var b = await db.Set<Candidate>().SingleAsync(c => c.Uid == beto);
-            b.HireDecidedOn = AfterHire.ConfirmationSince.AddDays(-1);
+            b.HireDecidedOn = new DateOnly(2026, 6, 1);
+            b.HireFromHistory = true;
             await db.SaveChangesAsync();
         });
+        // Ana's hire, decided in the app, is not marked even though the migration's rule would match it today.
+        Assert.False(await WithDb(db => db.Set<Candidate>().Where(c => c.Uid == ana).Select(c => c.HireFromHistory).SingleAsync()));
         var monica = Client(_monica.AuthUid);
         Factory.Clock.SetMonterrey(Monday.AddDays(1));
         var rows = (await BodyOf(await monica.GetAsync("/v1/my-day"))).GetProperty("startsToConfirm").EnumerateArray().ToList();
@@ -152,6 +161,14 @@ public sealed class AfterHireTests(ApiFactory factory) : ApiTest(factory)
         Factory.Clock.SetMonterrey(Monday.AddDays(2));
         await Job("document-expiry");
         Assert.Equal(2, await Bells());
+
+        // A hire from history that is undone and hired again in the app is asked about like any other.
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/candidates/{beto}/stage",
+            new { stage = "suitable", reason = "Se capturó mal la fecha", hiredAt = (string?)null })).StatusCode);
+        await Move(beto, "hired", hiredAt: "2027-01-05");
+        Assert.False(await WithDb(db => db.Set<Candidate>().Where(c => c.Uid == beto).Select(c => c.HireFromHistory).SingleAsync()));
+        Assert.Contains(beto, (await BodyOf(await monica.GetAsync("/v1/my-day"))).GetProperty("startsToConfirm").EnumerateArray()
+            .Select(r => r.GetProperty("candidateId").GetGuid()));
     }
 
     [Fact]

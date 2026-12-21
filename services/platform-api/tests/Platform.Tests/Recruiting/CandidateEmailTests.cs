@@ -389,6 +389,44 @@ public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task Recordar_documentos_holds_no_lock_while_the_email_is_sent()
+    {
+        // Review round 2: the 24-hour slot is claimed and committed before the send; a slow provider blocks neither a stage move
+        // of the candidate nor an interview on the vacante, and a second click meanwhile finds the claim (409).
+        await Arrange();
+        var email = NewEmail();
+        var (candidate, _) = await Capture(email);
+        var inFlight = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        Factory.Email.Before = m =>
+        {
+            if (m.To != email || !m.Subject.StartsWith("Te faltan documentos", StringComparison.Ordinal))
+                return Task.CompletedTask;
+            inFlight.TrySetResult();
+            return release.Task;
+        };
+        try
+        {
+            var reminder = _admin.PostAsJsonAsync($"/v1/candidates/{candidate}/documents-reminder", new { });
+            await inFlight.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            var move = await _admin.PostAsJsonAsync($"/v1/candidates/{candidate}/stage",
+                new { stage = "contacted", reason = (string?)null, hiredAt = (string?)null }).WaitAsync(TimeSpan.FromSeconds(20));
+            Assert.Equal(HttpStatusCode.OK, move.StatusCode);
+            var second = await _admin.PostAsJsonAsync($"/v1/candidates/{candidate}/documents-reminder", new { }).WaitAsync(TimeSpan.FromSeconds(20));
+            Assert.Equal(Platform.Recruiting.Candidates.CandidateMessages.ReminderTooSoon, await DetailOf(second));
+            release.TrySetResult();
+            Assert.Equal(HttpStatusCode.OK, (await reminder).StatusCode);
+        }
+        finally
+        {
+            release.TrySetResult();
+            Factory.Email.Before = null;
+        }
+        Assert.Single(Factory.Email.To(email), m => m.Subject.StartsWith("Te faltan documentos", StringComparison.Ordinal));
+        Assert.Single(await HistoryTexts(candidate), t => t != null && t.Contains("recordatorio de documentos pendientes", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Referido_por_is_kept_only_for_a_referral()
     {
         // PLAN D134 (audit R-25).

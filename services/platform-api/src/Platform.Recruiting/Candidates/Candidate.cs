@@ -63,6 +63,13 @@ public sealed class Candidate : IStamped
     public DateTimeOffset? StartConfirmedAt { get; set; }
     public Guid? StartConfirmedBy { get; set; }
 
+    /// <summary>
+    /// «¿Se presentó?» never asks about this hire (PLAN D150, review round 2): it was already Contratado when the feature shipped (set
+    /// by the <c>HireFromHistory</c> migration; its <see cref="HireDecidedOn"/> came from the history), so it is history, not a
+    /// backlog. Any later stage move clears it, so a re-hire asks again.
+    /// </summary>
+    public bool HireFromHistory { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }

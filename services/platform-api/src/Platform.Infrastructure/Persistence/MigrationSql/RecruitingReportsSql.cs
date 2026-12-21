@@ -198,4 +198,13 @@ public static class RecruitingReportsSql
         FROM platform.job_openings o
         WHERE o.uid = c.job_opening_id AND c.recruiter_id IS NULL AND o.lead_recruiter_id IS NOT NULL;
         """;
+
+    /// <summary>
+    /// PLAN D150 (review round 2): the hires already Contratado when «¿Se presentó?» ships, with no start recorded, are history:
+    /// marked so the feature never asks about them, whatever the deploy date.
+    /// </summary>
+    public const string HireFromHistoryBackfill = """
+        UPDATE platform.candidates SET hire_from_history = true
+        WHERE stage = 'hired' AND start_confirmed_at IS NULL;
+        """;
 }

@@ -5097,7 +5097,7 @@ export type components = {
             clientDeclines: components["schemas"]["ClientDeclinesDto"];
         };
         StartRequest: {
-            showedUp: boolean;
+            showedUp: null | boolean;
         };
         StatusPeriodDto: {
             /** Format: uuid */

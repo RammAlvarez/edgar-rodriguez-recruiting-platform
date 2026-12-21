@@ -222,13 +222,20 @@ public static class CandidateEndpoints
     private static async Task<IResult> MoveStage(Guid id, MoveStageRequest r, DbContext db, RequestContext ctx, IClock clock,
         IEmailSender email, AppLinks links, ILoggerFactory logs, CancellationToken ct)
     {
-        if (await RecruitingScope.Candidates(db, ctx).Where(c => c.Uid == id).Select(c => (Guid?)c.JobOpeningId)
-                .SingleOrDefaultAsync(ct) is not { } openingId)
+        if (await RecruitingScope.Candidates(db, ctx).Where(c => c.Uid == id).Select(c => new { c.JobOpeningId, c.PersonId })
+                .SingleOrDefaultAsync(ct) is not { } target)
             return ApiResults.NotFound(RecruitingScope.CandidateNotFound);
         // Review round 1: everything is read under the vacante's and the candidate's row locks, so a double click moves once (the
-        // second one finds the stage already there: 409) and two hires on one vacante cannot both pass the headcount check.
+        // second one finds the stage already there: 409) and two hires on one vacante cannot both pass the headcount check. Review
+        // round 2: a hire may close the person's other applications (D148), so their vacantes and rows are locked with these, all
+        // at once in CandidateLocks' global order (two hires of one person at once cannot deadlock).
+        var others = r.Stage == CandidateStage.Hired
+            ? await OtherApplications.Open(db).Where(x => x.PersonId == target.PersonId && x.Uid != id)
+                .Select(x => new { x.Uid, x.JobOpeningId }).ToListAsync(ct)
+            : [];
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        await CandidateLocks.LockAsync(db, openingId, id, ct);
+        await CandidateLocks.LockManyAsync(db, [target.JobOpeningId, .. others.Select(x => x.JobOpeningId)],
+            [id, .. others.Select(x => x.Uid)], ct);
         if (await RecruitingScope.Candidates(db, ctx).SingleOrDefaultAsync(c => c.Uid == id, ct) is not { } c)
             return ApiResults.NotFound(RecruitingScope.CandidateNotFound);
         var opening = await db.Set<JobOpening>().SingleAsync(o => o.Uid == c.JobOpeningId, ct);
@@ -282,6 +289,7 @@ public static class CandidateEndpoints
         c.IsHired = r.Stage == CandidateStage.Hired;
         c.HiredAt = c.IsHired ? r.HiredAt : null;
         c.HireDecidedOn = c.IsHired ? clock.Today() : null;
+        c.HireFromHistory = false;
         if (!c.IsHired)
         {
             c.StartConfirmedAt = null;

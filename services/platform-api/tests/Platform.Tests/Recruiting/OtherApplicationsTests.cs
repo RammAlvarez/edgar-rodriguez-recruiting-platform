@@ -7,6 +7,7 @@ using Platform.Core.Notifications;
 using Platform.Core.People;
 using Platform.Core.Users;
 using Platform.Recruiting.Candidates;
+using Platform.Recruiting.Openings;
 using Platform.Tests.Support;
 
 namespace Platform.Tests.Recruiting;
@@ -121,6 +122,66 @@ public sealed class OtherApplicationsTests(ApiFactory factory) : ApiTest(factory
         Assert.Equal("Diana Garza Leal fue contratado en HEB – Cajero", bell.Title);
         Assert.Contains("se cerró como Descartado", bell.Body, StringComparison.Ordinal);
         Assert.Equal($"/mis-candidatos/{_atLogistica}", bell.Link);
+    }
+
+    [Fact]
+    public async Task A_hire_closing_the_others_and_a_move_of_one_of_them_at_once_never_overwrite_each_other()
+    {
+        // Review round 2: the hire locks the other applications (and their vacantes) with its own, in one global order, and reads
+        // them again under the locks: a concurrent move of one of them is either seen (and kept) or happens after the close.
+        await Arrange();
+        var clients = await WithDb(db => db.Set<JobOpening>().Where(o => o.Uid == _heb || o.Uid == _logistica)
+            .ToDictionaryAsync(o => o.Uid, o => o.ClientId));
+        for (var round = 0; round < 6; round++)
+        {
+            var heb = (await BodyOf(await _admin.PostAsJsonAsync("/v1/openings",
+                OpeningTests.NewOpening(clients[_heb], _monica.Uid, $"Cajero {round}", headcount: 1)))).GetProperty("id").GetGuid();
+            var logistica = (await BodyOf(await _admin.PostAsJsonAsync("/v1/openings",
+                OpeningTests.NewOpening(clients[_logistica], _laura.Uid, $"Ayudante {round}", headcount: 1)))).GetProperty("id").GetGuid();
+            var first = await BodyOf(await _admin.PostAsJsonAsync("/v1/candidates", CandidateTests.NewCandidate(heb,
+                new { firstNames = "Eva", lastNamePaternal = $"Prueba{round}", email = $"eva-{Guid.NewGuid():N}@example.test", isForeign = false })));
+            var atHeb = first.GetProperty("id").GetGuid();
+            var atLogistica = (await BodyOf(await _admin.PostAsJsonAsync("/v1/candidates", CandidateTests.NewCandidate(logistica,
+                personId: first.GetProperty("person").GetProperty("id").GetGuid())))).GetProperty("id").GetGuid();
+
+            // Even rounds hire the other one too (the old lost update left Descartado with is_hired: a 23514 500); odd ones move it on.
+            var otherStage = round % 2 == 0 ? "hired" : "interview";
+            var responses = await Task.WhenAll(
+                Hire(atHeb, closeOthers: true),
+                _admin.PostAsJsonAsync($"/v1/candidates/{atLogistica}/stage",
+                    new { stage = otherStage, reason = "Sigue en proceso", hiredAt = otherStage == "hired" ? "2027-01-11" : null }));
+            Assert.Equal(HttpStatusCode.OK, responses[0].StatusCode);
+            Assert.True(responses[1].StatusCode is HttpStatusCode.OK or HttpStatusCode.Conflict or HttpStatusCode.BadRequest,
+                $"{responses[1].StatusCode}: {await responses[1].Content.ReadAsStringAsync()}");
+
+            var other = await WithDb(db => db.Set<Candidate>().SingleAsync(c => c.Uid == atLogistica));
+            Assert.Equal(other.Stage == CandidateStage.Hired, other.IsHired);
+            // The Historial chains: each move starts where the one before ended, and the last one is the current stage.
+            var moves = await WithDb(db => db.Set<CandidateStageChange>().Where(h => h.CandidateId == atLogistica)
+                .OrderBy(h => h.ChangedAt).ThenBy(h => h.Id).ToListAsync());
+            for (var i = 1; i < moves.Count; i++)
+                Assert.Equal(moves[i - 1].ToStage, moves[i].FromStage);
+            Assert.Equal(other.Stage, moves[^1].ToStage);
+        }
+    }
+
+    [Fact]
+    public async Task Of_person_answers_any_recruiter_but_names_no_vacante_or_client_out_of_scope()
+    {
+        // PLAN D148 (review round 2, L5): the registry search already gives any recruiter any person for the capture, and the
+        // warning names other processes; out of scope (D124) a row carries no application, vacante or client.
+        await Arrange();
+        var paola = await WithDb(db => db.AddUser(UserRole.Recruiter, "Paola Cantú"));
+        var rows = (await BodyOf(await Client(paola.AuthUid).GetAsync($"/v1/candidates/of-person/{_person}"))).EnumerateArray().ToList();
+        Assert.Equal(2, rows.Count);
+        Assert.All(rows, r =>
+        {
+            Assert.Equal(JsonValueKind.Null, r.GetProperty("candidateId").ValueKind);
+            Assert.Equal(JsonValueKind.Null, r.GetProperty("openingName").ValueKind);
+            Assert.Equal(JsonValueKind.Null, r.GetProperty("clientName").ValueKind);
+        });
+        Assert.DoesNotContain("HEB", string.Join(",", rows.Select(r => r.GetRawText())), StringComparison.Ordinal);
+        Assert.DoesNotContain("LOGÍSTICA", string.Join(",", rows.Select(r => r.GetRawText())), StringComparison.Ordinal);
     }
 
     [Fact]

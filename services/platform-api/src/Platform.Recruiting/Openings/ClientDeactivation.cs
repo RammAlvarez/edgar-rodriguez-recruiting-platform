@@ -87,14 +87,18 @@ public static class ClientDeactivation
     private static async Task<IResult> Deactivate(Guid id, DeactivateClientRequest r, DbContext db, RequestContext ctx, IClock clock,
         CancellationToken ct)
     {
-        if (await db.Set<Client>().SingleOrDefaultAsync(c => c.Uid == id, ct) is not { } client)
+        if (!await db.Set<Client>().AnyAsync(c => c.Uid == id, ct))
             return ApiResults.NotFound(ClientEndpoints.NotFound);
-        if (!client.IsActive)
-            return ApiResults.Conflict(AlreadyInactive);
         if (r.DeactivatePortalUsers && !ctx.RequiredPrincipal.HasGrant(PermissionModule.Users))
             return ApiResults.Forbidden(UsersGrantRequired);
 
+        // Review round 2: the client's row is locked and read under the lock, so two submits at once deactivate (and pause, and
+        // bell) once; the second one waits and then finds it inactive (409).
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM platform.clients WHERE uid = {id} FOR NO KEY UPDATE", ct);
+        var client = await db.Set<Client>().SingleAsync(c => c.Uid == id, ct);
+        if (!client.IsActive)
+            return ApiResults.Conflict(AlreadyInactive);
         client.IsActive = false;
         var paused = 0;
         if (r.PauseOpenings)

@@ -16,8 +16,11 @@ using Platform.Recruiting.Openings;
 
 namespace Platform.Recruiting.Candidates;
 
-/// <summary>«¿Se presentó?» (PLAN D150): <see cref="ShowedUp"/> true is «Ingreso confirmado», false «No se presentó».</summary>
-public sealed record StartRequest(bool ShowedUp);
+/// <summary>
+/// «¿Se presentó?» (PLAN D150): <see cref="ShowedUp"/> true is «Ingreso confirmado», false «No se presentó». Required: a body without
+/// it is a 400, never a no-show (review round 2).
+/// </summary>
+public sealed record StartRequest(bool? ShowedUp);
 
 /// <summary>«Cerrar a los demás» (PLAN D150): how many applications closed and how many candidates were emailed (D151).</summary>
 public sealed record CloseRemainingResultDto(int Closed, int Emailed);
@@ -52,19 +55,14 @@ public static class AfterHire
     }
 
     /// <summary>
-    /// «¿Se presentó?» asks only about hires decided from the day the feature shipped (the <c>StartConfirmation</c> migration,
-    /// PLAN D150): older hires are history, never a backlog to confirm, and nothing is filled in for them.
-    /// </summary>
-    public static readonly DateOnly ConfirmationSince = new(2026, 12, 21);
-
-    /// <summary>
-    /// Hires in scope whose fecha de ingreso is past (from the day after it, Monterrey) with no start recorded, decided since
-    /// <see cref="ConfirmationSince"/>, on a vacante neither paused nor cancelled («Mi día», the bell). Recording the result is
-    /// allowed from the fecha de ingreso itself.
+    /// Hires in scope whose fecha de ingreso is past (from the day after it, Monterrey) with no start recorded, decided in the app
+    /// (not <see cref="Candidate.HireFromHistory"/>: hires older than the feature are history, never a backlog to confirm, and
+    /// nothing is filled in for them — PLAN D150, independent of the deploy date since review round 2), on a vacante neither paused
+    /// nor cancelled («Mi día», the bell). Recording the result is allowed from the fecha de ingreso itself.
     /// </summary>
     public static IQueryable<Candidate> ToConfirm(DbContext db, IQueryable<Candidate> scope, DateOnly today) =>
         scope.Where(c => c.Stage == CandidateStage.Hired && c.HiredAt != null && c.HiredAt < today && c.StartConfirmedAt == null
-                && c.HireDecidedOn != null && c.HireDecidedOn >= ConfirmationSince)
+                && !c.HireFromHistory)
             .Where(c => db.Set<JobOpening>().Any(o => o.Uid == c.JobOpeningId
                 && o.Status != OpeningStatus.Cancelled && o.Status != OpeningStatus.Paused));
 
@@ -87,11 +85,12 @@ public static class AfterHire
         if (c.HiredAt is not { } start || start > today)
             return ApiResults.Conflict(NotYet(c.HiredAt ?? today));
         var opening = await db.Set<JobOpening>().Include(o => o.Recruiters).SingleAsync(o => o.Uid == c.JobOpeningId, ct);
-        if (!r.ShowedUp && opening.Status is OpeningStatus.Paused or OpeningStatus.Cancelled)
+        var showedUp = r.ShowedUp!.Value;
+        if (!showedUp && opening.Status is OpeningStatus.Paused or OpeningStatus.Cancelled)
             return ApiResults.Conflict(CandidateMessages.OpeningClosed(opening.Status));
 
         var now = clock.UtcNow;
-        if (r.ShowedUp)
+        if (showedUp)
         {
             c.StartConfirmedAt = now;
             c.StartConfirmedBy = ctx.RequiredPrincipal.UserId;
@@ -117,6 +116,7 @@ public static class AfterHire
             c.IsSuitable = null;
             c.HiredAt = null;
             c.HireDecidedOn = null;
+            c.HireFromHistory = false;
             c.DiscardReason = reason.Text;
             OpeningRules.AddEvent(db, ctx, clock, opening, OpeningEventKind.StartNoShow, reason: reason.Text, candidate: c.Uid);
             await db.SaveChangesAsync(ct);
@@ -204,5 +204,5 @@ public static class AfterHire
 
 internal sealed class StartRequestValidator : AbstractValidator<StartRequest>
 {
-    public StartRequestValidator() => RuleFor(r => r.ShowedUp).NotNull();
+    public StartRequestValidator() => RuleFor(r => r.ShowedUp).NotNull().WithMessage("Indica si se presentó.");
 }

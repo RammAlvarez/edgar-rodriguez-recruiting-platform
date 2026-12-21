@@ -265,7 +265,7 @@ public static class ClientPortalEndpoints
     private static async Task<Candidate?> IdentifiedAsync(DbContext db, RequestContext ctx, Guid candidateId, CancellationToken ct)
     {
         var openings = Openings(db, ctx).Select(o => o.Uid);
-        var c = await db.Set<Candidate>().SingleOrDefaultAsync(x => x.Uid == candidateId && openings.Contains(x.JobOpeningId), ct);
+        var c = await db.Set<Candidate>().AsNoTracking().SingleOrDefaultAsync(x => x.Uid == candidateId && openings.Contains(x.JobOpeningId), ct);
         if (c is null || !Identified.Contains(c.Stage))
             return null;
         return (await PrivacyNotices.TransferAuthorizedAsync(db, [c.PersonId], ct)).Count > 0 ? c : null;
@@ -274,6 +274,13 @@ public static class ClientPortalEndpoints
     private static async Task<IResult> Respond(Guid id, ClientResponseRequest r, DbContext db, RequestContext ctx, IClock clock,
         CancellationToken ct)
     {
+        if (await IdentifiedAsync(db, ctx, id, ct) is not { } found)
+            return ApiResults.NotFound(ClientResponses.NotAvailable);
+        // Review round 1: the same answer as the one in force (a second click, a resend) adds no row and rings no bell. Under the
+        // candidate's row lock, so two at once cannot both pass. Review round 2: «identified» (Apto with the consent in force) and
+        // the vacante's status are read again under the lock, so a stage move or a withdrawn consent that committed meanwhile wins.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await CandidateLocks.LockAsync(db, found.JobOpeningId, found.Uid, ct);
         if (await IdentifiedAsync(db, ctx, id, ct) is not { } candidate)
             return ApiResults.NotFound(ClientResponses.NotAvailable);
         var status = await db.Set<JobOpening>().Where(o => o.Uid == candidate.JobOpeningId).Select(o => o.Status).SingleAsync(ct);
@@ -294,10 +301,6 @@ public static class ClientPortalEndpoints
             PreferredDates = r.Kind == ClientResponseKind.InterviewRequested ? r.PreferredDates.Clean() : null,
             Notes = r.Notes.Clean(),
         };
-        // Review round 1: the same answer as the one in force (a second click, a resend) adds no row and rings no bell. Under the
-        // candidate's row lock, so two at once cannot both pass.
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        await CandidateLocks.LockAsync(db, candidate.JobOpeningId, candidate.Uid, ct);
         var current = await ClientResponses.Current(db).AsNoTracking().Where(x => x.CandidateId == candidate.Uid).FirstOrDefaultAsync(ct);
         if (current is null || !ClientResponses.SameAnswer(current, response))
         {

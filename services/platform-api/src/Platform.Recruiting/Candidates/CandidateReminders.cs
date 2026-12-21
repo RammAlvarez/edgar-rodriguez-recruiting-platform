@@ -29,32 +29,17 @@ internal static class CandidateReminders
             {
                 if (await RecruitingScope.Candidates(db, ctx).AsNoTracking().SingleOrDefaultAsync(c => c.Uid == id, ct) is not { } c)
                     return ApiResults.NotFound(RecruitingScope.CandidateNotFound);
-                if (!await CandidateEmails.Open(db).AnyAsync(x => x.Uid == id
-                        && !db.Set<JobOpening>().Any(o => o.Uid == x.JobOpeningId && o.Status == OpeningStatus.Paused), ct))
-                    return ApiResults.Conflict(CandidateMessages.ReminderClosed);
                 var person = await db.Set<Person>().AsNoTracking().SingleAsync(p => p.Uid == c.PersonId, ct);
                 if (person.Email is null)
                     return ApiResults.Conflict(CandidateInvitation.NoEmail);
-                // Review round 1: the 24-hour limit is atomic. The candidate's row is locked, the email row is written in the same
-                // transaction before the send, and the transaction commits only once the email went out: a second click waits and
-                // then finds today's reminder (409); a failed send leaves no row behind.
-                await using var tx = await db.Database.BeginTransactionAsync(ct);
-                await CandidateLocks.LockAsync(db, c.JobOpeningId, id, ct);
+                // Review round 2: the 24-hour slot is claimed in a short transaction under the candidate's row lock alone (the
+                // vacante is not locked: a reminder decides nothing about it), and no lock is held during the send. The claim is
+                // the email row itself, committed before the send: a second click waits for the claim and then finds it (409); a
+                // failed send deletes it again; a send that went out is never repeated, since nothing is left to commit after it.
                 var now = clock.UtcNow;
                 var since = now - MinInterval;
-                if (await db.Set<CandidateEmail>().AnyAsync(e => e.CandidateId == id && e.Kind == CandidateEmails.DocumentsReminderKind
-                        && e.SentAt > since, ct))
-                    return ApiResults.Conflict(CandidateMessages.ReminderTooSoon);
-                var template = await db.Set<JobOpening>().Where(o => o.Uid == c.JobOpeningId).Select(o => o.DocumentTemplateId).SingleAsync(ct);
-                var checklist = await DocumentEndpoints.Checklist(db, c.PersonId, template, clock.Today(), false, ct);
-                var pending = (checklist?.Items ?? [])
-                    .Where(i => i.IsRequired && (i.Current is null
-                        || i.Current.Status is DocumentStatus.Pending or DocumentStatus.Rejected or DocumentStatus.Expired))
-                    .Select(i => i.NameEs).ToList();
-                if (pending.Count == 0)
-                    return ApiResults.Conflict(CandidateMessages.NothingToRemind);
-                var opening = (await OpeningQueries.PublicNames(db, [c.JobOpeningId], ct))[c.JobOpeningId];
-                db.Add(new CandidateEmail
+                List<string> pending;
+                var claim = new CandidateEmail
                 {
                     CandidateId = id,
                     Kind = CandidateEmails.DocumentsReminderKind,
@@ -62,8 +47,30 @@ internal static class CandidateReminders
                     SentBy = ctx.RequiredPrincipal.UserId,
                     ActingForUserId = ctx.ActingFor?.UserId,
                     SentAt = now,
-                });
-                await db.SaveChangesAsync(ct);
+                };
+                await using (var tx = await db.Database.BeginTransactionAsync(ct))
+                {
+                    await CandidateLocks.CandidateAsync(db, id, ct);
+                    // Read again under the lock: a stage move or a pause that committed meanwhile closes it (review round 2).
+                    if (!await CandidateEmails.Open(db).AnyAsync(x => x.Uid == id
+                            && !db.Set<JobOpening>().Any(o => o.Uid == x.JobOpeningId && o.Status == OpeningStatus.Paused), ct))
+                        return ApiResults.Conflict(CandidateMessages.ReminderClosed);
+                    if (await db.Set<CandidateEmail>().AnyAsync(e => e.CandidateId == id && e.Kind == CandidateEmails.DocumentsReminderKind
+                            && e.SentAt > since, ct))
+                        return ApiResults.Conflict(CandidateMessages.ReminderTooSoon);
+                    var template = await db.Set<JobOpening>().Where(o => o.Uid == c.JobOpeningId).Select(o => o.DocumentTemplateId).SingleAsync(ct);
+                    var checklist = await DocumentEndpoints.Checklist(db, c.PersonId, template, clock.Today(), false, ct);
+                    pending = (checklist?.Items ?? [])
+                        .Where(i => i.IsRequired && (i.Current is null
+                            || i.Current.Status is DocumentStatus.Pending or DocumentStatus.Rejected or DocumentStatus.Expired))
+                        .Select(i => i.NameEs).ToList();
+                    if (pending.Count == 0)
+                        return ApiResults.Conflict(CandidateMessages.NothingToRemind);
+                    db.Add(claim);
+                    await db.SaveChangesAsync(ct);
+                    await tx.CommitAsync(ct);
+                }
+                var opening = (await OpeningQueries.PublicNames(db, [c.JobOpeningId], ct))[c.JobOpeningId];
                 try
                 {
                     await email.SendAsync(CandidateEmails.DocumentsReminder(person.Email, PersonText.Display(person.FirstNames), opening,
@@ -72,9 +79,10 @@ internal static class CandidateReminders
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
                     Failed(logs.CreateLogger(typeof(CandidateReminders)), e, id);
+                    // Not sent: the claim goes, so the Historial does not show it and it can be tried again at once.
+                    await db.Set<CandidateEmail>().Where(x => x.Id == claim.Id).ExecuteDeleteAsync(CancellationToken.None);
                     return ApiResults.Conflict(CandidateMessages.ReminderSendFailed);
                 }
-                await tx.CommitAsync(ct);
                 return TypedResults.Ok(new DocumentsReminderResultDto(person.Email, pending));
             })
             .WithName("SendDocumentsReminder").Produces<DocumentsReminderResultDto>()

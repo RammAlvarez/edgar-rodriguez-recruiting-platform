@@ -134,6 +134,22 @@ public sealed class ClientDeactivationTests(ApiFactory factory) : ApiTest(factor
     }
 
     [Fact]
+    public async Task Two_submits_at_once_or_one_after_the_other_pause_and_bell_once()
+    {
+        // Review round 2: the client's row is locked and read under the lock.
+        await Arrange();
+        var submits = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => _admin.PostAsJsonAsync($"/v1/clients/{_heb.Uid}/deactivate",
+            new { pauseOpenings = true, deactivatePortalUsers = false })));
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], submits.Select(r => r.StatusCode).Order());
+        var again = await _admin.PostAsJsonAsync($"/v1/clients/{_heb.Uid}/deactivate", new { pauseOpenings = true, deactivatePortalUsers = false });
+        Assert.Equal(ClientDeactivation.AlreadyInactive, await DetailOf(again));
+        Assert.Equal(1, await WithDb(db => db.Set<JobOpeningEvent>().CountAsync(e => e.JobOpeningId == _open
+            && e.Kind == OpeningEventKind.StatusChanged && e.ToStatus == OpeningStatus.Paused)));
+        Assert.Equal(1, await WithDb(db => db.Set<Platform.Core.Notifications.Notification>().CountAsync(n => n.UserId == _monica.Uid
+            && n.Kind == Platform.Core.Notifications.NotificationKind.OpeningStatusChanged && n.Title.Contains("Cajero"))));
+    }
+
+    [Fact]
     public async Task Deactivating_portal_users_needs_the_Usuarios_grant()
     {
         await Arrange();

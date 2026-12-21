@@ -4063,6 +4063,10 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("hire_decided_on");
 
+                    b.Property<bool>("HireFromHistory")
+                        .HasColumnType("boolean")
+                        .HasColumnName("hire_from_history");
+
                     b.Property<DateOnly?>("HiredAt")
                         .HasColumnType("date")
                         .HasColumnName("hired_at");
