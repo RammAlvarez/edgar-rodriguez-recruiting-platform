@@ -114,6 +114,7 @@ test('HU-R3 · Capturar un candidato nuevo (Reclutador)', async ({ demo }) => {
   await pestana(r, 'Pipeline');
   await click(r.getByRole('button', { name: 'Nuevo candidato' }));
   const p = panel(r);
+  await click(p.getByText('Buscar persona ya capturada'));
   // UX inspection R5 (PLAN D155): a search with no match offers the capture, with what was typed.
   await fill(p.getByRole('combobox', { name: 'Nombre, CURP o celular' }), `${ANA.nombres} ${ANA.paterno} ${ANA.materno}`);
   await click(r.getByRole('option', { name: /No encontramos a nadie/ }));

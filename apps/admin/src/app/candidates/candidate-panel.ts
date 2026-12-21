@@ -283,7 +283,7 @@ export class CandidatePanel {
   /** «Fuentes de reclutamiento» (PLAN D153): the active rows, in the catalog's order. */
   readonly sources = computed<RecruitingSourceDto[]>(() => (this.catalogs.value()?.sources ?? []).filter((x) => x.isActive));
   readonly CREATE = '__create__';
-  readonly mode = signal<'existing' | 'new'>('existing');
+  readonly mode = signal<'existing' | 'new'>('new');
   readonly person = signal<PersonSummaryDto | null>(null);
   /** PLAN D131 (audit R-17): people with the same CURP, RFC, celular or correo; only CURP / RFC block the save. */
   readonly duplicates = signal<Duplicate[]>([]);
@@ -476,6 +476,6 @@ export class CandidatePanel {
     this.form.controls.sourceDetail.reset('');
     this.form.markAsPristine();
     this.form.markAsUntouched();
-    this.mode.set('existing');
+    this.mode.set('new');
   }
 }
