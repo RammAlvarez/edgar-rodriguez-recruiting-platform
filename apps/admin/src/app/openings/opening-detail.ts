@@ -29,6 +29,7 @@ import { prompt } from './prompt-dialog';
 import { REASON_HINT, statusChangeBody } from './status-change';
 import { DaysPipe } from '../data/days';
 import { urlTab } from '../shell/tab-param';
+import { replyToast } from './reply-toast';
 import { visibilityChip } from './visibility';
 
 /**
@@ -532,8 +533,9 @@ export class OpeningDetail {
     if (!text) return;
     this.posting.set(true);
     try {
-      await this.repo.postComment(o.id, text, this.commentVisible, this.commentAbout);
+      const saved = await this.repo.postComment(o.id, text, this.commentVisible, this.commentAbout);
       this.commentText = '';
+      this.snack.open(replyToast(saved), undefined, { duration: 5000 });
       this.commentAbout = null;
     } catch (e) {
       this.snack.open(apiMessage(e, 'No se pudo publicar.'), undefined, { duration: 6000 });

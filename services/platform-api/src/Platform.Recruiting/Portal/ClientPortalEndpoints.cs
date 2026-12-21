@@ -20,6 +20,8 @@ namespace Platform.Recruiting.Portal;
 /// A card of «Mis vacantes» (SPEC §4.6). Its own shape, so the vacante's Sexo and Edad (D22) can never reach a client; the sueldo
 /// and the other client-safe terms come only in the detail's <see cref="ClientOpeningTermsDto"/> (PLAN D144).
 /// <see cref="StatusReason"/>: the motivo staff gave when pausing or cancelling it (PLAN D118), only while it is so.
+/// <see cref="NewCandidates"/> / <see cref="NewReplies"/>: candidates presented and team messages since this user last opened the
+/// vacante (all of them before the first visit; PLAN D146).
 /// </summary>
 public sealed record ClientOpeningDto(
     Guid Id,
@@ -36,7 +38,9 @@ public sealed record ClientOpeningDto(
     string? LeadRecruiterPhone,
     string? LeadRecruiterEmail,
     IReadOnlyList<StageCountDto> StageCounts,
-    string? StatusReason = null);
+    string? StatusReason = null,
+    int NewCandidates = 0,
+    int NewReplies = 0);
 
 /// <summary>
 /// A candidate as the client sees them (SPEC §4.6, DATA_MODEL §8): before Apto only initials, fuente, etapa and fecha de
@@ -45,7 +49,7 @@ public sealed record ClientOpeningDto(
 /// when the candidate authorized the transfer in the aviso de privacidad (PLAN D129); otherwise initials again and
 /// <see cref="PendingAuthorization"/> true («Pendiente de autorización del candidato»), with the fecha de ingreso of a hire.
 /// <see cref="Response"/>: the client's answer in force about an identified candidate; <see cref="CanRespond"/>: an identified
-/// Apto on a vacante not cancelled may be answered (PLAN D145).
+/// Apto on a vacante not cancelled may be answered (PLAN D145). <see cref="IsNew"/>: presented since the user's last visit (D146).
 /// </summary>
 public sealed record ClientCandidateDto(
     Guid Id,
@@ -60,7 +64,8 @@ public sealed record ClientCandidateDto(
     DateOnly? HiredAt = null,
     bool PendingAuthorization = false,
     ClientResponseDto? Response = null,
-    bool CanRespond = false);
+    bool CanRespond = false,
+    bool IsNew = false);
 
 /// <summary>
 /// «Datos de la vacante» in the portal (audit C-4, PLAN D144): the client-safe terms of their own job order — puesto, vacantes
@@ -81,6 +86,9 @@ public sealed record ClientOpeningDetailDto(ClientOpeningDto Opening, IReadOnlyL
 public sealed record ClientCommentDto(Guid Id, Guid OpeningId, string OpeningName, string Body, string Author, bool FromClient,
     DateTimeOffset CreatedAt, Guid? CandidateId = null, string? CandidateName = null);
 
+/// <summary>A Cliente user's own settings: «Recibir resumen diario» (PLAN D146).</summary>
+public sealed record ClientPreferencesDto(bool DailyDigest);
+
 /// <summary><see cref="CandidateId"/>: optional, an identified candidate of the vacante («Sobre», PLAN D145).</summary>
 public sealed record ClientCommentRequest(string Body, Guid? CandidateId = null);
 
@@ -97,6 +105,11 @@ internal sealed class ClientCommentRequestValidator : AbstractValidator<ClientCo
 public static class ClientPortalEndpoints
 {
     public const string Tag = "client-portal";
+
+    /// <summary>Invalidated by a visit: only the cards' badges listen to it (PLAN D146).</summary>
+    public const string VisitsTag = "client-portal-visits";
+
+    public const string PreferencesTag = "client-portal-preferences";
 
     public const string NotFound = "La vacante no existe o no está disponible en el portal.";
 
@@ -130,7 +143,7 @@ public static class ClientPortalEndpoints
             .RequireAccess(Client).Invalidates(Tag);
 
         g.MapGet("/openings", async (DbContext db, RequestContext ctx, IClock clock, CancellationToken ct) =>
-                TypedResults.Ok(await Cards(db, Openings(db, ctx), clock, ct)))
+                TypedResults.Ok(await Cards(db, Openings(db, ctx), ctx.RequiredPrincipal.UserId, clock, ct)))
             .WithName("ListClientOpenings").RequireAccess(Client).RequireClientNoticeAccepted();
 
         g.MapGet("/openings/{id:guid}", Detail).WithName("GetClientOpening").Produces<ClientOpeningDetailDto>()
@@ -168,6 +181,41 @@ public static class ClientPortalEndpoints
             .WithName("PostClientOpeningComment").Validate<ClientCommentRequest>().Produces<ClientCommentDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).RequireAccess(Client).Invalidates(Tag, OpeningEndpoints.Tag)
             .RequireRateLimiting(RateLimitPolicies.Comments).RequireClientNoticeAccepted();
+
+        // PLAN D146: opening a vacante clears its «nuevos»; only the cards' list listens (VisitsTag), so the detail keeps its chips.
+        g.MapPost("/openings/{id:guid}/seen", async (Guid id, DbContext db, RequestContext ctx, IClock clock, CancellationToken ct) =>
+            {
+                if (!await Openings(db, ctx).AnyAsync(o => o.Uid == id, ct))
+                    return ApiResults.NotFound(NotFound);
+                var userId = ctx.RequiredPrincipal.UserId;
+                var visit = await db.Set<ClientOpeningVisit>().SingleOrDefaultAsync(v => v.UserId == userId && v.JobOpeningId == id, ct);
+                if (visit is null)
+                    db.Add(visit = new ClientOpeningVisit { UserId = userId, JobOpeningId = id });
+                visit.SeenAt = clock.UtcNow;
+                await db.SaveChangesAsync(ct);
+                return TypedResults.NoContent();
+            })
+            .WithName("MarkClientOpeningSeen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound)
+            .RequireAccess(Client).Invalidates(VisitsTag).RequireClientNoticeAccepted();
+
+        // PLAN D146: «Recibir resumen diario» in the account menu.
+        g.MapGet("/preferences", async (DbContext db, RequestContext ctx, CancellationToken ct) =>
+                TypedResults.Ok(new ClientPreferencesDto(await db.Set<User>().Where(u => u.Uid == ctx.RequiredPrincipal.UserId)
+                    .Select(u => u.ClientDailyDigest).SingleAsync(ct))))
+            .WithName("GetClientPreferences").RequireAccess(Client).RequireClientNoticeAccepted();
+
+        g.MapPut("/preferences", async (ClientPreferencesDto r, DbContext db, RequestContext ctx, IClock clock, CancellationToken ct) =>
+            {
+                var user = await db.Set<User>().SingleAsync(u => u.Uid == ctx.RequiredPrincipal.UserId, ct);
+                // Turned back on, the next digest starts now: no week-old news.
+                if (r.DailyDigest && !user.ClientDailyDigest)
+                    user.ClientDigestThrough = clock.UtcNow;
+                user.ClientDailyDigest = r.DailyDigest;
+                await db.SaveChangesAsync(ct);
+                return TypedResults.Ok(new ClientPreferencesDto(user.ClientDailyDigest));
+            })
+            .WithName("UpdateClientPreferences").Produces<ClientPreferencesDto>().RequireAccess(Client).Invalidates(PreferencesTag)
+            .RequireClientNoticeAccepted();
 
         // PLAN D145: «Me interesa · Agendar entrevista · No me interesa (motivo)» about a presented candidate.
         g.MapPost("/candidates/{id:guid}/response", Respond).WithName("RespondToClientCandidate").Validate<ClientResponseRequest>()
@@ -254,7 +302,8 @@ public static class ClientPortalEndpoints
         return db.Set<JobOpening>().Where(o => o.ClientId == client && o.VisibleToClient);
     }
 
-    private static async Task<List<ClientOpeningDto>> Cards(DbContext db, IQueryable<JobOpening> q, IClock clock, CancellationToken ct)
+    private static async Task<List<ClientOpeningDto>> Cards(DbContext db, IQueryable<JobOpening> q, Guid userId, IClock clock,
+        CancellationToken ct)
     {
         var rows = await q.AsNoTracking()
             .Select(o => new
@@ -278,6 +327,7 @@ public static class ClientPortalEndpoints
                 .ToListAsync(ct))
             .ToLookup(x => x.JobOpeningId);
         var today = clock.Today();
+        var badges = await ClientDigest.BadgesAsync(db, userId, ids, ct);
         return rows
             // Open and in-process first, then the rest; newest request first within each.
             .OrderBy(r => OpeningRules.Active.Contains(r.o.Status) ? 0 : 1).ThenByDescending(r => r.o.RequestedAt).ThenByDescending(r => r.o.Id)
@@ -287,14 +337,15 @@ public static class ClientPortalEndpoints
                 return new ClientOpeningDto(r.o.Uid, names[r.o.Uid], r.o.PositionName, r.Zone, r.o.Status, r.o.HeadcountRequested,
                     counts.GetValueOrDefault(CandidateStage.Hired), r.o.RequestedAt, r.o.FilledAt, r.o.DaysOpen(today),
                     r.Lead?.DisplayName, r.Lead?.Phone, r.Lead?.Email,
-                    Enum.GetValues<CandidateStage>().Select(s => new StageCountDto(s, counts.GetValueOrDefault(s))).ToList(), r.Reason);
+                    Enum.GetValues<CandidateStage>().Select(s => new StageCountDto(s, counts.GetValueOrDefault(s))).ToList(), r.Reason,
+                    badges[r.o.Uid].Candidates, badges[r.o.Uid].Replies);
             })
             .ToList();
     }
 
     private static async Task<IResult> Detail(Guid id, DbContext db, RequestContext ctx, IClock clock, CancellationToken ct)
     {
-        var card = (await Cards(db, Openings(db, ctx).Where(o => o.Uid == id), clock, ct)).SingleOrDefault();
+        var card = (await Cards(db, Openings(db, ctx).Where(o => o.Uid == id), ctx.RequiredPrincipal.UserId, clock, ct)).SingleOrDefault();
         if (card is null)
             return ApiResults.NotFound(NotFound);
         var opening = await db.Set<JobOpening>().AsNoTracking().Where(o => o.Uid == id)
@@ -323,6 +374,7 @@ public static class ClientPortalEndpoints
             rows.Where(r => Identified.Contains(r.c.Stage)).Select(r => r.c.PersonId).Distinct().ToList(), ct);
         var identifiedIds = rows.Where(r => Identified.Contains(r.c.Stage) && authorized.Contains(r.c.PersonId)).Select(r => r.c.Uid).ToList();
         var responses = await ClientResponses.OfAsync(db, identifiedIds, ct);
+        var fresh = await ClientDigest.NewCandidatesAsync(db, ctx.RequiredPrincipal.UserId, id, ct);
         var cancelled = card.Status == OpeningStatus.Cancelled;
         var now = clock.UtcNow;
         // A cancelled interview is never shown to the client (PLAN D119), not even as the latest one held.
@@ -351,7 +403,7 @@ public static class ClientPortalEndpoints
             if (r.c.Stage == CandidateStage.Hired)
             {
                 candidates.Add(new ClientCandidateDto(r.c.Uid, true, name, r.c.Source, r.c.Stage, r.c.CapturedAt, r.c.OfferedSalary,
-                    null, null, r.c.HiredAt, Response: responses[r.c.Uid].FirstOrDefault()));
+                    null, null, r.c.HiredAt, Response: responses[r.c.Uid].FirstOrDefault(), IsNew: fresh.Contains(r.c.Uid)));
                 continue;
             }
             // The next pending interview, otherwise the latest one held (never a cancelled one: filtered above).
@@ -360,7 +412,8 @@ public static class ClientPortalEndpoints
                 ?? mine.MaxBy(i => i.ScheduledAt);
             var completeness = templateId is { } t ? await DocumentEndpoints.Completeness(db, r.c.PersonId, t, ct) : (decimal?)null;
             candidates.Add(new ClientCandidateDto(r.c.Uid, true, name, r.c.Source, r.c.Stage, r.c.CapturedAt, r.c.OfferedSalary,
-                interview?.ScheduledAt, completeness, Response: responses[r.c.Uid].FirstOrDefault(), CanRespond: !cancelled));
+                interview?.ScheduledAt, completeness, Response: responses[r.c.Uid].FirstOrDefault(), CanRespond: !cancelled,
+                IsNew: fresh.Contains(r.c.Uid)));
         }
         return TypedResults.Ok(new ClientOpeningDetailDto(card, candidates, terms, ClientResponses.Reasons));
     }

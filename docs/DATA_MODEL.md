@@ -70,7 +70,7 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | Module | Tables |
 |---|---|
 | `core` | users, user_permissions, clients, client_contacts, client_sites, people, person_documents, person_bank_accounts, document_types, document_templates, document_template_items, banks, catalogs (zones, positions_catalog, education_levels, benefits, sources, holidays), notifications |
-| `recruiting` | job_openings, job_opening_events, job_opening_recruiters, candidates, candidate_stage_history, candidate_notes, interviews, opening_comments, client_candidate_responses |
+| `recruiting` | job_openings, job_opening_events, job_opening_recruiters, candidates, candidate_stage_history, candidate_notes, interviews, opening_comments, client_candidate_responses, client_opening_visits |
 | `payroll` | payroll_groups, positions, payroll_group_concepts, pay_concepts, employees, employee_bank_numbers, card_requests, work_schedules, attendance_records, attendance_unlocks, incidents, payroll_periods, prepayroll_lines, prepayroll_line_items |
 | `bank` | paying_accounts, payment_batches, payment_batch_rows, manual_payments, registration_batches, registration_batch_rows |
 | `audit` | audit_log, data_access_log |
@@ -132,6 +132,8 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | last_login_at | timestamptz | |
 | invited_at / accepted_at | timestamptz | |
 | unanswered_comments_digest | boolean default false | an Administrador's opt-in to the daily «comentarios del cliente sin responder» line (PLAN D141) |
+| client_daily_digest | boolean default true | a Cliente user's «Recibir resumen diario» (portal account menu, PLAN D146) |
+| client_digest_through | timestamptz null | the end of the last window job `client-digest` covered for the user, sent or not; set by a conditional claim before the send; set to now when the user turns the digest back on (PLAN D146) |
 
 ### 3.2 `user_permissions`
 
@@ -425,6 +427,10 @@ Never exposed to `client` or candidate scopes.
 ### 4.6b `client_candidate_responses` (PLAN D145)
 
 `(id, uid, candidate_id FK candidates (cascade), client_user_id FK users, kind client_response_kind, reason varchar(80) null, other_reason varchar(300) null, preferred_dates varchar(300) null, notes varchar(1000) null, created_at, created_by, updated_at, updated_by)`, index `(candidate_id, created_at)`; checks: `reason` is set exactly when `kind = 'not_interested'` (one of «El perfil no se ajusta», «Le falta experiencia», «Sueldo fuera de lo previsto», «Vive lejos o no tiene transporte», «Ya cubrimos la plaza», «Otro»), `other_reason` only with «Otro». Append-only: the client may change their answer; the latest row of a candidate is the one in force (staff see the history). Written only by a Cliente user, about a candidate of their visible vacantes at Apto with the transfer consent in force, on a vacante not cancelled.
+
+### 4.6c `client_opening_visits` (PLAN D146)
+
+`(id, uid, user_id FK users (cascade), job_opening_id FK job_openings (cascade), seen_at timestamptz)`, unique `(user_id, job_opening_id)`. When a Cliente user last opened a vacante in the portal (`POST /v1/client-portal/openings/{id}/seen`); the cards count candidates presented (Apto / Contratado with the transfer consent, from the later of their move into Apto and the start of their consent in force) and team messages visible to the client after it (all before the first visit). Not audited (system-made).
 
 ### 4.7 Reporting views (SPEC §4.7)
 

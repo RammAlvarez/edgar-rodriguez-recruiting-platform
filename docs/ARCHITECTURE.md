@@ -101,6 +101,7 @@ edgar-rodriguez-recruiting-platform/
 | `status-roll` | daily 02:05 | returns expired vacation / sick-leave / suspension periods to `active` |
 | `document-expiry` | daily 03:00 | marks expired documents, queues 30/7-day reminders |
 | `notifications-digest` | daily 08:00 | adds the opted-in Administradores' «comentarios del cliente sin responder» line (PLAN D141), then sends pending email notifications through `EmailSender` |
+| `client-digest` | daily 09:00 | emails each Cliente user (active, of an active client, «Recibir resumen diario» on, current client aviso accepted) at most once a day, only when their visible vacantes had news since the window last covered (`users.client_digest_through`, at most 7 days back): candidates newly presented (Apto / Contratado with the transfer consent), the team's messages, hires with the start date, pausa / cancelada / cubierta; a user covered less than 20 h ago is skipped; claimed with a conditional update before the send, best-effort (PLAN D146) |
 | `interview-reminders` | daily 10:00 | emails each candidate whose «Pendiente» interview is tomorrow (Monterrey), on an open application of a vacante that is not paused, once per date (`interviews.reminder_sent_at`, claimed before the send; skipped interviews are not marked so concurrent runs send once; best-effort, a failed send is not retried; PLAN D119) |
 
 - Time zones: each payroll group has an IANA zone; "today", lock times and `yyyy-MM-dd` date keys are computed in that zone on the server.

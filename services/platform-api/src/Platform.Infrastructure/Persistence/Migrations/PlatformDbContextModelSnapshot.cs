@@ -2412,6 +2412,16 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("auth_uid");
 
+                    b.Property<bool>("ClientDailyDigest")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("client_daily_digest");
+
+                    b.Property<DateTimeOffset?>("ClientDigestThrough")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("client_digest_through");
+
                     b.Property<Guid?>("ClientId")
                         .HasColumnType("uuid")
                         .HasColumnName("client_id");
@@ -4861,6 +4871,48 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Platform.Recruiting.Portal.ClientOpeningVisit", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("JobOpeningId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_opening_id");
+
+                    b.Property<DateTimeOffset>("SeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("seen_at");
+
+                    b.Property<Guid>("Uid")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_client_opening_visits");
+
+                    b.HasAlternateKey("Uid")
+                        .HasName("ak_client_opening_visits_uid");
+
+                    b.HasIndex("JobOpeningId")
+                        .HasDatabaseName("ix_client_opening_visits_job_opening_id");
+
+                    b.HasIndex("UserId", "JobOpeningId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_client_opening_visits_user_id_job_opening_id");
+
+                    b.ToTable("client_opening_visits", "platform");
+                });
+
             modelBuilder.Entity("Platform.Bank.Payments.ManualPayment", b =>
                 {
                     b.HasOne("Platform.Payroll.Prepayroll.PrepayrollLine", null)
@@ -5767,6 +5819,25 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_client_candidate_responses_users_client_user_id");
+                });
+
+            modelBuilder.Entity("Platform.Recruiting.Portal.ClientOpeningVisit", b =>
+                {
+                    b.HasOne("Platform.Recruiting.Openings.JobOpening", null)
+                        .WithMany()
+                        .HasForeignKey("JobOpeningId")
+                        .HasPrincipalKey("Uid")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_opening_visits_job_openings_job_opening_id");
+
+                    b.HasOne("Platform.Core.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .HasPrincipalKey("Uid")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_opening_visits_users_user_id");
                 });
 
             modelBuilder.Entity("Platform.Bank.Payments.PaymentBatch", b =>

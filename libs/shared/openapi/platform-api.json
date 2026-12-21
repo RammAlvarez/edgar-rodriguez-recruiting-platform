@@ -5461,6 +5461,88 @@
         }
       }
     },
+    "/v1/client-portal/openings/{id}/seen": {
+      "post": {
+        "tags": [
+          "Client portal"
+        ],
+        "operationId": "MarkClientOpeningSeen",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/client-portal/preferences": {
+      "get": {
+        "tags": [
+          "Client portal"
+        ],
+        "operationId": "GetClientPreferences",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientPreferencesDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Client portal"
+        ],
+        "operationId": "UpdateClientPreferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientPreferencesDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientPreferencesDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/client-portal/candidates/{id}/response": {
       "post": {
         "tags": [
@@ -11504,6 +11586,10 @@
           "canRespond": {
             "type": "boolean",
             "default": false
+          },
+          "isNew": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -11853,6 +11939,24 @@
               "null",
               "string"
             ]
+          },
+          "newCandidates": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "newReplies": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -12033,6 +12137,17 @@
             "type": "string"
           },
           "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ClientPreferencesDto": {
+        "required": [
+          "dailyDigest"
+        ],
+        "type": "object",
+        "properties": {
+          "dailyDigest": {
             "type": "boolean"
           }
         }
@@ -15079,6 +15194,21 @@
               "null",
               "string"
             ]
+          },
+          "clientSees": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "clientRecipients": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

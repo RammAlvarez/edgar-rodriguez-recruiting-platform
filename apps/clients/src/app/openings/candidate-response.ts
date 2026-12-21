@@ -9,7 +9,12 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { apiMessage } from '@platform/api-client';
 import { CLIENT_RESPONSE, clientResponseDetail } from '@platform/shared';
 import { TimestampPipe } from '@platform/ui/pipes';
-import { ClientPortal, type ClientCandidateDto, type ClientResponseDto, type ClientResponseRequest } from '../data/portal';
+import {
+  ClientPortal,
+  type ClientCandidateDto,
+  type ClientResponseDto,
+  type ClientResponseRequest,
+} from '../data/portal';
 
 type Kind = ClientResponseDto['kind'];
 
@@ -41,7 +46,9 @@ export function canSend(kind: Kind, d: ResponseDraft): boolean {
 
 /** «Le avisamos a Mónica Soto.» or, with no responsable, «Le avisamos al equipo.» */
 export function sentToast(lead: string | null | undefined): string {
-  return lead ? `Respuesta enviada. Le avisamos a ${lead}.` : 'Respuesta enviada. Le avisamos al equipo.';
+  return lead
+    ? `Respuesta enviada. Le avisamos a ${lead}.`
+    : 'Respuesta enviada. Le avisamos al equipo.';
 }
 
 /**
@@ -51,7 +58,17 @@ export function sentToast(lead: string | null | undefined): string {
  */
 @Component({
   selector: 'app-candidate-response',
-  imports: [FormsModule, MatButton, MatIcon, MatFormField, MatLabel, MatInput, MatSelect, MatOption, TimestampPipe],
+  imports: [
+    FormsModule,
+    MatButton,
+    MatIcon,
+    MatFormField,
+    MatLabel,
+    MatInput,
+    MatSelect,
+    MatOption,
+    TimestampPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (candidate().response; as r) {
@@ -64,11 +81,21 @@ export function sentToast(lead: string | null | undefined): string {
       </p>
     }
     @if (candidate().canRespond) {
-      <div class="actions" role="group" [attr.aria-label]="'Tu respuesta sobre ' + candidate().name">
+      <div
+        class="actions"
+        role="group"
+        [attr.aria-label]="'Tu respuesta sobre ' + candidate().name"
+      >
         @for (k of kinds; track k) {
-          <button [matButton]="candidate().response?.kind === k ? 'filled' : 'outlined'" type="button" [disabled]="busy()"
-                  [attr.aria-pressed]="candidate().response?.kind === k" (click)="choose(k)">
-            <mat-icon fontSet="material-symbols-outlined">{{ labels[k].icon }}</mat-icon>{{ labels[k].action }}
+          <button
+            [matButton]="candidate().response?.kind === k ? 'filled' : 'outlined'"
+            type="button"
+            [disabled]="busy()"
+            [attr.aria-pressed]="candidate().response?.kind === k"
+            (click)="choose(k)"
+          >
+            <mat-icon fontSet="material-symbols-outlined">{{ labels[k].icon }}</mat-icon
+            >{{ labels[k].action }}
           </button>
         }
       </div>
@@ -87,26 +114,45 @@ export function sentToast(lead: string | null | undefined): string {
           @if (draft.reason === 'Otro') {
             <mat-form-field subscriptSizing="dynamic">
               <mat-label>¿Cuál?</mat-label>
-              <input matInput name="otherReason" [(ngModel)]="draft.otherReason" maxlength="300" required />
+              <input
+                matInput
+                name="otherReason"
+                [(ngModel)]="draft.otherReason"
+                maxlength="300"
+                required
+              />
             </mat-form-field>
           }
         }
         @if (k === 'interview_requested') {
           <mat-form-field subscriptSizing="dynamic">
             <mat-label>Días u horarios que prefieres (opcional)</mat-label>
-            <input matInput name="preferredDates" [(ngModel)]="draft.preferredDates" maxlength="300" />
+            <input
+              matInput
+              name="preferredDates"
+              [(ngModel)]="draft.preferredDates"
+              maxlength="300"
+            />
           </mat-form-field>
         }
         <mat-form-field subscriptSizing="dynamic">
           <mat-label>Notas para el equipo (opcional)</mat-label>
-          <textarea matInput name="notes" [(ngModel)]="draft.notes" rows="2" maxlength="1000"></textarea>
+          <textarea
+            matInput
+            name="notes"
+            [(ngModel)]="draft.notes"
+            rows="2"
+            maxlength="1000"
+          ></textarea>
         </mat-form-field>
         @if (error()) {
           <p class="form-alert" role="alert">{{ error() }}</p>
         }
         <div class="form-actions">
           <button matButton type="button" (click)="open.set(null)">Cancelar</button>
-          <button matButton="filled" type="submit" [disabled]="busy() || !ready(k)">Enviar respuesta</button>
+          <button matButton="filled" type="submit" [disabled]="busy() || !ready(k)">
+            Enviar respuesta
+          </button>
         </div>
       </form>
     }

@@ -19,7 +19,7 @@
 | Email | Resend | domain verified (SPF/DKIM) for `EMAIL_FROM` |
 
 Jobs (crontab, UTC): `attendance-lock` every 15 min, `period-roll` 08:00, `status-roll` 08:05, `document-expiry` 09:00,
-`notifications-digest` 14:00, `interview-reminders` 16:00 (PLAN D119). All are idempotent: running one again is always safe.
+`notifications-digest` 14:00, `client-digest` 15:00 (PLAN D146), `interview-reminders` 16:00 (PLAN D119). All are idempotent: running one again is always safe.
 
 ## 2. Environment variables
 

@@ -36,7 +36,13 @@ export const routes: Routes = [
     loadComponent: () => import('@platform/ui/top-nav-shell').then((m) => m.TopNavShell),
     canActivate: [signedInGuard, accessGuard(['client'])],
     canActivateChild: [clientPrivacyGuard],
-    data: { title: 'Portal de clientes', items: NAV, menuLinks: MENU },
+    // PLAN D146: «Recibir resumen diario» in the account menu, its own lazy chunk.
+    data: {
+      title: 'Portal de clientes',
+      items: NAV,
+      menuLinks: MENU,
+      menuExtra: () => import('./account/digest-toggle').then((m) => m.DigestToggle),
+    },
     children: [
       { path: '', pathMatch: 'full', redirectTo: NAV[0].path },
       { path: 'vacantes', loadComponent: () => import('./openings/openings-page').then((m) => m.OpeningsPage), title: 'Mis vacantes' },

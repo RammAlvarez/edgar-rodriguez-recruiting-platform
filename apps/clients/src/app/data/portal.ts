@@ -11,6 +11,7 @@ export type ClientCommentDto = S['ClientCommentDto'];
 export type ClientResponseDto = S['ClientResponseDto'];
 export type ClientResponseRequest = S['ClientResponseRequest'];
 export type PrivacyStatusDto = S['PrivacyStatusDto'];
+export type ClientPreferencesDto = S['ClientPreferencesDto'];
 // NonNullable: the OpenAPI document adds null to an enum's schema when some property using it is nullable.
 export type OpeningStatus = NonNullable<S['OpeningStatus']>;
 export type CandidateStage = NonNullable<S['CandidateStage']>;
@@ -76,7 +77,13 @@ export class ClientPortal {
   }
 
   openings() {
-    return liveQuery(() => this.api.get<ClientOpeningDto[]>('/v1/client-portal/openings'), ['client-portal', 'openings', 'candidates']);
+    // `client-portal-visits`: opening a vacante clears its «nuevos» on the cards (PLAN D146).
+    return liveQuery(() => this.api.get<ClientOpeningDto[]>('/v1/client-portal/openings'), [
+      'client-portal',
+      'client-portal-visits',
+      'openings',
+      'candidates',
+    ]);
   }
 
   opening(id: () => string) {
@@ -97,6 +104,20 @@ export class ClientPortal {
   /** `candidateId`: an identified candidate of the vacante the message is about («Sobre», PLAN D145). */
   post(id: string, body: string, candidateId: string | null = null): Promise<ClientCommentDto> {
     return this.api.post(`/v1/client-portal/openings/${id}/comments`, { body, candidateId });
+  }
+
+  /** PLAN D146: the user opened the vacante; its cards' «nuevos» start again from now (the detail keeps its chips). */
+  markSeen(id: string): Promise<void> {
+    return this.api.post(`/v1/client-portal/openings/${id}/seen`, {});
+  }
+
+  preferences() {
+    return liveQuery(() => this.api.get<ClientPreferencesDto>('/v1/client-portal/preferences'), ['client-portal-preferences']);
+  }
+
+  /** «Recibir resumen diario» (PLAN D146). */
+  setDailyDigest(dailyDigest: boolean): Promise<ClientPreferencesDto> {
+    return this.api.put('/v1/client-portal/preferences', { dailyDigest });
   }
 
   /** «Me interesa · Agendar entrevista · No me interesa» about a presented candidate (PLAN D145); a new answer replaces the last. */

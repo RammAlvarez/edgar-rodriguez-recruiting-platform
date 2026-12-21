@@ -1,5 +1,5 @@
-import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input } from '@angular/core';
+import { DOCUMENT, NgComponentOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal, type Type } from '@angular/core';
 import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
@@ -24,7 +24,7 @@ export interface TopNavItem {
 /** Mobile-first shell of the candidates and clients apps: a toolbar and 2–3 top tabs (prototype "simple top navigation"). */
 @Component({
   selector: 'ui-top-nav-shell',
-  imports: [BrandLogo, RouterOutlet, RouterLink, RouterLinkActive, MatToolbar, MatTabNav, MatTabLink, MatTabNavPanel, MatIconButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, MatTooltip, RefreshButton, ThemePicker],
+  imports: [NgComponentOutlet, BrandLogo, RouterOutlet, RouterLink, RouterLinkActive, MatToolbar, MatTabNav, MatTabLink, MatTabNavPanel, MatIconButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, MatTooltip, RefreshButton, ThemePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: flex; flex-direction: column; min-height: 100%; }
@@ -59,6 +59,9 @@ export interface TopNavItem {
           Tema
           <ui-theme-picker [compact]="true" />
         </div>
+        @if (extra(); as component) {
+          <ng-container *ngComponentOutlet="component" />
+        }
         @for (link of menuLinks(); track link.path) {
           <a mat-menu-item [routerLink]="link.path">
             <mat-icon fontSet="material-symbols-outlined">{{ link.icon ?? 'link' }}</mat-icon>
@@ -96,6 +99,14 @@ export class TopNavShell {
   readonly items = input.required<readonly TopNavItem[]>();
   /** Extra entries of the account menu (route data `menuLinks`), e.g. «Aviso de privacidad» (PLAN D130). */
   readonly menuLinks = input<readonly TopNavItem[]>([]);
+  /** A component for the account menu, loaded lazily (route data `menuExtra`), e.g. «Recibir resumen diario» (PLAN D146). */
+  readonly menuExtra = input<(() => Promise<Type<unknown>>) | null>(null);
+  readonly extra = signal<Type<unknown> | null>(null);
+
+  private readonly loadExtra = effect(() => {
+    const load = this.menuExtra();
+    if (load) void load().then((c) => this.extra.set(c));
+  });
 
   async signOut(): Promise<void> {
     await this.session.signOut();

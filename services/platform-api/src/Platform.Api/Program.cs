@@ -84,6 +84,7 @@ builder.Services.AddScoped<IJob, StatusRollJob>();
 builder.Services.AddScoped<IJob, DocumentExpiryJob>();
 builder.Services.AddScoped<IJob, NotificationsDigestJob>();
 builder.Services.AddScoped<IJob, InterviewRemindersJob>();
+builder.Services.AddScoped<IJob, ClientDigestJob>();
 builder.Services.AddScoped<IJob, ReencryptFieldsJob>();
 builder.Services.AddScoped<Platform.Core.Notifications.ICandidateDocumentListener, Platform.Recruiting.Candidates.CandidateDocumentListener>();
 builder.Services.AddScoped<Platform.Core.Catalogs.IHolidayChangeListener, Platform.Payroll.Prepayroll.HolidayChangeListener>();

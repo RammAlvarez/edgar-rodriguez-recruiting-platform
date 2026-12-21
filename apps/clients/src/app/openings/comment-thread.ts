@@ -4,10 +4,12 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute } from '@angular/router';
 import { apiMessage } from '@platform/api-client';
 import { TimestampPipe } from '@platform/ui/pipes';
 import { ClientPortal, type ClientCandidateDto } from '../data/portal';
+import { commentSentToast, emptyThreadText } from './news';
 
 /** «Comentarios» of a vacante (SPEC §4.6): the thread between the client and the recruiters; only messages meant for the client. */
 @Component({
@@ -26,7 +28,7 @@ import { ClientPortal, type ClientCandidateDto } from '../data/portal';
         </div>
       } @empty {
         @if (comments.value()) {
-          <p class="muted">Aún no hay comentarios. Escribe aquí a la responsable o el responsable de la vacante.</p>
+          <p class="muted">{{ emptyText(lead()) }}</p>
         }
       }
     </div>
@@ -101,6 +103,8 @@ import { ClientPortal, type ClientCandidateDto } from '../data/portal';
 })
 export class CommentThread {
   private readonly portal = inject(ClientPortal);
+  private readonly snack = inject(MatSnackBar);
+  readonly emptyText = emptyThreadText;
   /** From the route (the vacante detail), read in the field initializer: the live query starts before inputs are bound. */
   private readonly openingId = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
   readonly comments = this.portal.comments(() => this.openingId);
@@ -125,6 +129,7 @@ export class CommentThread {
     try {
       await this.portal.post(this.openingId, (this.form.controls.body.value ?? '').trim(), this.form.controls.candidateId.value);
       this.formDirective().resetForm();
+      this.snack.open(commentSentToast(this.lead()), undefined, { duration: 4000 });
     } catch (e) {
       this.error.set(apiMessage(e, 'No se pudo enviar. Inténtalo de nuevo.'));
     } finally {

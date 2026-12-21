@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Platform.Api.Internal;
 using Platform.Core.Abstractions;
+using Platform.Core.Users;
 using Platform.Recruiting.Candidates;
+using Platform.Recruiting.Portal;
 
 namespace Platform.Api.Jobs;
 
@@ -45,4 +47,56 @@ public sealed class InterviewRemindersJob(DbContext db, IClock clock, IEmailSend
         }
         return new { remindersSent = sent };
     }
+}
+
+/// <summary>
+/// <c>client-digest</c>, daily (PLAN D146, audit §9 #14: R-10, C-2, C-7): one email per Cliente user — active, of an active client,
+/// with «Recibir resumen diario» on and the current client aviso accepted — and only when something happened on their visible
+/// vacantes since the window they were last covered for (<see cref="User.ClientDigestThrough"/>, at most 7 days back): candidates
+/// newly presented (D129), the team's messages, hires with their start date, a vacante paused, cancelled or filled. A user
+/// covered less than 20 hours ago is skipped, so a retried or doubled run never sends twice in a day. Each user is claimed before
+/// the send with a conditional update of <c>client_digest_through</c> (the value read), so two runs at once send once; sending is
+/// best-effort, a failed send is logged (never the body) and its window is not retried.
+/// </summary>
+public sealed partial class ClientDigestJob(DbContext db, IClock clock, IEmailSender email, AppLinks links, ILogger<ClientDigestJob> log) : IJob
+{
+    public string Name => "client-digest";
+
+    public async Task<object> RunAsync(CancellationToken cancellationToken)
+    {
+        var ct = cancellationToken;
+        var now = clock.UtcNow;
+        var recent = now - ClientDigest.MinGap;
+        var users = await (await ClientDigest.RecipientsAsync(db, null, ct))
+            .Where(u => u.ClientDigestThrough == null || u.ClientDigestThrough < recent)
+            .Select(u => new { u.Uid, u.Email, u.DisplayName, ClientId = u.ClientId!.Value, u.ClientDigestThrough })
+            .AsNoTracking().ToListAsync(ct);
+        var sent = 0;
+        foreach (var u in users)
+        {
+            // The first digest looks back one day; after a long pause, at most a week.
+            var since = u.ClientDigestThrough ?? now.AddDays(-1);
+            if (since < now - ClientDigest.MaxWindow)
+                since = now - ClientDigest.MaxWindow;
+            var news = await ClientDigest.NewsAsync(db, u.ClientId, since, now, ct);
+            var claimed = await db.Set<User>()
+                .Where(x => x.Uid == u.Uid && (u.ClientDigestThrough == null ? x.ClientDigestThrough == null : x.ClientDigestThrough == u.ClientDigestThrough))
+                .ExecuteUpdateAsync(x => x.SetProperty(v => v.ClientDigestThrough, now), ct);
+            if (claimed != 1 || news.Count == 0)
+                continue;
+            try
+            {
+                await email.SendAsync(ClientDigest.Build(u.Email, u.DisplayName, news, links.Clients), ct);
+                sent++;
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                DigestNotSent(log, e);
+            }
+        }
+        return new { emailsSent = sent };
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Client digest not sent to a user")]
+    private static partial void DigestNotSent(ILogger logger, Exception exception);
 }

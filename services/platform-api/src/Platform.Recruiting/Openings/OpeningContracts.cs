@@ -119,9 +119,13 @@ public sealed record OpeningEventDto(Guid Id, OpeningEventKind Kind, OpeningStat
     string? Reason, Guid? RecruiterId, string? RecruiterName, string? Author, DateTimeOffset OccurredAt, Guid? CandidateId,
     string? CandidateName);
 
-/// <summary>A message of the vacante's thread; <see cref="CandidateName"/>: the candidate it is about («Sobre: …», PLAN D145).</summary>
+/// <summary>
+/// A message of the vacante's thread; <see cref="CandidateName"/>: the candidate it is about («Sobre: …», PLAN D145). On the answer
+/// to a reply visible to the client (PLAN D146): <see cref="ClientSees"/> — the vacante is visible and the client active — and
+/// <see cref="ClientRecipients"/>, the portal users whose daily digest will tell them, for the toast «Enviado a …».
+/// </summary>
 public sealed record OpeningCommentDto(Guid Id, string Body, string Author, bool VisibleToClient, DateTimeOffset CreatedAt,
-    Guid? CandidateId = null, string? CandidateName = null);
+    Guid? CandidateId = null, string? CandidateName = null, bool? ClientSees = null, IReadOnlyList<string>? ClientRecipients = null);
 
 /// <summary><see cref="CandidateId"/>: optional, a candidate of this vacante (PLAN D145).</summary>
 public sealed record OpeningCommentRequest(string Body, bool VisibleToClient, Guid? CandidateId = null);

@@ -43,6 +43,9 @@ two so neither has to be guessed. When a term is missing, add it here in the sam
 | Tu respuesta (portal) · Le interesa al cliente · El cliente pide entrevista · No le interesa al cliente (staff) | `CLIENT_RESPONSE` (`@platform/shared`), `CandidateListItemDto.clientResponse`, `CandidateDetailDto.clientResponses` | How each side reads the answer (D145). |
 | Respuestas del cliente (Mi día) | `MyDayDto.clientResponses` | Answers on an Apto nobody acted on yet (D145). |
 | No le interesó al cliente (Motivos de pérdida) | `StageFunnelReportDto.clientDeclines` | The client's «No me interesa» by motivo in the Embudo (D145). |
+| Resumen diario (cliente) · Recibir resumen diario | job `client-digest` (`ClientDigestJob`, `ClientDigest`), `users.client_daily_digest`, `users.client_digest_through`, `/v1/client-portal/preferences` | The client's daily email with news of their vacantes; opt-out in the account menu (D146). |
+| N candidatos nuevos · N mensajes nuevos · Nuevo (portal) | `ClientOpeningDto.newCandidates` / `newReplies`, `ClientCandidateDto.isNew`, `client_opening_visits` | Since the user last opened the vacante (D146). |
+| Enviado a … (toast) | `OpeningCommentDto.clientRecipients` / `clientSees`, `replyToast` | Who will hear of a staff reply (D146). |
 | Sobre (comentario) | `opening_comments.candidate_id`, `candidateName` | The candidate a message is about (D145). |
 | Datos de la vacante (portal del cliente) | `ClientOpeningTermsDto`, `ClientOpeningDetailDto.terms` | The client-safe terms of the job order; never Sexo or Edad (D144). |
 | Mi día | `/mi-dia`, `GET /v1/my-day` (`MyDayDto`), `MyDayPage` | The recruiter's start screen and work queue (D142). |

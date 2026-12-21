@@ -359,8 +359,18 @@ public static class OpeningEndpoints
         await db.SaveChangesAsync(ct);
         var names = await UserNames.Of(db, [comment.AuthorUserId, comment.ActingForUserId], ct);
         var candidates = await CandidateNamesAsync(db, [comment.CandidateId], ct);
-        return TypedResults.Ok(new OpeningCommentDto(comment.Uid, comment.Body,
+        var dto = new OpeningCommentDto(comment.Uid, comment.Body,
             UserNames.Author(names, comment.AuthorUserId, comment.ActingForUserId) ?? "", comment.VisibleToClient, comment.CreatedAt,
-            comment.CandidateId, comment.CandidateId is { } who ? candidates.GetValueOrDefault(who) : null));
+            comment.CandidateId, comment.CandidateId is { } who ? candidates.GetValueOrDefault(who) : null);
+        if (!comment.VisibleToClient)
+            return TypedResults.Ok(dto);
+        // PLAN D146 (audit C-7): who will hear of the reply — the client's portal users in tomorrow's digest.
+        var opening = await db.Set<JobOpening>().Where(o => o.Uid == id).Select(o => new { o.ClientId, o.VisibleToClient }).SingleAsync(ct);
+        var sees = opening.VisibleToClient && await db.Set<Client>().AnyAsync(c => c.Uid == opening.ClientId && c.IsActive, ct);
+        var recipients = sees
+            ? await (await Portal.ClientDigest.RecipientsAsync(db, opening.ClientId, ct)).OrderBy(u => u.DisplayName).Select(u => u.DisplayName)
+                .ToListAsync(ct)
+            : [];
+        return TypedResults.Ok(dto with { ClientSees = sees, ClientRecipients = recipients });
     }
 }

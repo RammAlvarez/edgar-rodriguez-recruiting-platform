@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
@@ -77,7 +77,13 @@ import { CommentThread } from './comment-thread';
               @for (c of d.candidates; track c.id) {
                 <div class="candidate">
                   <div class="who">
-                    <div class="name" [class.masked]="!c.isIdentified">{{ c.name }}</div>
+                    <div class="name" [class.masked]="!c.isIdentified">
+                      {{ c.name }}
+                      <!-- PLAN D146: presented since the last visit (kept while the page is open). -->
+                      @if (isNew(c)) {
+                        <span class="pill positive">Nuevo</span>
+                      }
+                    </div>
                     <div class="muted">
                       {{ sourceOf(c) }} · capturado el {{ c.capturedAt | dateKey }}
                     </div>
@@ -216,7 +222,24 @@ export class OpeningDetail {
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
   /** A malformed link (audit E-17): «La vacante no existe.», never «Inténtalo de nuevo». */
   readonly invalid = !UUID.test(this.id);
-  readonly detail = inject(ClientPortal).opening(() => this.id);
+  private readonly portal = inject(ClientPortal);
+  readonly detail = this.portal.opening(() => this.id);
+  /** The «Nuevo» candidates of the first load: a refetch after the visit is recorded does not take them away. */
+  private readonly fresh = signal<ReadonlySet<string> | null>(null);
+
+  constructor() {
+    // PLAN D146: once the vacante is shown, it counts as seen (the cards' badges start again from now).
+    effect(() => {
+      const d = this.detail.value();
+      if (!d || this.fresh()) return;
+      this.fresh.set(new Set(d.candidates.filter((c) => c.isNew).map((c) => c.id)));
+      void this.portal.markSeen(this.id).catch(() => undefined);
+    });
+  }
+
+  isNew(c: ClientCandidateDto): boolean {
+    return this.fresh()?.has(c.id) ?? c.isNew;
+  }
   /** The staff app's wording (UX inspection §5): «Menos de 1 día», «1 día», «12 días». */
   readonly days = daysText;
 
