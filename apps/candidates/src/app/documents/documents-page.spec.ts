@@ -1,4 +1,4 @@
-import { checklistTitle, noUploadNote, uploadedMessage } from './documents-page';
+import { checklistTitle, noUploadNote, replaceWarning, uploadedMessage } from './documents-page';
 
 describe('uploadedMessage (PLAN D117)', () => {
   it('promises a notice only while an application is open', () => {
@@ -24,5 +24,23 @@ describe('checklistTitle (PLAN D151, audit A-9)', () => {
     expect(checklistTitle({ openingNames: ['HEB – Cajero'] })).toBe('Para HEB – Cajero');
     expect(checklistTitle({ openingNames: ['A', 'B', 'C'] })).toBe('Para A, B y C');
     expect(checklistTitle({ openingNames: [] })).toBeNull();
+  });
+});
+
+describe('replaceWarning', () => {
+  const item = (status: string | null) => ({
+    nameEs: 'CURP',
+    current: status === null ? null : ({ status, originalFilename: 'curp.pdf' } as never),
+  });
+
+  it('asks before replacing a file already sent', () => {
+    expect(replaceWarning(item('delivered'))?.body).toBe('Ya enviaste un archivo (curp.pdf). ¿Seguro que quieres reemplazarlo?');
+    expect(replaceWarning(item('validated'))?.body).toContain('Ya validamos');
+  });
+
+  it('does not ask when nothing was sent or another one was requested', () => {
+    expect(replaceWarning(item(null))).toBeNull();
+    expect(replaceWarning(item('rejected'))).toBeNull();
+    expect(replaceWarning(item('expired'))).toBeNull();
   });
 });

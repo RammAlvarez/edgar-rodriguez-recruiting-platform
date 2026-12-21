@@ -16,6 +16,7 @@ import { OUTCOME, type InterviewOutcome } from '../data/recruiting-labels';
 import { CandidatesRepository, RecruitersRepository } from '../data/recruiting-repositories';
 import { PanelState } from '../clients/panel-base';
 import { providePlatformSelect } from '@platform/ui/select-config';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 export interface InterviewPanelData {
   readonly candidateId: string;
@@ -103,9 +104,9 @@ export function scheduledFrom(date: string | null | undefined, time: string | nu
  */
 @Component({
   // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
-  providers: [providePlatformSelect()],
+  providers: [...provideDateKeyPicker(), providePlatformSelect()],
   selector: 'app-interview-panel',
-  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatButton, MatAutocomplete, MatAutocompleteTrigger],
+  imports: [...DATE_PICKER, ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatButton, MatAutocomplete, MatAutocompleteTrigger],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ data.interview ? 'Editar entrevista' : 'Programar entrevista' }} de {{ data.candidateName }}</h2>
@@ -114,7 +115,9 @@ export function scheduledFrom(date: string | null | undefined, time: string | nu
         <div class="when">
           <mat-form-field>
             <mat-label>Fecha</mat-label>
-            <input matInput type="date" formControlName="date" min="2000-01-01" max="2099-12-31" />
+            <input matInput [matDatepicker]="datePicker" placeholder="dd/mm/aaaa" autocomplete="off" formControlName="date" min="2000-01-01" max="2099-12-31" />
+            <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+            <mat-datepicker #datePicker />
             <mat-error>{{ s.msg('date') ?? s.msg('scheduledAt') }}</mat-error>
           </mat-form-field>
           <mat-form-field>
@@ -250,7 +253,7 @@ export class InterviewPanel {
   readonly outcomeHint = computed(() =>
     this.allowed('attended')
       ? '«Cancelada» le avisa al candidato por correo'
-      : 'Asistió y No se presentó se marcan después de la hora de la entrevista',
+      : 'El resultado se marca después de la entrevista',
   );
 
   cancel(): void {

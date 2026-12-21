@@ -17,6 +17,7 @@ import { ATTENDANCE } from '../data/payroll-labels';
 import { AttendanceRepository } from '../data/payroll-repositories';
 import { CAPTURE_STATUSES, CHIP, CHIP_ICON, QUICK_STATUSES, WORKED } from './attendance-labels';
 import { UnlockPanel, type UnlockPanelData } from './unlock-panel';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 interface Draft {
   readonly status: AttendanceStatus;
@@ -32,8 +33,9 @@ const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', '
  * Asistencia for every client changes it with a reason (PLAN D83).
  */
 @Component({
+  providers: [provideDateKeyPicker()],
   selector: 'app-attendance-page',
-  imports: [MatButton, MatIconButton, MatFormField, MatLabel, MatIcon, MatInput, MatMenu, MatMenuItem, MatMenuTrigger, MatProgressBar, MatSelect, MatOption],
+  imports: [...DATE_PICKER, MatButton, MatIconButton, MatFormField, MatLabel, MatIcon, MatInput, MatMenu, MatMenuItem, MatMenuTrigger, MatProgressBar, MatSelect, MatOption],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page narrow">
@@ -45,7 +47,9 @@ const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', '
         </button>
         <mat-form-field subscriptSizing="dynamic" class="date">
           <mat-label>{{ weekday() }}</mat-label>
-          <input matInput type="date" [value]="date()" [max]="today" (change)="pickDate($event)" />
+          <input matInput [matDatepicker]="dayPicker" placeholder="dd/mm/aaaa" autocomplete="off" [value]="date()" [max]="today" (dateChange)="pickDate($event.value)" />
+          <mat-datepicker-toggle matIconSuffix [for]="dayPicker" />
+          <mat-datepicker #dayPicker />
         </mat-form-field>
         <button matIconButton type="button" (click)="setDate(addDays(date(), 1))" [disabled]="date() >= today" aria-label="Día siguiente">
           <mat-icon fontSet="material-symbols-outlined">chevron_right</mat-icon>
@@ -439,9 +443,8 @@ export class AttendancePage {
     if (date <= this.today) this.date.set(date);
   }
 
-  pickDate(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    if (isDateKey(value)) this.setDate(value);
+  pickDate(value: string | null): void {
+    if (value && isDateKey(value)) this.setDate(value);
   }
 
   setSite(siteId: string): void {

@@ -141,12 +141,8 @@ import { providePlatformSelect } from '@platform/ui/select-config';
               }
             </td>
           </ng-container>
-          <ng-container matColumnDef="hired">
-            <th mat-header-cell mat-sort-header="hired" *matHeaderCellDef>Contratado</th>
-            <td mat-cell *matCellDef="let c">{{ c.isHired ? 'Sí' : 'No' }}</td>
-          </ng-container>
           <ng-container matColumnDef="days">
-            <th mat-header-cell mat-sort-header="days" *matHeaderCellDef class="num">Días de proceso</th>
+            <th mat-header-cell mat-sort-header="days" *matHeaderCellDef class="num" matTooltip="Días en proceso">Días</th>
             <td mat-cell *matCellDef="let c" class="num">{{ c.daysInProcess | days }}</td>
           </ng-container>
           <ng-container matColumnDef="stageAge">
@@ -198,8 +194,8 @@ export class CandidatesPage {
 
   /** PLAN D142: the recruiter's queue — stage, its age and the last activity — before the reference columns. */
   readonly columns = this.workspace
-    ? ['name', 'phone', 'opening', 'stage', 'stageAge', 'activity', 'source', 'days', 'salary']
-    : ['name', 'phone', 'opening', 'recruiter', 'source', 'stage', 'suitable', 'hired', 'days', 'salary'];
+    ? ['name', 'stage', 'phone', 'opening', 'stageAge', 'activity', 'source', 'days', 'salary']
+    : ['name', 'stage', 'phone', 'opening', 'recruiter', 'source', 'suitable', 'days', 'salary'];
   /** «Activas» by default in «Mis candidatos» (audit R-23); a link with `?etapa=` or `?ingreso=` shows them all. */
   readonly scope = signal<'active' | 'all'>(this.workspace && !this.stageParam() && !this.route.snapshot.queryParamMap.get('ingreso') ? 'active' : 'all');
   readonly openingOptions = computed(() => [...new Set((this.candidates.value() ?? []).map((c) => c.openingName))].sort());
@@ -240,7 +236,6 @@ export class CandidatesPage {
     source: (c) => this.sourceOf(c),
     stage: (c) => this.stageOf(c.stage).label,
     suitable: (c) => c.isSuitable,
-    hired: (c) => c.isHired,
     days: (c) => c.daysInProcess,
     stageAge: (c) => this.stageDays(c),
     activity: (c) => (c.lastActivityAt ? new Date(c.lastActivityAt).getTime() : null),

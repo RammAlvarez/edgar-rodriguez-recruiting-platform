@@ -19,6 +19,23 @@ export function uploadedMessage(documentName: string, applications: readonly Pic
 }
 
 /**
+ * The question before a second file replaces the one already sent; a validated one says it goes back to review (D116).
+ * Null when nothing was sent, or the one sent was rejected or expired: sending another is what we asked for.
+ */
+export function replaceWarning(item: Pick<ChecklistItem, 'nameEs' | 'current'>): { title: string; body: string; confirm: string } | null {
+  const d = item.current;
+  if (!d || d.status === 'rejected' || d.status === 'expired') return null;
+  return {
+    title: `¿Reemplazar ${item.nameEs}?`,
+    body:
+      d.status === 'validated'
+        ? 'Ya validamos este documento. Si subes otro archivo, volverá a revisión y tendremos que validarlo de nuevo.'
+        : `Ya enviaste un archivo (${d.originalFilename}). ¿Seguro que quieres reemplazarlo?`,
+    confirm: 'Reemplazar',
+  };
+}
+
+/**
  * The line over the checklist (PLAN D151, audit E-12, UX inspection §4): with no application in process the candidate reads the
  * list only — a hire is told the recruiter says whether one is still needed. Null while an application is open.
  */
@@ -39,7 +56,7 @@ export function checklistTitle(c: Pick<CandidateChecklistDto, 'openingNames'>): 
 /**
  * «Mis documentos» (SPEC §7): one checklist per open application's template, titled with its vacantes (PLAN D151), with each status — Pendiente,
  * En revisión, Validado, Rechazado (with the reason), Vencido (PLAN D114) — and «Subir foto o PDF»; on a phone the file
- * picker offers the camera. Replacing a validated document asks first: it goes back to review (D116).
+ * picker offers the camera. Replacing a file already sent asks first ({@link replaceWarning}).
  */
 @Component({
   selector: 'app-documents-page',
@@ -96,15 +113,8 @@ export class DocumentsPage {
   readonly uploading = signal<{ documentTypeId: string; progress: number } | null>(null);
 
   async upload(personId: string, item: ChecklistItem, file: File): Promise<void> {
-    if (
-      item.current?.status === 'validated' &&
-      !(await confirm(this.dialog, {
-        title: `¿Reemplazar ${item.nameEs}?`,
-        body: 'Ya validamos este documento. Si subes otro archivo, volverá a revisión y tendremos que validarlo de nuevo.',
-        confirm: 'Reemplazar',
-      }))
-    )
-      return;
+    const warning = replaceWarning(item);
+    if (warning && !(await confirm(this.dialog, warning))) return;
     this.uploading.set({ documentTypeId: item.documentTypeId, progress: 0 });
     try {
       await this.portal.upload(personId, item, file, (progress) => this.uploading.set({ documentTypeId: item.documentTypeId, progress }));

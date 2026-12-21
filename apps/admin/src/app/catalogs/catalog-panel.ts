@@ -11,6 +11,7 @@ import { providePlatformSelect } from '@platform/ui/select-config';
 import { PanelState } from '../clients/panel-base';
 import { CatalogsRepository } from '../data/repositories';
 import { type CatalogDef, type CatalogField, type Row, toRequest } from './catalog-defs';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 export interface CatalogPanelData {
   readonly def: CatalogDef;
@@ -20,10 +21,10 @@ export interface CatalogPanelData {
 /** The side panel of every simple catalog, built from its {@link CatalogDef}. */
 @Component({
   selector: 'app-catalog-panel',
-  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatSlideToggle, MatButton],
+  imports: [...DATE_PICKER, ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatSlideToggle, MatButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Bancos' «Layout de alta masiva» offers «Ninguno» (a null value): shown as the selection (review round 2).
-  providers: [providePlatformSelect()],
+  providers: [...provideDateKeyPicker(), providePlatformSelect()],
   template: `
     <h2 mat-dialog-title>{{ (data.row ? 'Editar ' : 'Nuevo: ') + data.def.singular }}</h2>
     <mat-dialog-content>
@@ -44,6 +45,18 @@ export interface CatalogPanelData {
                     <mat-option [value]="o.value">{{ o.label }}</mat-option>
                   }
                 </mat-select>
+                @if (f.hint) {
+                  <mat-hint>{{ f.hint }}</mat-hint>
+                }
+                <mat-error>{{ s.msg(f.key) }}</mat-error>
+              </mat-form-field>
+            }
+            @case ('date') {
+              <mat-form-field>
+                <mat-label>{{ f.label }}</mat-label>
+                <input matInput [matDatepicker]="datePicker" placeholder="dd/mm/aaaa" autocomplete="off" [formControlName]="f.key" [readonly]="(!!data.row && !!f.createOnly) || fixed(f)" />
+                <mat-datepicker-toggle matIconSuffix [for]="datePicker" [disabled]="(!!data.row && !!f.createOnly) || fixed(f)" />
+                <mat-datepicker #datePicker />
                 @if (f.hint) {
                   <mat-hint>{{ f.hint }}</mat-hint>
                 }

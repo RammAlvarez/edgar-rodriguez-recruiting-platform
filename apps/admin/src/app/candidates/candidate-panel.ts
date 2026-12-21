@@ -110,7 +110,7 @@ export function matchedText(d: Pick<Duplicate, 'matchedOn'>): string {
     <mat-dialog-content>
       <form class="panel-form" [formGroup]="form" (ngSubmit)="save()" id="candidate-form" novalidate>
         <h3 class="section-title">Persona</h3>
-        <mat-button-toggle-group [value]="mode()" (change)="mode.set($event.value)" aria-label="Persona" hideSingleSelectionIndicator>
+        <mat-button-toggle-group [value]="mode()" (change)="mode.set($event.value)" aria-label="Persona" class="person-mode">
           <mat-button-toggle value="existing">Buscar persona ya capturada</mat-button-toggle>
           <mat-button-toggle value="new">Crear nueva persona</mat-button-toggle>
         </mat-button-toggle-group>
@@ -262,6 +262,14 @@ export function matchedText(d: Pick<Duplicate, 'matchedOn'>): string {
     mat-button-toggle-group {
       margin-bottom: 12px;
     }
+    /* The selected option in the theme's primary color, with its check, and both halves the same width. */
+    .person-mode {
+      --mat-button-toggle-selected-state-background-color: var(--mat-sys-primary);
+      --mat-button-toggle-selected-state-text-color: var(--mat-sys-on-primary);
+      mat-button-toggle {
+        flex: 1;
+      }
+    }
     .person {
       display: flex;
       flex-direction: column;
@@ -283,7 +291,7 @@ export class CandidatePanel {
   /** «Fuentes de reclutamiento» (PLAN D153): the active rows, in the catalog's order. */
   readonly sources = computed<RecruitingSourceDto[]>(() => (this.catalogs.value()?.sources ?? []).filter((x) => x.isActive));
   readonly CREATE = '__create__';
-  readonly mode = signal<'existing' | 'new'>('existing');
+  readonly mode = signal<'existing' | 'new'>('new');
   readonly person = signal<PersonSummaryDto | null>(null);
   /** PLAN D131 (audit R-17): people with the same CURP, RFC, celular or correo; only CURP / RFC block the save. */
   readonly duplicates = signal<Duplicate[]>([]);
@@ -476,6 +484,6 @@ export class CandidatePanel {
     this.form.controls.sourceDetail.reset('');
     this.form.markAsPristine();
     this.form.markAsUntouched();
-    this.mode.set('existing');
+    this.mode.set('new');
   }
 }

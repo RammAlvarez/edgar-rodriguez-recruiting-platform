@@ -114,6 +114,7 @@ test('HU-R3 · Capturar un candidato nuevo (Reclutador)', async ({ demo }) => {
   await pestana(r, 'Pipeline');
   await click(r.getByRole('button', { name: 'Nuevo candidato' }));
   const p = panel(r);
+  await click(p.getByText('Buscar persona ya capturada'));
   // UX inspection R5 (PLAN D155): a search with no match offers the capture, with what was typed.
   await fill(p.getByRole('combobox', { name: 'Nombre, CURP o celular' }), `${ANA.nombres} ${ANA.paterno} ${ANA.materno}`);
   await click(r.getByRole('option', { name: /No encontramos a nadie/ }));
@@ -221,6 +222,7 @@ test('HU-R5 · Programar una entrevista y escribir notas', async ({ demo }) => {
   await expect(r.getByRole('tabpanel').getByText(/Entrevista/).first()).toBeVisible();
   await expect(r.getByRole('tabpanel').getByText(MONICA.nombre).first()).toBeVisible();
   await expect(r.getByRole('tabpanel').getByText(/Correo a/).first()).toBeVisible();
+  await click(r.getByRole('button', { name: 'Cerrar perfil' }));
 });
 
 test('HU-R2 · Empezar el día con «Mi día»', async ({ demo }) => {

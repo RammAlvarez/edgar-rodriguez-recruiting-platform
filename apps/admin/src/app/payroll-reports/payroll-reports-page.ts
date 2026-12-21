@@ -14,6 +14,7 @@ import type { PayrollReport, PayrollReportRowDto, ReportFormat } from '../data/a
 import { type PayrollReportQuery, PayrollReportsRepository } from '../data/payroll-repositories';
 import { DATE_MODE, monthEnd, monthStart, PAYROLL_REPORTS, payrollPreset, type PayrollPreset, PAYROLL_PRESETS } from './payroll-report-format';
 import { providePlatformSelect } from '@platform/ui/select-config';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 /**
  * Nómina → Reportes de nómina (SPEC §5.9, PLAN D87): the selector on the left; Cliente and the date control the report takes —
@@ -22,9 +23,9 @@ import { providePlatformSelect } from '@platform/ui/select-config';
  */
 @Component({
   // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
-  providers: [providePlatformSelect()],
+  providers: [...provideDateKeyPicker(), providePlatformSelect()],
   selector: 'app-payroll-reports-page',
-  imports: [MatButton, MatChipListbox, MatChipOption, MatFormField, MatIcon, MatInput, MatLabel, MatOption, MatProgressBar, MatSelect],
+  imports: [...DATE_PICKER, MatButton, MatChipListbox, MatChipOption, MatFormField, MatIcon, MatInput, MatLabel, MatOption, MatProgressBar, MatSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -86,11 +87,15 @@ import { providePlatformSelect } from '@platform/ui/select-config';
                 </mat-chip-listbox>
                 <mat-form-field subscriptSizing="dynamic" class="date">
                   <mat-label>Desde</mat-label>
-                  <input matInput type="date" [value]="from()" [max]="to()" (change)="setDate('from', $event)" />
+                  <input matInput [matDatepicker]="fromPicker" placeholder="dd/mm/aaaa" autocomplete="off" [value]="from()" [max]="to()" (dateChange)="setDate('from', $event.value)" />
+                  <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
+                  <mat-datepicker #fromPicker />
                 </mat-form-field>
                 <mat-form-field subscriptSizing="dynamic" class="date">
                   <mat-label>Hasta</mat-label>
-                  <input matInput type="date" [value]="to()" [min]="from()" (change)="setDate('to', $event)" />
+                  <input matInput [matDatepicker]="toPicker" placeholder="dd/mm/aaaa" autocomplete="off" [value]="to()" [min]="from()" (dateChange)="setDate('to', $event.value)" />
+                  <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
+                  <mat-datepicker #toPicker />
                 </mat-form-field>
               }
             }
@@ -354,9 +359,8 @@ export class PayrollReportsPage {
     this.to.set(range.to);
   }
 
-  setDate(which: 'from' | 'to', event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
+  setDate(which: 'from' | 'to', value: string | null): void {
+    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
     if (which === 'from' && value <= this.to()) this.from.set(value);
     else if (which === 'to' && value >= this.from()) this.to.set(value);
     else return;

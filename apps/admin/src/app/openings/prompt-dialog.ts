@@ -8,6 +8,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { errorMessage } from '@platform/ui';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 export interface PromptData {
   readonly title: string;
@@ -40,8 +41,9 @@ export function endOfYear(text: string): string | null {
 
 /** One required value before an action: the motivo of Pausar / Cancelar / No apto / Descartado, or the fecha de ingreso. */
 @Component({
+  providers: [provideDateKeyPicker()],
   selector: 'app-prompt-dialog',
-  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatButton],
+  imports: [...DATE_PICKER, ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
@@ -57,10 +59,14 @@ export function endOfYear(text: string): string | null {
         <mat-form-field class="field">
           <mat-label>{{ data.label }}</mat-label>
           @if (data.kind === 'date') {
-            <input matInput type="date" [formControl]="value" min="1900-01-01" max="2099-12-31" />
+            <input matInput [matDatepicker]="promptPicker" placeholder="dd/mm/aaaa" autocomplete="off" [formControl]="value" min="1900-01-01" max="2099-12-31" />
           } @else {
             <textarea matInput [formControl]="value" [rows]="data.rows ?? 2" cdkFocusInitial></textarea>
           }
+          @if (data.kind === 'date') {
+            <mat-datepicker-toggle matIconSuffix [for]="promptPicker" />
+          }
+          <mat-datepicker #promptPicker />
           @if (data.hint) {
             <mat-hint>{{ data.hint }}</mat-hint>
           }
@@ -133,13 +139,14 @@ export class PromptDialog {
 
   ok(): void {
     this.value.markAsTouched();
-    if (this.value.value.trim() === '' && !this.data.optional) {
+    if ((this.value.value ?? '').trim() === '' && !this.data.optional) {
+      if (this.value.hasError('matDatepickerParse')) return;
       this.value.setErrors({ required: true });
       return;
     }
     // The 500-character limit too: a longer motivo used to close the dialog and come back as a bare toast (D-025).
     if (this.value.invalid) return;
-    this.ref.close(this.value.value.trim());
+    this.ref.close((this.value.value ?? '').trim());
   }
 }
 

@@ -47,7 +47,7 @@ test('HU-R6 · Revisar y validar documentos', async ({ demo }) => {
   // UX inspection R21: the preview beside the date, and «¿Solo trae el año?».
   await expect(r.getByRole('dialog').locator('iframe[title="Documento"]')).toBeVisible();
   await fill(r.getByRole('dialog').getByLabel('¿Solo trae el año?'), '2031');
-  await expect(r.getByRole('dialog').getByLabel('Vigente hasta')).toHaveValue('2031-12-31');
+  await expect(r.getByRole('dialog').getByLabel('Vigente hasta')).toHaveValue('31/12/2031');
   await click(r.getByRole('dialog').getByRole('button', { name: 'Validar' }));
   await aviso(r, 'Documento validado');
   await expect(filaDoc(r, /Identificación oficial/)).toContainText('Validado');
@@ -74,7 +74,7 @@ test('HU-R6 · Revisar y validar documentos', async ({ demo }) => {
   const phone = await celularDeJuan(demo);
   await paso(phone, 'En su celular, Juan ve «Rechazado» con el motivo y lo sube otra vez');
   await click(phone.getByRole('tab', { name: 'Mis documentos', exact: true }));
-  await actualizar(phone);
+  await phone.reload();
   await expect(filaDoc(phone, 'Comprobante de domicilio')).toContainText('Rechazado');
   await expect(filaDoc(phone, 'Comprobante de domicilio')).toContainText('Ilegible: la foto salió borrosa');
   await filaDoc(phone, 'Comprobante de domicilio').locator('input[type=file]').setInputFiles(COMPROBANTE_DE_NUEVO);
@@ -121,7 +121,7 @@ test('HU-K2 · Ver mis vacantes (Cliente)', async ({ page, demo }) => {
 
   const k = await portalHeb(demo);
   await paso(k, 'Mis vacantes muestra solo las vacantes de HEB marcadas como visibles: «Cajero» no aparece');
-  await actualizar(k);
+  await k.reload();
   const tarjeta = k.locator('a.card').filter({ hasText: VACANTE.puesto });
   await expect(tarjeta).toBeVisible();
   await expect(k.locator('a.card').filter({ hasText: 'Cajero' })).toHaveCount(0);
@@ -194,14 +194,14 @@ test('HU-R8 · Presentar al candidato: Apto', async ({ demo }) => {
   const phone = await celularDeJuan(demo);
   await paso(phone, 'Juan ve su nueva etapa al actualizar Mi avance');
   await click(phone.getByRole('tab', { name: 'Mi avance', exact: true }));
-  await actualizar(phone);
+  await phone.reload();
   await expect(phone.getByText('Te seleccionamos para presentarte con la empresa')).toBeVisible();
 });
 
 test('HU-K3 · Ver candidatos con privacidad: desde Apto', async ({ demo }) => {
   const k = await portalHeb(demo);
   await paso(k, 'Juan autorizó compartir sus datos (HU-C1): desde Apto el cliente ve su nombre, el resumen de Mónica, el sueldo ofrecido, la entrevista y el % de documentos validados');
-  await actualizar(k);
+  await k.reload();
   const juan = k.locator('.candidate').filter({ hasText: JUAN.prosa });
   await expect(juan).toBeVisible();
   await expect(juan).toContainText(RESUMEN_JUAN);
@@ -288,7 +288,7 @@ test('HU-R7 · Responder al cliente', async ({ demo }) => {
 
   const k = await portalHeb(demo);
   await paso(k, 'La respuesta aparece en el portal del cliente');
-  await actualizar(k);
+  await k.reload();
   await expect(k.locator('.message').filter({ hasText: 'Juan confirmó' })).toBeVisible();
   await nota(k, 'Gabriela ya tiene la respuesta, sin llamar ✓');
 });

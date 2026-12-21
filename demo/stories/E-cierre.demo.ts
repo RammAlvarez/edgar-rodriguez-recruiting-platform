@@ -69,7 +69,7 @@ test('HU-R8 · Contratar', async ({ demo }) => {
   const phone = await celularDeJuan(demo);
   await paso(phone, 'En su celular, Juan ve «¡Felicidades! La empresa te contrató…» y su fecha de ingreso');
   await click(phone.getByRole('tab', { name: 'Mi avance', exact: true }));
-  await actualizar(phone);
+  await phone.reload();
   await expect(phone.getByText('¡Felicidades! La empresa te contrató.')).toBeVisible();
   await expect(phone.getByText('Fecha de ingreso')).toBeVisible();
   await expect(phone.locator('.tracker li.done')).toHaveCount(5);
@@ -123,7 +123,7 @@ test('HU-K5 · Ver la vacante cubierta (Cliente)', async ({ demo }) => {
   const k = await portalHeb(demo);
   await paso(k, 'Tras las dos contrataciones, el cliente ve la vacante Cubierta, 2 de 2');
   if (!k.url().endsWith('/vacantes')) await click(k.getByRole('link', { name: 'Mis vacantes' }).first());
-  await actualizar(k);
+  await k.reload();
   const tarjeta = k.locator('a.card').filter({ hasText: VACANTE.puesto });
   await expect(tarjeta).toContainText('Cubierta');
   await expect(tarjeta).toContainText('2 de 2 contratados');

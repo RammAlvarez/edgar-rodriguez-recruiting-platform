@@ -1,3 +1,4 @@
+import { errorMessage } from '@platform/ui';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -7,6 +8,7 @@ import { MAT_DIALOG_DATA, type MatDialog, MatDialogActions, MatDialogContent, Ma
 import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import type { OtherApplicationDto } from '../data/api-types';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 export interface HireData {
   readonly name: string;
@@ -34,8 +36,9 @@ export function dateInWords(key: string): string {
  * Their recruiters hear of the hire either way.
  */
 @Component({
+  providers: [provideDateKeyPicker()],
   selector: 'app-hire-dialog',
-  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatHint, MatError, MatInput, MatCheckbox, MatButton],
+  imports: [...DATE_PICKER, ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatHint, MatError, MatInput, MatCheckbox, MatButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>Contratar a {{ data.name }}</h2>
@@ -44,7 +47,9 @@ export function dateInWords(key: string): string {
       <form [formGroup]="form" (ngSubmit)="ok()" id="hire-form" novalidate>
         <mat-form-field class="field">
           <mat-label>Fecha de ingreso</mat-label>
-          <input matInput type="date" formControlName="hiredAt" [min]="data.capturedAt ?? null" cdkFocusInitial />
+          <input matInput [matDatepicker]="hiredPicker" placeholder="dd/mm/aaaa" autocomplete="off" formControlName="hiredAt" [min]="data.capturedAt ?? null" cdkFocusInitial />
+          <mat-datepicker-toggle matIconSuffix [for]="hiredPicker" />
+          <mat-datepicker #hiredPicker />
           @if (words()) {
             <mat-hint>{{ words() }}</mat-hint>
           }
@@ -102,8 +107,9 @@ export class HireDialog {
 
   dateError(): string | null {
     const c = this.form.controls.hiredAt;
+    if (c.hasError('matDatepickerParse')) return errorMessage(c);
     if (c.hasError('required')) return 'Indica la fecha de ingreso.';
-    if (c.hasError('beforeCapture')) return 'La fecha de ingreso no puede ser anterior a la fecha de captura.';
+    if (c.hasError('beforeCapture') || c.hasError('matDatepickerMin')) return 'La fecha de ingreso no puede ser anterior a la fecha de captura.';
     return null;
   }
 

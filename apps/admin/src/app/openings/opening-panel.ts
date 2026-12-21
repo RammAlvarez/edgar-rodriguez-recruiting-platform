@@ -18,6 +18,7 @@ import { OpeningsRepository, RecruitersRepository } from '../data/recruiting-rep
 import { CatalogsRepository, ClientsRepository } from '../data/repositories';
 import { PanelState } from '../clients/panel-base';
 import { providePlatformSelect } from '@platform/ui/select-config';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 export interface OpeningPanelData {
   /** Present when editing. */
@@ -53,9 +54,9 @@ const headcount: ValidatorFn = (c) =>
 
 @Component({
   // «Todos» / «Sin …» options with a null value (kept out of the initial bundle, PLAN D62).
-  providers: [providePlatformSelect()],
+  providers: [...provideDateKeyPicker(), providePlatformSelect()],
   selector: 'app-opening-panel',
-  imports: [
+  imports: [...DATE_PICKER, 
     ReactiveFormsModule,
     MatDialogTitle,
     MatDialogContent,
@@ -145,7 +146,6 @@ const headcount: ValidatorFn = (c) =>
               <mat-option [value]="b.id">{{ b.name }}</mat-option>
             }
           </mat-select>
-          <mat-hint>Banco en el que el cliente paga la nómina; hay candidatos que no aceptan si tienen adeudo en ese banco</mat-hint>
           <mat-error>{{ s.msg('paymentBankIds') }}</mat-error>
         </mat-form-field>
         <mat-form-field>
@@ -223,7 +223,9 @@ const headcount: ValidatorFn = (c) =>
         </mat-form-field>
         <mat-form-field>
           <mat-label>Fecha de solicitud</mat-label>
-          <input matInput type="date" formControlName="requestedAt" />
+          <input matInput [matDatepicker]="requestedPicker" placeholder="dd/mm/aaaa" autocomplete="off" formControlName="requestedAt" />
+          <mat-datepicker-toggle matIconSuffix [for]="requestedPicker" />
+          <mat-datepicker #requestedPicker />
           <mat-error>{{ s.msg('requestedAt') }}</mat-error>
         </mat-form-field>
         <mat-form-field>

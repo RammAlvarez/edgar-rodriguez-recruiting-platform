@@ -1,6 +1,6 @@
 /**
  * Audit E-14 (PLAN D139): the candidates' and clients' apps re-fetch their live queries when the tab or app comes back to
- * the front, so a change staff made shows without «Actualizar». At most once per `minGapMs`. Returns the stop function.
+ * the front, so a change staff made shows without an «Actualizar» button. At most once per `minGapMs`. Returns the stop function.
  */
 export function refreshOnFocus(
   target: Pick<Document, 'addEventListener' | 'removeEventListener' | 'visibilityState'>,

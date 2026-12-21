@@ -16,6 +16,7 @@ import type { EmployeeDetailDto, EmployeeStatus } from '../data/api-types';
 import { PERIOD_STATUS_LABEL } from '../data/payroll-labels';
 import { EmployeesRepository } from '../data/payroll-repositories';
 import { PanelState } from '../clients/panel-base';
+import { DATE_PICKER, provideDateKeyPicker } from '@platform/ui/date-picker';
 
 export interface StatusPanelData {
   readonly employee: EmployeeDetailDto;
@@ -30,8 +31,9 @@ type Choice = Exclude<EmployeeStatus, 'active'> | 'reactivate';
  * Reactivar, which ends the current period today. Each period fills the attendance of its days.
  */
 @Component({
+  providers: [provideDateKeyPicker()],
   selector: 'app-status-panel',
-  imports: [ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatButtonToggleGroup, MatButtonToggle, MatCheckbox, MatButton],
+  imports: [...DATE_PICKER, ReactiveFormsModule, MatDialogTitle, MatDialogContent, MatDialogActions, MatFormField, MatLabel, MatError, MatHint, MatInput, MatSelect, MatOption, MatButtonToggleGroup, MatButtonToggle, MatCheckbox, MatButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>Cambiar estatus</h2>
@@ -57,7 +59,9 @@ type Choice = Exclude<EmployeeStatus, 'active'> | 'reactivate';
         } @else if (editingCurrent()) {
           <mat-form-field>
             <mat-label>{{ choice() === 'sick_leave' ? 'Fin estimado' : 'Fecha de fin' }}</mat-label>
-            <input matInput type="date" formControlName="endDate" />
+            <input matInput [matDatepicker]="currentEndPicker" placeholder="dd/mm/aaaa" autocomplete="off" formControlName="endDate" />
+            <mat-datepicker-toggle matIconSuffix [for]="currentEndPicker" />
+            <mat-datepicker #currentEndPicker />
             <mat-hint>Cambia el fin del período actual (inicio {{ format(current()!.startDate) }})</mat-hint>
             <mat-error>{{ s.msg('endDate') }}</mat-error>
           </mat-form-field>
@@ -72,13 +76,17 @@ type Choice = Exclude<EmployeeStatus, 'active'> | 'reactivate';
           <div class="row">
             <mat-form-field>
               <mat-label>{{ choice() === 'terminated' ? 'Fecha de baja' : 'Fecha de inicio' }}</mat-label>
-              <input matInput type="date" formControlName="startDate" />
+              <input matInput [matDatepicker]="startPicker" placeholder="dd/mm/aaaa" autocomplete="off" formControlName="startDate" />
+              <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
+              <mat-datepicker #startPicker />
               <mat-error>{{ s.msg('startDate') }}</mat-error>
             </mat-form-field>
             @if (choice() !== 'terminated') {
               <mat-form-field>
                 <mat-label>{{ choice() === 'sick_leave' ? 'Fin estimado' : 'Fecha de fin' }}</mat-label>
-                <input matInput type="date" formControlName="endDate" />
+                <input matInput [matDatepicker]="endPicker" placeholder="dd/mm/aaaa" autocomplete="off" formControlName="endDate" />
+                <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
+                <mat-datepicker #endPicker />
                 <mat-error>{{ s.msg('endDate') }}</mat-error>
               </mat-form-field>
             }
@@ -192,7 +200,7 @@ export class StatusPanel {
     }
     return this.s.run(async () => {
       const v = this.form.getRawValue();
-      const text = (x: string) => (x.trim() === '' ? null : x.trim());
+      const text = (x: string | null) => (x == null || x.trim() === '' ? null : x.trim());
       const send = (confirmPaidDays: boolean) => {
         if (choice === 'reactivate') return this.employees.endStatus(this.e.id, this.current()!.id);
         if (this.editingCurrent()) {

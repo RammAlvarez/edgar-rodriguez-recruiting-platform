@@ -57,6 +57,9 @@ export function errorMessage(control: AbstractControl | null): string | null {
   if (!e) return null;
   if (typeof e['server'] === 'string') return e['server'];
   if (typeof e['message'] === 'string') return e['message'];
+  if (e['matDatepickerParse']) return 'Escribe una fecha válida (dd/mm/aaaa).';
+  if (e['matDatepickerMin']) return 'Esa fecha es anterior a la más antigua permitida.';
+  if (e['matDatepickerMax']) return 'Esa fecha es posterior a la última permitida.';
   if (e['required']) return 'Este campo es obligatorio.';
   if (e['email']) return 'Introduce un correo válido.';
   if (e['maxlength']) return `Admite hasta ${(e['maxlength'] as { requiredLength: number }).requiredLength} caracteres.`;
