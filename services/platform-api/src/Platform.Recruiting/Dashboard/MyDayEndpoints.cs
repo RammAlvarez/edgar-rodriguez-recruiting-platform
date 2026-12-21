@@ -95,11 +95,15 @@ public static class MyDayEndpoints
 
         // Interviews: today (even those already past, waiting for their result) and tomorrow; before today, the ones still waiting
         // for «Marcar resultado».
+        // Two reads, each with its own limit (review round 1): a long backlog of past ones never pushes today's and tomorrow's out.
         var since = now.AddDays(-AwaitingResultDays);
-        var interviews = await db.Set<Interview>().AsNoTracking()
-            .Where(i => i.Outcome == InterviewOutcome.Pending && i.ScheduledAt >= since && i.ScheduledAt < end)
-            .Join(open, i => i.CandidateId, c => c.Uid, (i, c) => new { i, c.PersonId, c.JobOpeningId })
-            .OrderBy(x => x.i.ScheduledAt).Take(Limit * 2).ToListAsync(ct);
+        var pending = db.Set<Interview>().AsNoTracking().Where(i => i.Outcome == InterviewOutcome.Pending)
+            .Join(open, i => i.CandidateId, c => c.Uid, (i, c) => new { i, c.PersonId, c.JobOpeningId });
+        var upcoming = await pending.Where(x => x.i.ScheduledAt >= todayStart && x.i.ScheduledAt < end)
+            .OrderBy(x => x.i.ScheduledAt).Take(Limit).ToListAsync(ct);
+        var awaiting = await pending.Where(x => x.i.ScheduledAt >= since && x.i.ScheduledAt < todayStart)
+            .OrderBy(x => x.i.ScheduledAt).Take(Limit).ToListAsync(ct);
+        var interviews = upcoming.Concat(awaiting).ToList();
 
         // Uploads waiting for review, one row per person (her first open application here).
         var documents = await db.Set<PersonDocument>().AsNoTracking()
@@ -186,8 +190,8 @@ public static class MyDayEndpoints
             .OrderBy(d => d.Since).Take(Limit).ToList();
 
         return TypedResults.Ok(new MyDayDto(
-            interviews.Where(x => x.i.ScheduledAt >= todayStart).Select(x => InterviewDto(x.i, x.PersonId, x.JobOpeningId)).Take(Limit).ToList(),
-            interviews.Where(x => x.i.ScheduledAt < todayStart).Select(x => InterviewDto(x.i, x.PersonId, x.JobOpeningId)).Take(Limit).ToList(),
+            upcoming.Select(x => InterviewDto(x.i, x.PersonId, x.JobOpeningId)).ToList(),
+            awaiting.Select(x => InterviewDto(x.i, x.PersonId, x.JobOpeningId)).ToList(),
             toReview,
             comments.Take(Limit).Select(c => new MyDayCommentDto(c.OpeningId, openings.GetValueOrDefault(c.OpeningId) ?? "", c.Body, c.At)).ToList(),
             answers.Select(a => new MyDayClientResponseDto(a.r.CandidateId, names.GetValueOrDefault(a.PersonId) ?? "", a.JobOpeningId,

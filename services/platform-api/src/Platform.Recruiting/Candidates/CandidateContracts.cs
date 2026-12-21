@@ -160,6 +160,8 @@ public static class CandidateMessages
     public const string NothingToRemind = "No hay documentos obligatorios pendientes que recordar.";
     public const string ReminderClosed = "Este proceso ya terminó; no se envían recordatorios.";
     public const string ReminderTooSoon = "Ya se le recordó en las últimas 24 horas. Inténtalo mañana.";
+
+    public const string ReminderSendFailed = "No se pudo enviar el correo. Inténtalo de nuevo en unos minutos.";
     public const string ReverseReasonRequired = "Indica el motivo para cambiar esta decisión.";
     public const string ResultTooEarly = "El resultado se registra después de la hora de la entrevista.";
     public const string InterviewerOrClient = "Elige a alguien del equipo o «Con el cliente», no ambos.";

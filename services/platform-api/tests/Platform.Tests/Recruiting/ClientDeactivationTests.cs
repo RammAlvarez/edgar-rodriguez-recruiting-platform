@@ -5,6 +5,8 @@ using Platform.Core.Access;
 using Platform.Core.Audit;
 using Platform.Core.Clients;
 using Platform.Core.Users;
+using Platform.Payroll.Groups;
+using Platform.Payroll.Staff;
 using Platform.Recruiting.Openings;
 using Platform.Tests.Support;
 
@@ -52,12 +54,51 @@ public sealed class ClientDeactivationTests(ApiFactory factory) : ApiTest(factor
         Assert.Equal(["HEB – Cajero"], impact.GetProperty("openOpenings").EnumerateArray().Select(o => o.GetProperty("name").GetString()));
         Assert.Equal(["Gabriela Ruiz"], impact.GetProperty("portalUsers").EnumerateArray().Select(u => u.GetProperty("displayName").GetString()));
         Assert.True(impact.GetProperty("canDeactivatePortalUsers").GetBoolean());
+        Assert.Equal(1, impact.GetProperty("portalUserCount").GetInt32());
+        Assert.Equal((0, 0), (impact.GetProperty("payrollGroups").GetInt32(), impact.GetProperty("payrollEmployees").GetInt32()));
 
+        // Without Usuarios: how many portal users, never who (review round 1).
         var recruitingOnly = await As(UserRole.Administrator, PermissionModule.Recruiting);
-        Assert.False((await BodyOf(await recruitingOnly.GetAsync($"/v1/clients/{_heb.Uid}/deactivation-impact")))
-            .GetProperty("canDeactivatePortalUsers").GetBoolean());
+        var limited = await BodyOf(await recruitingOnly.GetAsync($"/v1/clients/{_heb.Uid}/deactivation-impact"));
+        Assert.False(limited.GetProperty("canDeactivatePortalUsers").GetBoolean());
+        Assert.Empty(limited.GetProperty("portalUsers").EnumerateArray());
+        Assert.Equal(1, limited.GetProperty("portalUserCount").GetInt32());
+        Assert.DoesNotContain(_gabriela.Email, limited.GetRawText(), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(HttpStatusCode.Forbidden, (await Client(_monica.AuthUid).GetAsync($"/v1/clients/{_heb.Uid}/deactivation-impact")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _admin.GetAsync($"/v1/clients/{Guid.NewGuid()}/deactivation-impact")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_impact_counts_the_clients_Nomina_side_and_deactivating_leaves_it_alone()
+    {
+        await Arrange();
+        var group = (await BodyOf(await _admin.PostAsJsonAsync("/v1/payroll/groups", Payroll.PayrollGroupTests.NewGroup(_heb.Uid))))
+            .GetProperty("id").GetGuid();
+        var position = (await BodyOf(await _admin.PostAsJsonAsync($"/v1/payroll/groups/{group}/positions",
+            Payroll.PayrollGroupTests.NewPosition(validFrom: "2020-01-01")))).GetProperty("positions")[0].GetProperty("id").GetGuid();
+        await WithDb(async db =>
+        {
+            foreach (var (name, status) in new[] { ("ANA", EmployeeStatus.Active), ("BETO", EmployeeStatus.Vacation), ("CARO", EmployeeStatus.Terminated) })
+            {
+                var p = await db.AddPerson(firstNames: name);
+                db.Add(new Employee
+                {
+                    PersonId = p.Uid,
+                    PayrollGroupId = group,
+                    PositionId = position,
+                    Shift = "C/DÍA",
+                    HiredAt = new DateOnly(2026, 1, 1),
+                    Status = status
+                });
+            }
+            await db.SaveChangesAsync();
+        });
+
+        var impact = await BodyOf(await _admin.GetAsync($"/v1/clients/{_heb.Uid}/deactivation-impact"));
+        Assert.Equal((1, 2), (impact.GetProperty("payrollGroups").GetInt32(), impact.GetProperty("payrollEmployees").GetInt32()));
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/clients/{_heb.Uid}/deactivate",
+            new { pauseOpenings = true, deactivatePortalUsers = false })).StatusCode);
+        Assert.True(await WithDb(db => db.Set<PayrollGroup>().Where(g => g.Uid == group).Select(g => g.IsActive).SingleAsync()));
     }
 
     [Fact]

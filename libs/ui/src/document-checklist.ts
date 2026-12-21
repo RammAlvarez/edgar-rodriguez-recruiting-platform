@@ -12,6 +12,14 @@ export type ChecklistItem = S['ChecklistItemDto'];
 export type Checklist = S['DocumentChecklistDto'];
 export type ChecklistDocument = S['PersonDocumentDto'];
 
+/** The ring's % (review round 1): validated and unexpired for Reclutamiento (D114), delivered or validated for Nómina (D123). */
+export function checklistPercent(
+  list: Pick<Checklist, 'completeness' | 'deliveredCompleteness'>,
+  basis: 'validated' | 'delivered',
+): number {
+  return Number(basis === 'delivered' ? list.deliveredCompleteness : list.completeness);
+}
+
 /**
  * The document checklist of a person (SPEC §3.2): one row per document of the template with its status pill, the
  * completeness ring (validated documents only, PLAN D114), upload, view and — for staff — Validar / Rechazar with who
@@ -27,7 +35,8 @@ export type ChecklistDocument = S['PersonDocumentDto'];
     @let list = checklist();
     <div class="summary">
       <div class="ring">
-        <mat-progress-spinner mode="determinate" [value]="percent()" diameter="56" strokeWidth="6" aria-label="Documentos validados" />
+        <mat-progress-spinner mode="determinate" [value]="percent()" diameter="56" strokeWidth="6"
+          [attr.aria-label]="basis() === 'delivered' ? 'Documentos entregados' : 'Documentos validados'" />
         <span class="pct">{{ percentText() }}</span>
       </div>
       <div>
@@ -207,9 +216,15 @@ export class DocumentChecklist {
     return requiredDocuments(this.checklist().items);
   }
 
-  /** The API's completeness: required documents validated and not expired (PLAN D66, D114); the ring only draws it. */
+  /**
+   * What the ring counts: `validated` (Reclutamiento, PLAN D114) or `delivered` (Nómina → Personal, D123: delivered or
+   * validated, like the Personal list; review round 1).
+   */
+  readonly basis = input<'validated' | 'delivered'>('validated');
+
+  /** The API's completeness for {@link basis}; the ring only draws it. */
   percent(): number {
-    return Number(this.checklist().completeness);
+    return checklistPercent(this.checklist(), this.basis());
   }
 
   percentText(): string {

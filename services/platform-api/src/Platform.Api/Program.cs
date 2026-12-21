@@ -71,6 +71,7 @@ builder.Services.AddScoped<RequestContext>();
 builder.Services.AddScoped<DataAccess>();
 builder.Services.AddScoped<IPersonScope, RecruiterPersonScope>();
 builder.Services.AddScoped<IRecruiterHandover, Platform.Recruiting.Recruiters.RecruiterHandover>();
+builder.Services.AddScoped<Platform.Core.Clients.IClientPayrollFootprint, Platform.Payroll.Groups.PayrollClientFootprint>();
 builder.Services.AddPlatformPersistence(settings.DatabaseUrl);
 builder.Services.AddSingleton(settings.S3);
 builder.Services.AddSingleton<IObjectStorage, S3ObjectStorage>();

@@ -360,7 +360,10 @@ public static class DocumentEndpoints
         var current = await db.Set<PersonDocument>().AsNoTracking()
             .Where(d => d.PersonId == personId && d.SupersededBy == null).ToDictionaryAsync(d => d.DocumentTypeId, ct);
         var reviewers = withReviewers ? await ReviewerNames(db, current.Values, ct) : [];
-        var completeness = await Completeness(db, personId, template.Uid, ct);
+        var completeness = await db.Database.SqlQuery<CompletenessRow>($"""
+            SELECT completeness, delivered_completeness FROM platform.person_document_completeness
+            WHERE person_id = {personId} AND template_id = {template.Uid}
+            """).SingleAsync(ct);
 
         ChecklistItemDto Item(Guid typeId, bool inTemplate, bool required)
         {
@@ -376,8 +379,11 @@ public static class DocumentEndpoints
             .Select(i => Item(i.DocumentTypeId, true, i.IsRequired));
         var extra = current.Keys.Where(k => template.Items.All(i => i.DocumentTypeId != k)).OrderBy(k => types[k].SortOrder)
             .Select(k => Item(k, false, false));
-        return new DocumentChecklistDto(personId, template.Uid, template.NameEs, completeness, [.. inTemplate, .. extra]);
+        return new DocumentChecklistDto(personId, template.Uid, template.NameEs, completeness.Completeness, [.. inTemplate, .. extra],
+            completeness.DeliveredCompleteness);
     }
+
+    private sealed record CompletenessRow(decimal Completeness, decimal DeliveredCompleteness);
 
     /// <summary>
     /// From the view <c>person_document_completeness</c> (created by SQL in the migrations, read by both apps): the % of

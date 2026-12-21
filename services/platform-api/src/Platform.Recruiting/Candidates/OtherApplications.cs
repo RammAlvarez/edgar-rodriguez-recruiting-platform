@@ -16,12 +16,13 @@ namespace Platform.Recruiting.Candidates;
 
 /// <summary>
 /// Another application of the same person (audit §9 #11: R-2, R-26; PLAN D148): the vacante, its client, the stage, the recruiter
-/// (the application's, else the vacante's líder), the next pending interview and the dates. <see cref="CandidateId"/> is set only
-/// when the application is in the caller's scope (the card links to it); otherwise the row is text only. Never its notes (owner
-/// 2026-12-20). <see cref="IsOpen"/>: still in process (not Contratado, No apto or Descartado, on a vacante neither filled nor
-/// cancelled).
+/// (the application's, else the vacante's líder), the next pending interview and the dates. Within the caller's scope
+/// <see cref="CandidateId"/>, <see cref="OpeningName"/> and <see cref="ClientName"/> are set (the card links to it); out of it they
+/// are null, as D124 does for the interview clash — the apps say «Otra vacante» — and the stage, recruiter and dates still show.
+/// Never its notes (owner 2026-12-20). <see cref="IsOpen"/>: still in process (not Contratado, No apto or Descartado, on a vacante
+/// neither filled nor cancelled).
 /// </summary>
-public sealed record OtherApplicationDto(Guid? CandidateId, string OpeningName, string ClientName, CandidateStage Stage,
+public sealed record OtherApplicationDto(Guid? CandidateId, string? OpeningName, string? ClientName, CandidateStage Stage,
     OpeningStatus OpeningStatus, string? RecruiterName, DateTimeOffset? NextInterviewAt, DateOnly CapturedAt, DateOnly? HiredAt,
     bool IsOpen);
 
@@ -86,8 +87,9 @@ public static class OtherApplications
             .Select(r =>
             {
                 var open = IsOpen(r.Stage, r.Status);
-                return new OtherApplicationDto(inScope.Contains(r.Uid) ? r.Uid : null, names[r.JobOpeningId], r.Client, r.Stage, r.Status,
-                    r.Recruiter, open && next.TryGetValue(r.Uid, out var at) ? at : null, r.CapturedAt, r.HiredAt, open);
+                var mine = inScope.Contains(r.Uid);
+                return new OtherApplicationDto(mine ? r.Uid : null, mine ? names[r.JobOpeningId] : null, mine ? r.Client : null, r.Stage,
+                    r.Status, r.Recruiter, open && next.TryGetValue(r.Uid, out var at) ? at : null, r.CapturedAt, r.HiredAt, open);
             })
             .OrderByDescending(r => r.IsOpen).ThenByDescending(r => r.CapturedAt).ToList();
     }

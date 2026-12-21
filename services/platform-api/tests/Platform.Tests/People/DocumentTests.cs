@@ -192,8 +192,10 @@ public sealed class DocumentTests(ApiFactory factory) : ApiTest(factory)
         var curp = (await BodyOf(await Upload("CURP"))).GetProperty("id").GetGuid();
         var rfc = (await BodyOf(await Upload("RFC"))).GetProperty("id").GetGuid();
         await Upload("CV");
-        // Delivered but nobody reviewed them: nothing counts yet (PLAN D114).
-        Assert.Equal("0.00", (await Checklist()).GetProperty("completeness").GetString());
+        // Delivered but nobody reviewed them: nothing counts yet (PLAN D114) — but Nómina's figure counts them (D123, review round 1).
+        var delivered = await Checklist();
+        Assert.Equal("0.00", delivered.GetProperty("completeness").GetString());
+        Assert.Equal("50.00", delivered.GetProperty("deliveredCompleteness").GetString());
 
         Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{ine}/validate", new { seenStatus = "delivered" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/documents/{curp}/validate", new { seenStatus = "delivered" })).StatusCode);

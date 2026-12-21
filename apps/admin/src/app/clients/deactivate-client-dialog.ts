@@ -6,21 +6,35 @@ import { MAT_DIALOG_DATA, type MatDialog, MatDialogActions, MatDialogClose, MatD
 import { firstValueFrom } from 'rxjs';
 import type { ClientDeactivationImpactDto, DeactivateClientRequest } from '../data/api-types';
 
-type Impact = Pick<ClientDeactivationImpactDto, 'openOpenings' | 'portalUsers' | 'canDeactivatePortalUsers'>;
+type Impact = Pick<
+  ClientDeactivationImpactDto,
+  'openOpenings' | 'portalUsers' | 'canDeactivatePortalUsers' | 'portalUserCount' | 'payrollGroups' | 'payrollEmployees'
+>;
 
-/** The consequences of «Desactivar cliente», one line each (PLAN D152, audit A-17). */
+/**
+ * The consequences of «Desactivar cliente», one line each (PLAN D152, audit A-17). The portal users are named only for whoever
+ * holds Usuarios (otherwise the API sends only how many), and the Nómina side is counted, never changed (review round 1).
+ */
 export function deactivationLines(i: Impact): string[] {
   const openings = i.openOpenings.length;
-  const users = i.portalUsers.length;
-  return [
+  const users = Number(i.portalUserCount);
+  const names = i.portalUsers.length ? `: ${i.portalUsers.map((u) => u.displayName).join(', ')}` : '';
+  const groups = Number(i.payrollGroups);
+  const employees = Number(i.payrollEmployees);
+  const lines = [
     'Ya no aparecerá al crear vacantes nuevas.',
     openings
       ? `${openings === 1 ? 'Tiene 1 vacante abierta o en proceso' : `Tiene ${openings} vacantes abiertas o en proceso`}: ${i.openOpenings.map((o) => o.name).join(', ')}. Siguen como están salvo que las pauses.`
       : 'No tiene vacantes abiertas ni en proceso.',
     users
-      ? `${users === 1 ? '1 usuario del portal sigue activo' : `${users} usuarios del portal siguen activos`}: ${i.portalUsers.map((u) => u.displayName).join(', ')}. Pueden seguir entrando al portal, pero ya no recibirán el resumen diario.`
+      ? `${users === 1 ? '1 usuario del portal sigue activo' : `${users} usuarios del portal siguen activos`}${names}. Pueden seguir entrando al portal, pero ya no recibirán el resumen diario.`
       : 'No tiene usuarios activos en el portal.',
   ];
+  if (groups || employees)
+    lines.push(
+      `En Nómina tiene ${groups === 1 ? '1 grupo activo' : `${groups} grupos activos`} con ${employees === 1 ? '1 empleado' : `${employees} empleados`}; no cambian.`,
+    );
+  return lines;
 }
 
 /** The toast after deactivating. */
@@ -49,7 +63,7 @@ export function deactivatedToast(paused: number, users: number): string {
           Pausar sus vacantes abiertas (motivo «Cliente inactivo»; el equipo recibe aviso, los candidatos no)
         </mat-checkbox>
       }
-      @if (data.impact.portalUsers.length) {
+      @if (+data.impact.portalUserCount) {
         <mat-checkbox [ngModel]="users()" (ngModelChange)="users.set($event)" [disabled]="!data.impact.canDeactivatePortalUsers">
           Desactivar a sus usuarios del portal
         </mat-checkbox>

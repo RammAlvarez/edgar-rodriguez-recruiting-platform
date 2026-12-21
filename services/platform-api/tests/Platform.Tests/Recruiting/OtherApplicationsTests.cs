@@ -73,8 +73,10 @@ public sealed class OtherApplicationsTests(ApiFactory factory) : ApiTest(factory
         await _admin.PostAsJsonAsync($"/v1/candidates/{_atLogistica}/notes", new { contentHtml = "<p>Vive cerca</p>", contentJson = (string?)null });
 
         var mine = Assert.Single(await Others(Client(_monica.AuthUid), _atHeb));
-        Assert.Equal("LOGÍSTICA CUMBRES – Ayudante general", mine.GetProperty("openingName").GetString());
-        Assert.Equal("LOGÍSTICA CUMBRES", mine.GetProperty("clientName").GetString());
+        // Out of Mónica's scope (D124's rule, review round 1): no vacante or client name, but the stage, recruiter and dates.
+        Assert.Equal(JsonValueKind.Null, mine.GetProperty("openingName").ValueKind);
+        Assert.Equal(JsonValueKind.Null, mine.GetProperty("clientName").ValueKind);
+        Assert.DoesNotContain("LOGÍSTICA", mine.GetRawText(), StringComparison.Ordinal);
         Assert.Equal("new", mine.GetProperty("stage").GetString());
         Assert.Equal("Laura Treviño", mine.GetProperty("recruiterName").GetString());
         Assert.True(mine.GetProperty("isOpen").GetBoolean());
@@ -84,11 +86,15 @@ public sealed class OtherApplicationsTests(ApiFactory factory) : ApiTest(factory
         Assert.False(mine.TryGetProperty("notes", out _));
         Assert.DoesNotContain("Vive cerca", mine.GetRawText(), StringComparison.Ordinal);
 
-        Assert.Equal(_atLogistica, Assert.Single(await Others(_admin, _atHeb)).GetProperty("candidateId").GetGuid());
+        var inScope = Assert.Single(await Others(_admin, _atHeb));
+        Assert.Equal(_atLogistica, inScope.GetProperty("candidateId").GetGuid());
+        Assert.Equal("LOGÍSTICA CUMBRES – Ayudante general", inScope.GetProperty("openingName").GetString());
+        Assert.Equal("LOGÍSTICA CUMBRES", inScope.GetProperty("clientName").GetString());
 
         // «Nuevo candidato» with this person: both applications, for «Ya está en proceso en … con …».
         var ofPerson = (await BodyOf(await Client(_monica.AuthUid).GetAsync($"/v1/candidates/of-person/{_person}"))).EnumerateArray().ToList();
         Assert.Equal(2, ofPerson.Count(a => a.GetProperty("isOpen").GetBoolean()));
+        Assert.Equal(["HEB – Cajero"], ofPerson.Select(a => a.GetProperty("openingName").GetString()).OfType<string>().ToList());
         Assert.Equal(HttpStatusCode.NotFound, (await Client(_laura.AuthUid).GetAsync($"/v1/candidates/{_atHeb}/other-applications")).StatusCode);
     }
 

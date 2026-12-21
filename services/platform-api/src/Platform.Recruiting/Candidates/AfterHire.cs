@@ -51,14 +51,32 @@ public static class AfterHire
             .Invalidates(CandidateEndpoints.Tag, OpeningEndpoints.Tag, OpeningEndpoints.RecruitersTag).RequireAccess(RecruitingScope.Staff);
     }
 
-    /// <summary>Hires in scope whose fecha de ingreso arrived with no start recorded, on a vacante not cancelled (Mi día, the bell).</summary>
+    /// <summary>
+    /// «¿Se presentó?» asks only about hires decided from the day the feature shipped (the <c>StartConfirmation</c> migration,
+    /// PLAN D150): older hires are history, never a backlog to confirm, and nothing is filled in for them.
+    /// </summary>
+    public static readonly DateOnly ConfirmationSince = new(2026, 12, 21);
+
+    /// <summary>
+    /// Hires in scope whose fecha de ingreso is past (from the day after it, Monterrey) with no start recorded, decided since
+    /// <see cref="ConfirmationSince"/>, on a vacante neither paused nor cancelled («Mi día», the bell). Recording the result is
+    /// allowed from the fecha de ingreso itself.
+    /// </summary>
     public static IQueryable<Candidate> ToConfirm(DbContext db, IQueryable<Candidate> scope, DateOnly today) =>
-        scope.Where(c => c.Stage == CandidateStage.Hired && c.HiredAt != null && c.HiredAt <= today && c.StartConfirmedAt == null)
-            .Where(c => db.Set<JobOpening>().Any(o => o.Uid == c.JobOpeningId && o.Status != OpeningStatus.Cancelled));
+        scope.Where(c => c.Stage == CandidateStage.Hired && c.HiredAt != null && c.HiredAt < today && c.StartConfirmedAt == null
+                && c.HireDecidedOn != null && c.HireDecidedOn >= ConfirmationSince)
+            .Where(c => db.Set<JobOpening>().Any(o => o.Uid == c.JobOpeningId
+                && o.Status != OpeningStatus.Cancelled && o.Status != OpeningStatus.Paused));
 
     private static async Task<IResult> RecordStart(Guid id, StartRequest r, DbContext db, RequestContext ctx, IClock clock,
         CancellationToken ct)
     {
+        if (await RecruitingScope.Candidates(db, ctx).Where(c => c.Uid == id).Select(c => (Guid?)c.JobOpeningId)
+                .SingleOrDefaultAsync(ct) is not { } openingId)
+            return ApiResults.NotFound(RecruitingScope.CandidateNotFound);
+        // Review round 1: read under the row locks, so a double click records it once (the second one answers «Ya se registró…»).
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await CandidateLocks.LockAsync(db, openingId, id, ct);
         if (await RecruitingScope.Candidates(db, ctx).SingleOrDefaultAsync(c => c.Uid == id, ct) is not { } c)
             return ApiResults.NotFound(RecruitingScope.CandidateNotFound);
         if (c.Stage != CandidateStage.Hired)
@@ -72,7 +90,6 @@ public static class AfterHire
         if (!r.ShowedUp && opening.Status is OpeningStatus.Paused or OpeningStatus.Cancelled)
             return ApiResults.Conflict(CandidateMessages.OpeningClosed(opening.Status));
 
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
         var now = clock.UtcNow;
         if (r.ShowedUp)
         {
@@ -130,15 +147,19 @@ public static class AfterHire
     private static async Task<IResult> CloseRemaining(Guid id, DbContext db, RequestContext ctx, IClock clock, IEmailSender email,
         AppLinks links, ILoggerFactory logs, CancellationToken ct)
     {
-        if (await RecruitingScope.Openings(db, ctx).SingleOrDefaultAsync(o => o.Uid == id, ct) is not { } opening)
+        if (!await RecruitingScope.Openings(db, ctx).AnyAsync(o => o.Uid == id, ct))
             return ApiResults.NotFound(RecruitingScope.OpeningNotFound);
+        // Review round 1: the vacante's row is locked before its candidates are read, so a second click (or a stage move of one of
+        // them, which locks the same row first) waits and then finds nothing left to close.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await CandidateLocks.OpeningAsync(db, id, ct);
+        var opening = await db.Set<JobOpening>().SingleAsync(o => o.Uid == id, ct);
         if (opening.Status != OpeningStatus.Filled)
             return ApiResults.Conflict(NotFilled);
         var remaining = await db.Set<Candidate>().Where(c => c.JobOpeningId == id && InProcess.Contains(c.Stage)).ToListAsync(ct);
         if (remaining.Count == 0)
             return ApiResults.Conflict(NothingToClose);
 
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
         var reason = await Reasons.SystemAsync(db, ReasonKind.Discarded, Reason.OpeningFilledCode, ct);
         var now = clock.UtcNow;
         foreach (var c in remaining)
@@ -165,12 +186,18 @@ public static class AfterHire
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
-        // PLAN D151: each one hears that the process ended, without the motivo.
+        // PLAN D151: each one hears that the process ended, without the motivo; the closing note names the interviews it called
+        // off. When that note did not go out, each called-off interview is still told on its own (D142).
         var emailed = 0;
         foreach (var c in remaining)
-            if (await CandidateEmails.ClosedAsync(db, email, links, logs, c.Uid,
-                    interviews.Where(i => i.CandidateId == c.Uid).Select(i => i.ScheduledAt).ToList(), ct))
+        {
+            var called = interviews.Where(i => i.CandidateId == c.Uid).Select(i => i.ScheduledAt).ToList();
+            if (await CandidateEmails.ClosedAsync(db, email, links, logs, c.Uid, called, ct))
                 emailed++;
+            else
+                foreach (var at in called)
+                    await CandidateEmails.InterviewCancelledAsync(db, email, links, logs, c.Uid, at, ct, closing: true);
+        }
         return TypedResults.Ok(new CloseRemainingResultDto(remaining.Count, emailed));
     }
 }

@@ -360,6 +360,35 @@ public sealed class CandidateEmailTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task Recordar_documentos_is_atomic_out_of_scope_404_and_a_failed_send_leaves_no_row()
+    {
+        // Review round 1: two clicks at once send one; a failed send can be retried at once; another recruiter's candidate: 404.
+        await Arrange();
+        var email = NewEmail();
+        var (candidate, _) = await Capture(email);
+        var laura = await WithDb(db => db.AddUser(UserRole.Recruiter, "Laura Treviño"));
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await Client(laura.AuthUid).PostAsJsonAsync($"/v1/candidates/{candidate}/documents-reminder", new { })).StatusCode);
+
+        Factory.Email.Fail = true;
+        try
+        {
+            var failed = await _admin.PostAsJsonAsync($"/v1/candidates/{candidate}/documents-reminder", new { });
+            Assert.Equal(Platform.Recruiting.Candidates.CandidateMessages.ReminderSendFailed, await DetailOf(failed));
+        }
+        finally
+        {
+            Factory.Email.Fail = false;
+        }
+        Assert.DoesNotContain("recordatorio de documentos pendientes", string.Join("\n", await HistoryTexts(candidate)), StringComparison.Ordinal);
+
+        var both = await Task.WhenAll(Enumerable.Range(0, 2)
+            .Select(_ => _admin.PostAsJsonAsync($"/v1/candidates/{candidate}/documents-reminder", new { })));
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], both.Select(r => r.StatusCode).Order());
+        Assert.Single(Factory.Email.To(email), m => m.Subject.StartsWith("Te faltan documentos", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Referido_por_is_kept_only_for_a_referral()
     {
         // PLAN D134 (audit R-25).

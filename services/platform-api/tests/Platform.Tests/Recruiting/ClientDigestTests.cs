@@ -208,6 +208,9 @@ public sealed class ClientDigestTests(ApiFactory factory) : ApiTest(factory)
         Assert.True(detail.GetProperty("candidates").EnumerateArray().Single().GetProperty("isNew").GetBoolean());
 
         At(Monday.AddHours(2));
+        // Two tabs at once (review round 1): one upsert each, never a 500 on the unique row.
+        var tabs = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => _heb.PostAsync($"/v1/client-portal/openings/{_opening}/seen", null)));
+        Assert.All(tabs, t => Assert.Equal(HttpStatusCode.NoContent, t.StatusCode));
         var seen = await _heb.PostAsync($"/v1/client-portal/openings/{_opening}/seen", null);
         Assert.Equal(HttpStatusCode.NoContent, seen.StatusCode);
         Assert.Contains("client-portal-visits", seen.Headers.GetValues("X-Invalidates").Single().Split(','));

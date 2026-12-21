@@ -4,6 +4,14 @@ import { formatDateKey, formatTimestamp } from '@platform/shared';
 import type { OtherApplicationDto } from '../data/api-types';
 import { STAGE } from '../data/recruiting-labels';
 
+/**
+ * The vacante as the row may name it (PLAN D148, review round 1): out of the caller's scope the API sends no name, as D124 does
+ * for the interview clash, and the row says «Otra vacante».
+ */
+export function otherOpeningName(o: Pick<OtherApplicationDto, 'openingName'>, inSentence = false): string {
+  return o.openingName ?? (inSentence ? 'otra vacante' : 'Otra vacante');
+}
+
 /** «Reclutador: Laura Treviño · Entrevista 06/01/2027 10:00 · Capturado 04/01/2027» (PLAN D148). */
 export function otherApplicationLine(o: OtherApplicationDto): string {
   const parts = [o.recruiterName ? `Reclutador: ${o.recruiterName}` : 'Sin reclutador'];
@@ -23,10 +31,10 @@ export function inProcessWarning(applications: readonly OtherApplicationDto[]): 
   const lines: string[] = [];
   const open = applications.filter((a) => a.isOpen);
   if (open.length)
-    lines.push(`Ya está en proceso en ${open.map((a) => (a.recruiterName ? `${a.openingName} con ${a.recruiterName}` : a.openingName)).join(' y en ')}.`);
+    lines.push(`Ya está en proceso en ${open.map((a) => (a.recruiterName ? `${otherOpeningName(a, true)} con ${a.recruiterName}` : otherOpeningName(a, true))).join(' y en ')}.`);
   const hired = applications.filter((a) => a.stage === 'hired');
   if (hired.length)
-    lines.push(`Contratado en ${hired.map((a) => (a.hiredAt ? `${a.openingName} (ingreso ${formatDateKey(a.hiredAt)})` : a.openingName)).join(' y en ')}.`);
+    lines.push(`Contratado en ${hired.map((a) => (a.hiredAt ? `${otherOpeningName(a, true)} (ingreso ${formatDateKey(a.hiredAt)})` : otherOpeningName(a, true))).join(' y en ')}.`);
   return lines.length ? lines.join(' ') : null;
 }
 
@@ -51,9 +59,9 @@ export function closable(applications: readonly OtherApplicationDto[]): OtherApp
           <li>
             <div class="title">
               @if (o.candidateId) {
-                <a [routerLink]="[base(), o.candidateId]">{{ o.openingName }}</a>
+                <a [routerLink]="[base(), o.candidateId]">{{ name(o) }}</a>
               } @else {
-                <span>{{ o.openingName }}</span>
+                <span>{{ name(o) }}</span>
               }
               <span class="pill" [class]="stage[o.stage].tone">{{ stage[o.stage].label }}</span>
             </div>
@@ -98,4 +106,5 @@ export class OtherApplications {
   readonly base = input.required<string>();
   readonly stage = STAGE;
   readonly line = otherApplicationLine;
+  readonly name = (o: OtherApplicationDto) => otherOpeningName(o);
 }

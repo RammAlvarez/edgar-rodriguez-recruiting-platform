@@ -35,7 +35,13 @@ internal static class CandidateReminders
                 var person = await db.Set<Person>().AsNoTracking().SingleAsync(p => p.Uid == c.PersonId, ct);
                 if (person.Email is null)
                     return ApiResults.Conflict(CandidateInvitation.NoEmail);
-                var since = clock.UtcNow - MinInterval;
+                // Review round 1: the 24-hour limit is atomic. The candidate's row is locked, the email row is written in the same
+                // transaction before the send, and the transaction commits only once the email went out: a second click waits and
+                // then finds today's reminder (409); a failed send leaves no row behind.
+                await using var tx = await db.Database.BeginTransactionAsync(ct);
+                await CandidateLocks.LockAsync(db, c.JobOpeningId, id, ct);
+                var now = clock.UtcNow;
+                var since = now - MinInterval;
                 if (await db.Set<CandidateEmail>().AnyAsync(e => e.CandidateId == id && e.Kind == CandidateEmails.DocumentsReminderKind
                         && e.SentAt > since, ct))
                     return ApiResults.Conflict(CandidateMessages.ReminderTooSoon);
@@ -48,6 +54,16 @@ internal static class CandidateReminders
                 if (pending.Count == 0)
                     return ApiResults.Conflict(CandidateMessages.NothingToRemind);
                 var opening = (await OpeningQueries.PublicNames(db, [c.JobOpeningId], ct))[c.JobOpeningId];
+                db.Add(new CandidateEmail
+                {
+                    CandidateId = id,
+                    Kind = CandidateEmails.DocumentsReminderKind,
+                    SentTo = person.Email,
+                    SentBy = ctx.RequiredPrincipal.UserId,
+                    ActingForUserId = ctx.ActingFor?.UserId,
+                    SentAt = now,
+                });
+                await db.SaveChangesAsync(ct);
                 try
                 {
                     await email.SendAsync(CandidateEmails.DocumentsReminder(person.Email, PersonText.Display(person.FirstNames), opening,
@@ -56,10 +72,9 @@ internal static class CandidateReminders
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
                     Failed(logs.CreateLogger(typeof(CandidateReminders)), e, id);
-                    return ApiResults.Conflict("No se pudo enviar el correo. Inténtalo de nuevo en unos minutos.");
+                    return ApiResults.Conflict(CandidateMessages.ReminderSendFailed);
                 }
-                await CandidateEmails.RecordAsync(db, logs, id, CandidateEmails.DocumentsReminderKind, person.Email,
-                    (ctx.RequiredPrincipal.UserId, ctx.ActingFor?.UserId, clock.UtcNow), ct);
+                await tx.CommitAsync(ct);
                 return TypedResults.Ok(new DocumentsReminderResultDto(person.Email, pending));
             })
             .WithName("SendDocumentsReminder").Produces<DocumentsReminderResultDto>()

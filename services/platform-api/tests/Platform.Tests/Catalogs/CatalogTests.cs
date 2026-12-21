@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using Platform.Core.Catalogs;
 using Platform.Core.Users;
 using Platform.Tests.Support;
@@ -9,6 +10,28 @@ namespace Platform.Tests.Catalogs;
 /// <summary>SPEC §3.4 catalogs: reference data, who reads and edits them (DATA_MODEL §8), and their server rules.</summary>
 public sealed class CatalogTests(ApiFactory factory) : ApiTest(factory)
 {
+    [Fact]
+    public async Task Bank_statement_and_contract_are_payrolls_unless_a_candidate_template_already_asks_for_one()
+    {
+        // PLAN D135, review round 1: the scope backfill keeps «both» for a type an installation lists in a candidate template.
+        await WithDb(async db =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync();
+            var types = await db.Set<DocumentType>().Where(t => t.Code == "CUENTA_BANCO" || t.Code == "CONTRATO").ToDictionaryAsync(t => t.Code);
+            Assert.All(types.Values, t => Assert.Equal(DocumentTypeScope.Employee, t.Scope));
+
+            var candidate = await db.Set<DocumentTemplate>().FirstAsync(t => t.Scope == DocumentTemplateScope.Candidate && t.IsDefault);
+            db.Add(new DocumentTemplateItem { TemplateId = candidate.Uid, DocumentTypeId = types["CUENTA_BANCO"].Uid, IsRequired = false });
+            await db.SaveChangesAsync();
+            await db.Database.ExecuteSqlRawAsync(Platform.Infrastructure.Persistence.MigrationSql.ReferenceDataSql.DocumentTypeScopes);
+            var scopes = await db.Set<DocumentType>().AsNoTracking().Where(t => t.Code == "CUENTA_BANCO" || t.Code == "CONTRATO")
+                .ToDictionaryAsync(t => t.Code, t => t.Scope);
+            Assert.Equal(DocumentTypeScope.Both, scopes["CUENTA_BANCO"]);
+            Assert.Equal(DocumentTypeScope.Employee, scopes["CONTRATO"]);
+            await tx.RollbackAsync();
+        });
+    }
+
     [Fact]
     public async Task A_new_installation_has_the_reference_catalogs()
     {

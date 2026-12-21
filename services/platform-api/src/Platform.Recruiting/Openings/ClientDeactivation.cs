@@ -17,10 +17,14 @@ public sealed record DeactivationUserDto(Guid Id, string DisplayName, string Ema
 
 /// <summary>
 /// What deactivating a client touches (PLAN D152, audit A-17): its vacantes abiertas or en proceso and its active portal users.
-/// <see cref="CanDeactivatePortalUsers"/>: the caller holds Usuarios, so the option is offered.
+/// <see cref="CanDeactivatePortalUsers"/>: the caller holds Usuarios, so the option is offered and <see cref="PortalUsers"/> names
+/// them; without it the list is empty and only <see cref="PortalUserCount"/> says how many (review round 1). Its Nómina side
+/// (<see cref="PayrollGroups"/> active groups, <see cref="PayrollEmployees"/> employees not dados de baja) is only counted:
+/// deactivating the client changes nothing there.
 /// </summary>
 public sealed record ClientDeactivationImpactDto(bool IsActive, IReadOnlyList<DeactivationOpeningDto> OpenOpenings,
-    IReadOnlyList<DeactivationUserDto> PortalUsers, bool CanDeactivatePortalUsers);
+    IReadOnlyList<DeactivationUserDto> PortalUsers, bool CanDeactivatePortalUsers, int PortalUserCount, int PayrollGroups,
+    int PayrollEmployees);
 
 /// <summary>
 /// «Desactivar cliente» (PLAN D152): the client becomes inactive; optionally its open vacantes are paused (D118 effects, with
@@ -60,17 +64,24 @@ public static class ClientDeactivation
     private static IQueryable<User> PortalUsers(DbContext db, Guid clientId) =>
         db.Set<User>().Where(u => u.Role == UserRole.Client && u.ClientId == clientId && u.IsActive);
 
-    private static async Task<IResult> Impact(Guid id, DbContext db, RequestContext ctx, CancellationToken ct)
+    private static async Task<IResult> Impact(Guid id, DbContext db, RequestContext ctx, IClientPayrollFootprint payroll,
+        CancellationToken ct)
     {
         if (await db.Set<Client>().Where(c => c.Uid == id).Select(c => (bool?)c.IsActive).SingleOrDefaultAsync(ct) is not { } active)
             return ApiResults.NotFound(ClientEndpoints.NotFound);
         var openings = await Open(db, id).OrderBy(o => o.RequestedAt).Select(o => new { o.Uid, o.Status }).ToListAsync(ct);
         var names = await OpeningQueries.DisplayNames(db, openings.Select(o => o.Uid).ToList(), ct);
-        var users = await PortalUsers(db, id).OrderBy(u => u.DisplayName)
-            .Select(u => new DeactivationUserDto(u.Uid, u.DisplayName, u.Email)).ToListAsync(ct);
+        // Who the portal users are (names and emails) is the Usuarios grant's to see; without it, only how many.
+        var canUsers = ctx.RequiredPrincipal.HasGrant(PermissionModule.Users);
+        var userCount = await PortalUsers(db, id).CountAsync(ct);
+        var users = canUsers
+            ? await PortalUsers(db, id).OrderBy(u => u.DisplayName).Select(u => new DeactivationUserDto(u.Uid, u.DisplayName, u.Email))
+                .ToListAsync(ct)
+            : [];
+        var footprint = await payroll.CountAsync(id, ct);
         return TypedResults.Ok(new ClientDeactivationImpactDto(active,
-            openings.Select(o => new DeactivationOpeningDto(o.Uid, names[o.Uid], o.Status)).ToList(), users,
-            ctx.RequiredPrincipal.HasGrant(PermissionModule.Users)));
+            openings.Select(o => new DeactivationOpeningDto(o.Uid, names[o.Uid], o.Status)).ToList(), users, canUsers, userCount,
+            footprint.ActiveGroups, footprint.ActiveEmployees));
     }
 
     private static async Task<IResult> Deactivate(Guid id, DeactivateClientRequest r, DbContext db, RequestContext ctx, IClock clock,

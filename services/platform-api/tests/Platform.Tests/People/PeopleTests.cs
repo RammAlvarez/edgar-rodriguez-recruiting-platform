@@ -135,8 +135,14 @@ public sealed class PeopleTests(ApiFactory factory) : ApiTest(factory)
 
         foreach (var q in new[] { "perez", "Juan Pérez", "carlos lopez perez", "pepj9001", "pepj 900101ab", "811-234-5670", "811 234 5670", "juan.perez@example" })
             Assert.Single((await BodyOf(await admin.GetAsync($"/v1/people?search={Uri.EscapeDataString(q)}"))).EnumerateArray());
-        foreach (var q in new[] { "juan garza", "811-999", "XXXX9001" })
+        foreach (var q in new[] { "juan garza", "811-999", "XXXX9001", "%", "_", "j_an", "pe%ez" })
             Assert.Empty((await BodyOf(await admin.GetAsync($"/v1/people?search={Uri.EscapeDataString(q)}"))).EnumerateArray());
+
+        // Review round 1: a LIKE the trigram index on search_key can serve, never strpos.
+        var sql = await WithDb(db => Task.FromResult(SearchText.Matching(db.Set<Person>(), "juan perez").ToQueryString()));
+        Assert.Contains("LIKE", sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("strpos", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(@"%a\%b\_c\\d%", SearchText.ContainsPattern(@"a%b_c\d"));
     }
 
     [Fact]

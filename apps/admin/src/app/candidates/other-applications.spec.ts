@@ -3,7 +3,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { describe, expect, it, vi } from 'vitest';
 import type { OtherApplicationDto } from '../data/api-types';
 import { dateInWords, HireDialog, type HireData } from './hire-dialog';
-import { closable, inProcessWarning, otherApplicationLine } from './other-applications';
+import { closable, inProcessWarning, otherApplicationLine, otherOpeningName } from './other-applications';
 import { othersClosedText } from './stage-move';
 
 const app = (o: Partial<OtherApplicationDto>): OtherApplicationDto =>
@@ -37,6 +37,15 @@ describe('Otras postulaciones (PLAN D148)', () => {
     );
     expect(inProcessWarning([app({ stage: 'discarded', isOpen: false })])).toBeNull();
     expect(closable([app({}), app({ stage: 'hired', isOpen: false })])).toHaveLength(1);
+  });
+
+  it('says «otra vacante» for an application out of the caller\'s scope (review round 1, D124)', () => {
+    const outOfScope = app({ openingName: null, clientName: null });
+    expect(otherOpeningName(outOfScope)).toBe('Otra vacante');
+    expect(inProcessWarning([outOfScope])).toBe('Ya está en proceso en otra vacante con Laura Treviño.');
+    expect(inProcessWarning([app({ openingName: null, stage: 'hired', hiredAt: '2027-01-11', isOpen: false })])).toBe(
+      'Contratado en otra vacante (ingreso 11/01/2027).',
+    );
   });
 
   it('counts the applications a hire closed in the toast', () => {

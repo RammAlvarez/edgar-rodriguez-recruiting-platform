@@ -132,6 +132,11 @@ public static class ClientResponses
             r.Notes, names.GetValueOrDefault(r.ClientUserId) ?? "", r.CreatedAt));
     }
 
+    /// <summary>Two answers that say the same: kind, motivo, preferred dates and notes (review round 1: a repeat is ignored).</summary>
+    public static bool SameAnswer(ClientCandidateResponse a, ClientCandidateResponse b) =>
+        a.Kind == b.Kind && a.Reason == b.Reason && a.OtherReason == b.OtherReason && a.PreferredDates == b.PreferredDates
+        && a.Notes == b.Notes;
+
     /// <summary>The answer in force (the latest) of each candidate that has one.</summary>
     public static IQueryable<ClientCandidateResponse> Current(DbContext db) =>
         db.Set<ClientCandidateResponse>().Where(r => !db.Set<ClientCandidateResponse>()

@@ -26,7 +26,9 @@ public sealed class AuthenticationMiddleware(RequestDelegate next)
 
     /// <summary>
     /// What cover mode of an inactive recruiter allows: reads, the read-style POSTs in <see cref="ReadStylePosts"/> (exports and
-    /// downloads, which only write their audit row), and the Administrador's own bell and session (not hers).
+    /// downloads, which only write their audit row), the Administrador's own session (<c>/v1/me</c>) and the bell's routes. In
+    /// cover mode the bell lists the covered recruiter's notifications, read only: marking them read answers 403 in the route
+    /// itself (PLAN D141), so letting <c>/v1/notifications</c> through writes nothing for her.
     /// </summary>
     public static bool ReadsOnly(HttpRequest request) =>
         HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method) || HttpMethods.IsOptions(request.Method)

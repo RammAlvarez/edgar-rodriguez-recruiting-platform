@@ -88,6 +88,28 @@ public sealed class ClientResponseTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task The_same_answer_twice_adds_no_row_and_no_bell_but_a_change_does()
+    {
+        // Review round 1: a double click or a resend of the answer in force is ignored.
+        await Arrange();
+        var candidate = await Capture();
+        await Move(candidate, "suitable");
+        Assert.Equal(HttpStatusCode.OK, (await Respond(candidate, "interested", notes: "Buen perfil")).StatusCode);
+        var again = await Respond(candidate, "interested", notes: "Buen perfil");
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.Equal("interested", (await BodyOf(again)).GetProperty("kind").GetString());
+        Task<int> Bells() => WithDb(db => db.Set<Notification>().CountAsync(n => n.Kind == NotificationKind.ClientResponse && n.UserId == _monica.Uid));
+        Assert.Equal(1, await Bells());
+        var detail = await BodyOf(await _admin.GetAsync($"/v1/candidates/{candidate}"));
+        Assert.Single(detail.GetProperty("clientResponses").EnumerateArray());
+
+        Assert.Equal(HttpStatusCode.OK, (await Respond(candidate, "interview_requested", preferredDates: "Lunes")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Respond(candidate, "interview_requested", preferredDates: "Martes")).StatusCode);
+        detail = await BodyOf(await _admin.GetAsync($"/v1/candidates/{candidate}"));
+        Assert.Equal(3, detail.GetProperty("clientResponses").GetArrayLength());
+    }
+
+    [Fact]
     public async Task Only_a_candidate_the_client_sees_by_name_can_be_answered_and_a_closed_process_cannot()
     {
         await Arrange();

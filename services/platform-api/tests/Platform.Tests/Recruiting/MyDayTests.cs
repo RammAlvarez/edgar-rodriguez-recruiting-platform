@@ -65,6 +65,27 @@ public sealed class MyDayTests(ApiFactory factory) : ApiTest(factory)
         day.GetProperty(list).EnumerateArray().Select(x => x.GetProperty("candidateName").GetString()!).ToList();
 
     [Fact]
+    public async Task A_long_backlog_of_past_interviews_never_pushes_todays_out()
+    {
+        // Review round 1: the upcoming and the awaiting-result lists are read apart, each with its own limit.
+        await Arrange();
+        var (ana, _) = await Capture(_mine, "Ana");
+        var start = new DateTimeOffset(2027, 1, 1, 15, 0, 0, TimeSpan.Zero);
+        await WithDb(async db =>
+        {
+            for (var i = 0; i < 2 * Platform.Recruiting.Dashboard.MyDayEndpoints.Limit + 5; i++)
+                db.Add(new Interview { CandidateId = ana, ScheduledAt = start.AddMinutes(i), InterviewerId = _monica.Uid });
+            await db.SaveChangesAsync();
+        });
+        await Schedule(ana, "2027-01-04T22:00:00Z");
+        await Schedule(ana, "2027-01-05T16:00:00Z");
+
+        var day = await MyDay(Client(_monica.AuthUid));
+        Assert.Equal(2, day.GetProperty("interviews").GetArrayLength());
+        Assert.Equal(Platform.Recruiting.Dashboard.MyDayEndpoints.Limit, day.GetProperty("awaitingResult").GetArrayLength());
+    }
+
+    [Fact]
     public async Task Interviews_today_and_tomorrow_and_those_waiting_for_a_result_in_her_scope_only()
     {
         await Arrange();

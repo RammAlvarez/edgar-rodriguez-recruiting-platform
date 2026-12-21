@@ -101,6 +101,26 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -12212,7 +12232,10 @@
           "isActive",
           "openOpenings",
           "portalUsers",
-          "canDeactivatePortalUsers"
+          "canDeactivatePortalUsers",
+          "portalUserCount",
+          "payrollGroups",
+          "payrollEmployees"
         ],
         "type": "object",
         "properties": {
@@ -12233,6 +12256,30 @@
           },
           "canDeactivatePortalUsers": {
             "type": "boolean"
+          },
+          "portalUserCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "payrollGroups": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "payrollEmployees": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -13236,7 +13283,8 @@
           "templateId",
           "templateName",
           "completeness",
-          "items"
+          "items",
+          "deliveredCompleteness"
         ],
         "type": "object",
         "properties": {
@@ -13261,6 +13309,11 @@
             "items": {
               "$ref": "#/components/schemas/ChecklistItemDto"
             }
+          },
+          "deliveredCompleteness": {
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "type": "string",
+            "format": "decimal"
           }
         }
       },
@@ -16891,10 +16944,16 @@
             "format": "uuid"
           },
           "openingName": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "clientName": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "stage": {
             "$ref": "#/components/schemas/CandidateStage"

@@ -79,7 +79,13 @@ public sealed class AfterHireTests(ApiFactory factory) : ApiTest(factory)
         Assert.DoesNotContain(await WithDb(db => db.Set<Notification>().Where(n => n.UserId == _monica.Uid).ToListAsync()),
             n => n.Kind == NotificationKind.StartToConfirm);
 
+        // On the fecha de ingreso itself the result can be recorded, but «Mi día» and the bell ask only from the next day (review round 1).
         Factory.Clock.SetMonterrey(Monday.AddDays(2));
+        Assert.Empty((await BodyOf(await monica.GetAsync("/v1/my-day"))).GetProperty("startsToConfirm").EnumerateArray());
+        await Job("document-expiry");
+        Assert.DoesNotContain(await WithDb(db => db.Set<Notification>().Where(n => n.UserId == _monica.Uid).ToListAsync()),
+            n => n.Kind == NotificationKind.StartToConfirm);
+        Factory.Clock.SetMonterrey(Monday.AddDays(3));
         var row = Assert.Single((await BodyOf(await monica.GetAsync("/v1/my-day"))).GetProperty("startsToConfirm").EnumerateArray());
         Assert.Equal("Ana Ramírez", row.GetProperty("candidateName").GetString());
         Assert.Equal("2027-01-06", row.GetProperty("startDate").GetString());
@@ -103,6 +109,110 @@ public sealed class AfterHireTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(HttpStatusCode.NotFound, (await Start(Client(laura.AuthUid), ana, true)).StatusCode);
         var (beto, _) = await Capture("Beto");
         Assert.Equal(AfterHire.NotHired, await DetailOf(await Start(monica, beto, true)));
+    }
+
+    [Fact]
+    public async Task Se_presento_skips_old_hires_and_paused_vacantes_and_asks_again_after_a_re_hire()
+    {
+        // Review round 1 (owner decisions in D150).
+        await Arrange(headcount: 3);
+        var (ana, _) = await Capture("Ana");
+        var (beto, _) = await Capture("Beto");
+        await Move(ana, "hired", hiredAt: "2027-01-04");
+        await Move(beto, "hired", hiredAt: "2027-01-04");
+        // Beto's hire was decided before the feature shipped: history, never a backlog.
+        await WithDb(async db =>
+        {
+            var b = await db.Set<Candidate>().SingleAsync(c => c.Uid == beto);
+            b.HireDecidedOn = AfterHire.ConfirmationSince.AddDays(-1);
+            await db.SaveChangesAsync();
+        });
+        var monica = Client(_monica.AuthUid);
+        Factory.Clock.SetMonterrey(Monday.AddDays(1));
+        var rows = (await BodyOf(await monica.GetAsync("/v1/my-day"))).GetProperty("startsToConfirm").EnumerateArray().ToList();
+        Assert.Equal([ana], rows.Select(r => r.GetProperty("candidateId").GetGuid()));
+
+        // A paused vacante asks nothing.
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/openings/{_opening}/status",
+            new { status = "paused", reason = "El cliente lo pidió" })).StatusCode);
+        Assert.Empty((await BodyOf(await monica.GetAsync("/v1/my-day"))).GetProperty("startsToConfirm").EnumerateArray());
+        await Job("document-expiry");
+        Assert.DoesNotContain(await WithDb(db => db.Set<Notification>().Where(n => n.UserId == _monica.Uid).ToListAsync()),
+            n => n.Kind == NotificationKind.StartToConfirm);
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/openings/{_opening}/status",
+            new { status = "open", reason = (string?)null })).StatusCode);
+
+        await Job("document-expiry");
+        Task<int> Bells() => WithDb(db => db.Set<Notification>().CountAsync(n => n.UserId == _monica.Uid && n.Kind == NotificationKind.StartToConfirm));
+        Assert.Equal(1, await Bells());
+        // Undone and hired again with another fecha: it asks again.
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/candidates/{ana}/stage",
+            new { stage = "suitable", reason = "Se capturó mal la fecha", hiredAt = (string?)null })).StatusCode);
+        await Move(ana, "hired", hiredAt: "2027-01-05");
+        Factory.Clock.SetMonterrey(Monday.AddDays(2));
+        await Job("document-expiry");
+        Assert.Equal(2, await Bells());
+    }
+
+    [Fact]
+    public async Task Double_clicks_record_the_start_close_the_rest_and_hire_once()
+    {
+        // Review round 1: the reads run under row locks, so two requests at once do the work once.
+        await Arrange();
+        var (ana, _) = await Capture("Ana");
+        var (beto, betoEmail) = await Capture("Beto");
+        var (caro, _) = await Capture("Caro");
+
+        // Two hires at once on a vacante of one plaza: one passes the headcount check.
+        var hires = await Task.WhenAll(new[] { ana, caro }.Select(c => _admin.PostAsJsonAsync($"/v1/candidates/{c}/stage",
+            new { stage = "hired", reason = (string?)null, hiredAt = "2027-01-04" })));
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], hires.Select(r => r.StatusCode).Order());
+        var hired = await WithDb(db => db.Set<Candidate>().Where(c => c.JobOpeningId == _opening && c.IsHired).Select(c => c.Uid).ToListAsync());
+        var winner = Assert.Single(hired);
+
+        var closes = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => _admin.PostAsync($"/v1/openings/{_opening}/close-remaining", null)));
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], closes.Select(r => r.StatusCode).Order());
+        Assert.Single(Factory.Email.To(betoEmail), m => m.Subject.StartsWith("Gracias por tu interés", StringComparison.Ordinal));
+        Assert.Equal(1, await WithDb(db => db.Set<CandidateStageChange>().CountAsync(h => h.CandidateId == beto && h.ToStage == CandidateStage.Discarded)));
+
+        var starts = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Start(_admin, winner, false)));
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], starts.Select(r => r.StatusCode).Order());
+        Assert.Equal(1, await WithDb(db => db.Set<JobOpeningEvent>().CountAsync(e => e.JobOpeningId == _opening && e.Kind == OpeningEventKind.StartNoShow)));
+
+        // Sequentially, the same: the second one is refused.
+        var (dani, _) = await Capture("Dani");
+        await Move(dani, "contacted");
+        Assert.Equal(HttpStatusCode.Conflict, (await _admin.PostAsJsonAsync($"/v1/candidates/{dani}/stage",
+            new { stage = "contacted", reason = (string?)null, hiredAt = (string?)null })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Cerrar_a_los_demas_is_404_out_of_scope_and_tells_each_interview_when_the_closing_email_fails()
+    {
+        await Arrange();
+        var (ana, _) = await Capture("Ana");
+        var (beto, betoEmail) = await Capture("Beto");
+        await Move(ana, "hired", hiredAt: "2027-01-11");
+        // An interview still on the calendar when «Cerrar a los demás» runs.
+        Assert.Equal(HttpStatusCode.OK, (await _admin.PostAsJsonAsync($"/v1/candidates/{beto}/interviews",
+            new { scheduledAt = "2027-01-09T16:00:00Z", interviewerId = _monica.Uid, location = "Sucursal", outcome = "pending", notes = (string?)null })).StatusCode);
+
+        var laura = await WithDb(db => db.AddUser(UserRole.Recruiter, "Laura Treviño"));
+        Assert.Equal(HttpStatusCode.NotFound, (await Client(laura.AuthUid).PostAsync($"/v1/openings/{_opening}/close-remaining", null)).StatusCode);
+
+        var before = Factory.Email.To(betoEmail).Count;
+        Factory.Email.FailIf = m => m.Subject.StartsWith("Gracias por tu interés", StringComparison.Ordinal);
+        try
+        {
+            var result = await BodyOf(await _admin.PostAsync($"/v1/openings/{_opening}/close-remaining", null));
+            Assert.Equal((1, 0), (result.GetProperty("closed").GetInt32(), result.GetProperty("emailed").GetInt32()));
+        }
+        finally
+        {
+            Factory.Email.FailIf = null;
+        }
+        var mails = Factory.Email.To(betoEmail).Skip(before).ToList();
+        Assert.Contains(mails, m => m.Subject.StartsWith("Se canceló tu entrevista", StringComparison.Ordinal));
     }
 
     [Fact]

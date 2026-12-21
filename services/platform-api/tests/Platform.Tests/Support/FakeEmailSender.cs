@@ -10,9 +10,12 @@ public sealed class FakeEmailSender : IEmailSender
 
     public bool Fail { get; set; }
 
+    /// <summary>Only the sends this matches throw (one kind of email down, the rest going out).</summary>
+    public Func<EmailMessage, bool>? FailIf { get; set; }
+
     public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
     {
-        if (Fail)
+        if (Fail || FailIf?.Invoke(message) == true)
             throw new HttpRequestException("provider down");
         Sent.Enqueue(message);
         return Task.CompletedTask;

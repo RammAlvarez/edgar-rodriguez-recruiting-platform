@@ -83,11 +83,21 @@ public static class ReferenceDataSql
         """;
 
     /// <summary>
-    /// PLAN D135 (audit A-13): the bank statement and the signed contract are payroll's documents, never asked of a candidate.
-    /// Run by migration <c>DocumentTypeScope</c> and after the seed in tests.
+    /// PLAN D135 (audit A-13): the bank statement and the signed contract are payroll's documents, never asked of a candidate —
+    /// unless an installation already lists one in a candidate template (review round 1), which keeps it for both rather than
+    /// leaving that template asking for a type it can no longer offer. Run by migration <c>ScopedDocumentTypes</c> and after
+    /// the seed in tests.
     /// </summary>
     public const string DocumentTypeScopes = """
-        UPDATE platform.document_types SET scope = 'employee' WHERE code IN ('CUENTA_BANCO', 'CONTRATO');
+        UPDATE platform.document_types d
+        SET scope = CASE
+            WHEN EXISTS (SELECT 1 FROM platform.document_template_items i
+                         JOIN platform.document_templates t ON t.uid = i.template_id
+                         WHERE i.document_type_id = d.uid AND t.scope = 'candidate')
+                THEN 'both'::platform.document_type_scope
+            ELSE 'employee'::platform.document_type_scope
+        END
+        WHERE d.code IN ('CUENTA_BANCO', 'CONTRATO');
         """;
 
     /// <summary>

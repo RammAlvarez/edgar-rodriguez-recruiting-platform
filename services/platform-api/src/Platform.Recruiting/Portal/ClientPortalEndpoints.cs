@@ -190,12 +190,14 @@ public static class ClientPortalEndpoints
             {
                 if (!await Openings(db, ctx).AnyAsync(o => o.Uid == id, ct))
                     return ApiResults.NotFound(NotFound);
+                // One upsert (review round 1): two tabs opening the vacante at once never collide on the unique (user, vacante) row.
                 var userId = ctx.RequiredPrincipal.UserId;
-                var visit = await db.Set<ClientOpeningVisit>().SingleOrDefaultAsync(v => v.UserId == userId && v.JobOpeningId == id, ct);
-                if (visit is null)
-                    db.Add(visit = new ClientOpeningVisit { UserId = userId, JobOpeningId = id });
-                visit.SeenAt = clock.UtcNow;
-                await db.SaveChangesAsync(ct);
+                var now = clock.UtcNow;
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO platform.client_opening_visits (user_id, job_opening_id, seen_at) VALUES ({userId}, {id}, {now})
+                    ON CONFLICT (user_id, job_opening_id)
+                    DO UPDATE SET seen_at = GREATEST(platform.client_opening_visits.seen_at, EXCLUDED.seen_at)
+                    """, ct);
                 return TypedResults.NoContent();
             })
             .WithName("MarkClientOpeningSeen").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound)
@@ -292,12 +294,21 @@ public static class ClientPortalEndpoints
             PreferredDates = r.Kind == ClientResponseKind.InterviewRequested ? r.PreferredDates.Clean() : null,
             Notes = r.Notes.Clean(),
         };
-        db.Add(response);
-        var person = await db.Set<Person>().Where(p => p.Uid == candidate.PersonId)
-            .Select(p => new { p.FirstNames, p.LastNamePaternal, p.LastNameMaternal }).SingleAsync(ct);
-        await ClientResponses.NotifyAsync(db, clock.UtcNow, candidate,
-            PersonText.Prose(person.FirstNames, person.LastNamePaternal, person.LastNameMaternal), response, ct);
-        await db.SaveChangesAsync(ct);
+        // Review round 1: the same answer as the one in force (a second click, a resend) adds no row and rings no bell. Under the
+        // candidate's row lock, so two at once cannot both pass.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await CandidateLocks.LockAsync(db, candidate.JobOpeningId, candidate.Uid, ct);
+        var current = await ClientResponses.Current(db).AsNoTracking().Where(x => x.CandidateId == candidate.Uid).FirstOrDefaultAsync(ct);
+        if (current is null || !ClientResponses.SameAnswer(current, response))
+        {
+            db.Add(response);
+            var person = await db.Set<Person>().Where(p => p.Uid == candidate.PersonId)
+                .Select(p => new { p.FirstNames, p.LastNamePaternal, p.LastNameMaternal }).SingleAsync(ct);
+            await ClientResponses.NotifyAsync(db, clock.UtcNow, candidate,
+                PersonText.Prose(person.FirstNames, person.LastNamePaternal, person.LastNameMaternal), response, ct);
+            await db.SaveChangesAsync(ct);
+        }
+        await tx.CommitAsync(ct);
         return TypedResults.Ok((await ClientResponses.OfAsync(db, [candidate.Uid], ct))[candidate.Uid].First());
     }
 

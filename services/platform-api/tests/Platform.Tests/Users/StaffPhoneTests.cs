@@ -119,4 +119,30 @@ public sealed class StaffPhoneTests(ApiFactory factory) : ApiTest(factory)
         var client = await As(UserRole.Client);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsync("/v1/me/password-email", null)).StatusCode);
     }
+
+    [Fact]
+    public async Task Cambiar_contrasena_sends_at_most_one_email_a_minute()
+    {
+        // Review round 1: a small per-user throttle; a failed send gives the slot back.
+        Factory.Clock.SetMonterrey(new DateTime(2027, 1, 4, 9, 0, 0));
+        var (user, recruiter) = await SignedIn(UserRole.Recruiter);
+        Factory.Email.Fail = true;
+        try
+        {
+            Assert.Equal(HttpStatusCode.Conflict, (await recruiter.PostAsync("/v1/me/password-email", null)).StatusCode);
+        }
+        finally
+        {
+            Factory.Email.Fail = false;
+        }
+        Assert.Equal(HttpStatusCode.OK, (await recruiter.PostAsync("/v1/me/password-email", null)).StatusCode);
+        var again = await recruiter.PostAsync("/v1/me/password-email", null);
+        Assert.Equal(HttpStatusCode.TooManyRequests, again.StatusCode);
+        Assert.Equal(MeEndpoints.PasswordEmailTooSoon, await DetailOf(again));
+        Assert.Single(Factory.Email.To(user.Email));
+
+        Factory.Clock.SetMonterrey(new DateTime(2027, 1, 4, 9, 1, 1));
+        Assert.Equal(HttpStatusCode.OK, (await recruiter.PostAsync("/v1/me/password-email", null)).StatusCode);
+        Assert.Equal(2, Factory.Email.To(user.Email).Count);
+    }
 }

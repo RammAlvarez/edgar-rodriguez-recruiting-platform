@@ -179,7 +179,7 @@ import { StatusPanel, type StatusPanelData } from './status-panel';
 
           <mat-tab label="Documentos">
             @if (checklist.value(); as list) {
-              <ui-document-checklist [checklist]="list" [canReview]="true" [uploading]="uploading()"
+              <ui-document-checklist [checklist]="list" [canReview]="true" basis="delivered" [uploading]="uploading()"
                 (upload)="upload(e, $event.item, $event.file)" (view)="view($event)" (validate)="validate($event)" (reject)="reject($event)" />
             } @else if (checklist.error(); as err) {
               <p class="form-alert">{{ err.message }}</p>

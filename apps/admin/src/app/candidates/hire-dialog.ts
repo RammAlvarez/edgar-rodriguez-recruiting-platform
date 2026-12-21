@@ -55,7 +55,7 @@ export function dateInWords(key: string): string {
             <p>También está en proceso en:</p>
             <ul>
               @for (o of data.others; track $index) {
-                <li>{{ o.openingName }}{{ o.recruiterName ? ' · ' + o.recruiterName : '' }}</li>
+                <li>{{ o.openingName ?? 'Otra vacante' }}{{ o.recruiterName ? ' · ' + o.recruiterName : '' }}</li>
               }
             </ul>
             <mat-checkbox formControlName="closeOthers">

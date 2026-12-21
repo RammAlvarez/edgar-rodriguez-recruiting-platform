@@ -3062,6 +3062,12 @@ export type components = {
             openOpenings: components["schemas"]["DeactivationOpeningDto"][];
             portalUsers: components["schemas"]["DeactivationUserDto"][];
             canDeactivatePortalUsers: boolean;
+            /** Format: int32 */
+            portalUserCount: number | string;
+            /** Format: int32 */
+            payrollGroups: number | string;
+            /** Format: int32 */
+            payrollEmployees: number | string;
         };
         ClientDeactivationResultDto: {
             /** Format: int32 */
@@ -3301,6 +3307,8 @@ export type components = {
             /** Format: decimal */
             completeness: Decimal;
             items: components["schemas"]["ChecklistItemDto"][];
+            /** Format: decimal */
+            deliveredCompleteness: Decimal;
         };
         DocumentsReminderResultDto: {
             email: string;
@@ -4188,8 +4196,8 @@ export type components = {
         OtherApplicationDto: {
             /** Format: uuid */
             candidateId: null | string;
-            openingName: string;
-            clientName: string;
+            openingName: null | string;
+            clientName: null | string;
             stage: components["schemas"]["CandidateStage"];
             openingStatus: components["schemas"]["OpeningStatus"];
             recruiterName: null | string;
@@ -5716,6 +5724,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PasswordEmailResultDto"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

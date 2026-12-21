@@ -68,8 +68,12 @@ public sealed record PersonDocumentDto(
 public sealed record ChecklistItemDto(Guid DocumentTypeId, string Code, string NameEs, bool HasExpiry, bool InTemplate,
     bool IsRequired, PersonDocumentDto? Current, int? ValidityDays = null);
 
+/// <summary>
+/// <see cref="Completeness"/>: required documents validated and unexpired (Reclutamiento, D114). <see cref="DeliveredCompleteness"/>:
+/// delivered or validated (Nómina → Personal, D123; review round 1: the employee's checklist ring draws this one, like the list).
+/// </summary>
 public sealed record DocumentChecklistDto(Guid PersonId, Guid TemplateId, string TemplateName, decimal Completeness,
-    IReadOnlyList<ChecklistItemDto> Items);
+    IReadOnlyList<ChecklistItemDto> Items, decimal DeliveredCompleteness);
 
 public sealed record DocumentUrlDto(string Url, DateTimeOffset ExpiresAt);
 

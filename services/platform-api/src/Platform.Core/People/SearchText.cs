@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 
 namespace Platform.Core.People;
 
@@ -53,20 +54,33 @@ public static partial class SearchText
         return IdLike().IsMatch(q) && q.Any(char.IsAsciiLetter) ? q : null;
     }
 
-    /// <summary>The people a query finds: all its words in the names, or the phone, the CURP / RFC prefix or the email.</summary>
+    /// <summary>
+    /// The people a query finds: all its words in the names, or the phone, the CURP / RFC prefix or the email. Each «contains»
+    /// is a <c>LIKE '%…%'</c> with the query's <c>%</c>, <c>_</c> and <c>\</c> escaped (review round 1): the same matches as
+    /// before, and the trigram index on <c>search_key</c> can serve it, where <c>strpos</c> (what <c>Contains</c> becomes) could not.
+    /// </summary>
     public static IQueryable<Person> Matching(IQueryable<Person> people, string query)
     {
         var byName = people;
         foreach (var w in Words(query))
-            byName = byName.Where(p => p.SearchKey.Contains(w));
+        {
+            var pattern = ContainsPattern(w);
+            byName = byName.Where(p => EF.Functions.Like(p.SearchKey, pattern, @"\"));
+        }
         var digits = Digits(query);
+        var phone = digits is null ? null : ContainsPattern(digits);
         var id = IdPrefix(query);
-        var email = query.Contains('@', StringComparison.Ordinal) ? query.Trim().ToLowerInvariant() : null;
+        var email = query.Contains('@', StringComparison.Ordinal) ? ContainsPattern(query.Trim().ToLowerInvariant()) : null;
         return people.Where(p => byName.Any(n => n.Id == p.Id)
-            || (digits != null && p.MobilePhone != null && p.MobilePhone.Contains(digits))
+            || (phone != null && p.MobilePhone != null && EF.Functions.Like(p.MobilePhone, phone, @"\"))
             || (id != null && ((p.Curp != null && p.Curp.StartsWith(id)) || (p.Rfc != null && p.Rfc.StartsWith(id))))
-            || (email != null && p.Email != null && p.Email.Contains(email)));
+            || (email != null && p.Email != null && EF.Functions.ILike(p.Email, email, @"\")));
     }
+
+    /// <summary><c>%text%</c> with the <c>LIKE</c> wildcards and the escape character of <paramref name="text"/> escaped.</summary>
+    public static string ContainsPattern(string text) =>
+        "%" + text.Replace(@"\", @"\\", StringComparison.Ordinal).Replace("%", @"\%", StringComparison.Ordinal)
+            .Replace("_", @"\_", StringComparison.Ordinal) + "%";
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
