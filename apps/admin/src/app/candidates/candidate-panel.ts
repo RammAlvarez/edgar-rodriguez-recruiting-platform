@@ -118,7 +118,8 @@ export function matchedText(d: Pick<Duplicate, 'matchedOn'>): string {
           <mat-form-field>
             <mat-label>Nombre, CURP o celular</mat-label>
             <mat-icon matPrefix fontSet="material-symbols-outlined">search</mat-icon>
-            <input matInput [formControl]="search" [matAutocomplete]="people" autocomplete="off" />
+            <!-- The panel opens on the search: typing right away finds the person (UX inspection R5). -->
+            <input matInput [formControl]="search" [matAutocomplete]="people" autocomplete="off" cdkFocusInitial />
             <mat-autocomplete #people="matAutocomplete" [displayWith]="personName" (optionSelected)="pick($event.option.value)">
               @for (p of matches().items; track p.id) {
                 <mat-option [value]="p">

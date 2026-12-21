@@ -62,6 +62,9 @@ términos.
 - ☐ Los **motivos** también son catálogos: *Motivos de No apto*, *de Descartado*, *de rechazo de documento* y *de «No
   me interesa» (cliente)*, cada lista con «Otro». Los que usa la plataforma («Contratado en otra vacante», «Vacante
   cubierta», «No se presentó a su ingreso») no se renombran ni se apagan.
+- ☐ **Fuentes de reclutamiento** es un catálogo: Facebook, LinkedIn, WhatsApp, Referido, Bolsa de trabajo, Indeed / OCC,
+  Volanteo, Feria de empleo, Llegó a la oficina y «Otro» (pide «¿Cuál?»). Puedo agregar o apagar fuentes; *Referido* y
+  *Otro* son de la plataforma.
 - ☐ Un Administrador sin permisos de nómina no ve catálogos de nómina: ni *Días festivos*, ni la plantilla de
   empleados, ni la cuenta bancaria como tipo de documento, ni las columnas SPEI de *Bancos*. Los bancos sí aparecen
   porque la vacante los usa en *Banco de pago*.
@@ -142,7 +145,7 @@ vacantes sin llamarme.
 cubrirla.
 
 - ☐ *Reclutadores → Mónica → Asignar vacante*: elijo la vacante como **Líder**.
-- ☐ La vacante aparece en *Vacantes asignadas* con acciones *Hacer líder* / *Quitar*.
+- ☐ La vacante aparece en *Vacantes asignadas*; el menú **⋮** de la fila tiene *Hacer líder* / *Quitar de la vacante*.
 - ☐ La reclutadora recibe en la campana «Te asignaron … como líder».
 - ☐ Si la vacante ya tenía líder, el diálogo avisa a quién reemplaza.
 - ☐ La actividad de la vacante registra la asignación.
@@ -150,7 +153,7 @@ cubrirla.
 ### HU-A8 · Capturar el primer candidato
 **Como** Administrador, **quiero** capturar candidatos yo mismo cuando haga falta, **para** no frenar el proceso.
 
-- ☐ *Vacante → Pipeline → Nuevo candidato*: persona nueva con correo `+candidato1`, fuente, sueldo ofrecido.
+- ☐ *Vacante → Pipeline → Nuevo candidato*: persona nueva con correo `+candidato1`, fuente (lista del catálogo *Fuentes de reclutamiento*), sueldo ofrecido.
 - ☐ La tarjeta aparece en **Nuevo** y la vacante pasa a *En proceso*. El aviso dice a qué correo se le escribió.
 - ☐ Llega al candidato el correo «Tu postulación: …», con el aviso de privacidad simplificado.
 - ☐ Si capturo otra persona con la misma CURP o RFC, aparece el aviso de duplicado (y bloquea); con el mismo celular o
@@ -231,17 +234,23 @@ ni candidato se quede sin responsable.
 - ☐ *Mi día* es mi pantalla de inicio. Muestra, con su número: *¿Se presentó?* (cuando aplica), *Entrevistas de hoy y
   mañana*, *Entrevistas sin resultado*, *Documentos por revisar*, *Comentarios del cliente sin responder*,
   *Respuestas del cliente*, *Candidatos detenidos* (5 días o más sin cambio de etapa) y *Pendientes de autorización*.
-  Cada fila abre el candidato o la vacante en la pestaña correcta.
-- ☐ *Mis vacantes* abre en **«Activas»** y lista solo las vacantes donde soy líder o apoyo, con la columna *Mi rol* y
-  «Visible» / «Oculta» junto al puesto. *Mis candidatos* también abre en «Activas», con la etapa, sus días en la etapa
+  Cada fila abre el candidato o la vacante en la pestaña correcta. Una entrevista que ya pasó trae **«Asistió»** /
+  **«No se presentó»** en la fila: se guarda ahí y propone el siguiente paso. El entrevistador solo aparece si no soy yo.
+- ☐ *Mis vacantes* abre en **«Activas»** y lista solo las vacantes donde soy líder o apoyo, con la columna *Mi rol*,
+  *Contratados* «0 de 2» y la etiqueta «Oculta» solo si el cliente no la ve; la tabla cabe a 1366 px. *Mis candidatos* también abre en «Activas», con la etapa, sus días en la etapa
   y la última actividad.
 - ☐ La campana 🔔 agrupa los avisos por día («Hoy», «Ayer»), con los nuevos resaltados: «Te asignaron … como
   líder/apoyo», documentos subidos, perfiles completos, comentarios y respuestas del cliente. Cada aviso abre la
-  vacante o el candidato **en la pestaña correcta**.
+  vacante o el candidato **en la pestaña correcta**. Al validar o rechazar un documento, o al responder al cliente, su
+  aviso queda leído.
 - ☐ En la vacante veo el Pipeline y la pestaña *Datos de la vacante*; no puedo crear ni editar vacantes (solo comentar).
 
 ### HU-R3 · Capturar un candidato nuevo
-- ☐ Desde la vacante, *Nuevo candidato* con correo `+candidato2`, fuente (ej. Facebook) y sueldo ofrecido.
+- ☐ Desde la vacante, *Nuevo candidato*: busco su nombre; como no existe, la lista ofrece **«No encontramos a nadie con
+  «…». Crear nueva persona»** y la captura abre con el nombre ya escrito. Agrego correo `+candidato2`, fuente (ej.
+  Facebook; «Otro» pide «¿Cuál?») y sueldo ofrecido.
+- ☐ **«Guardar y capturar otro»** deja el panel abierto con la misma vacante, fuente y sueldo. Si falta un dato, el
+  cursor va a ese campo; *Cancelar* con datos escritos pregunta antes de descartarlos.
 - ☐ El cliente, puesto y reclutador se heredan de la vacante (no los edito).
 - ☐ El candidato recibe el correo con su enlace; el aviso dice a qué correo.
 
@@ -273,6 +282,8 @@ datos ni pedirle sus documentos otra vez.
 - ☐ Al soltar una tarjeta en **Entrevista** (o *Mover a Entrevista*) se abre **«Programar entrevista»** con la
   entrevistadora (yo) y el *Lugar* (el sitio del cliente, si tiene uno) ya puestos. Si la cierro sin guardar, avisa
   «… quedó en Entrevista sin entrevista programada.» con *Programar*. También se programa desde el perfil → *Entrevistas*.
+- ☐ El título dice con quién es («Programar entrevista de Juan Pérez García»). **Fecha** y **Hora** van separadas (la
+  hora de una lista cada 30 minutos). Las **Notas internas** solo las ve el equipo y aparecen en la fila de la entrevista.
 - ☐ *Entrevistador*: el equipo de reclutamiento o **«Con el cliente»**, con el *Contacto del cliente* que entrevista
   (ej. la gerente de HEB). *Lugar* ofrece los sitios del cliente con su dirección, o texto libre («Videollamada»).
 - ☐ El candidato recibe el correo «Tu entrevista: …» con fecha, hora y lugar, y la ve en *Mi postulación*.
@@ -280,9 +291,9 @@ datos ni pedirle sus documentos otra vez.
   entrevista: …». El día anterior le llega un recordatorio.
 - ☐ Si la misma persona ya tiene otra entrevista a menos de una hora, se guarda igual y aparece «Ojo: … ya tiene una
   entrevista el …».
-- ☐ El resultado (*Asistió* / *No se presentó*) se marca **después** de la hora y propone el siguiente paso (ej. pasar a
-  Apto).
-- ☐ En **Notas** escribo una nota con título y lista (Título / Subtítulo, negritas, listas, enlace).
+- ☐ Pasada la hora, la fila de la entrevista (perfil y *Mi día*) trae **«Asistió»** / **«No se presentó»**: se guarda al
+  momento y propone el siguiente paso (ej. pasar a Apto). Si alguien ya marcó el resultado, lo dice en vez de cambiarlo.
+- ☐ En **Notas internas** escribo una nota con título y lista (Título / Subtítulo, negritas, listas, enlace).
 - ☐ La nota aparece arriba, con mi nombre y fecha. Es interna: ni el cliente ni el candidato la ven.
 
 ### HU-R6 · Revisar y validar documentos
@@ -291,8 +302,10 @@ datos ni pedirle sus documentos otra vez.
 - ☐ La campana avisa «… subió Identificación oficial»; el aviso abre el perfil en la pestaña *Documentos*. *Mi día* los
   lista en *Documentos por revisar*.
 - ☐ Pestaña *Documentos*: veo «N entregados · N validados» y el % (solo validados); el documento está *Entregado*.
-- ☐ **Validar** la INE pide «Vigente hasta» → *Validado*, con «Validado por Mónica Soto · fecha».
-  **Rechazar** pide un **motivo de la lista** («Ilegible», «Incompleto», «Vencido»…; «Otro» con texto) → el aviso dice
+- ☐ **Validar** la INE muestra el documento junto a «Vigente hasta»; la credencial solo trae el año, así que lo escribo en
+  **«¿Solo trae el año?»** (2031 → 31/12/2031) → *Validado*, con «Validado por Mónica Soto · fecha».
+  **Rechazar** pide un **motivo de la lista** («Ilegible», «Incompleto», «Vencido»…; «Otro» con texto) y un
+  **«Comentario para la persona»** opcional («Ilegible: la foto salió borrosa») → el aviso dice
   «Se envió correo al candidato»; el candidato recibe «Revisa tu documento: …», ve el motivo y puede volver a subirlo.
 - ☐ *Correo al candidato → Recordar documentos pendientes* le envía la lista de lo que falta.
 - ☐ El perfil muestra los datos que capturó el candidato (CURP, RFC, NSS, domicilio, fecha de nacimiento), sin
@@ -306,6 +319,8 @@ datos ni pedirle sus documentos otra vez.
 - ☐ Mi respuesta aparece en el portal del cliente.
 
 ### HU-R8 · Presentar y contratar
+- ☐ En el perfil, la tarjeta **«Resumen para el cliente»**: escribo en pocas líneas su experiencia y disponibilidad →
+  «Resumen guardado». El cliente lo lee junto a su nombre.
 - ☐ Muevo al candidato a **Apto** → el cliente ve su nombre completo **solo si el candidato autorizó compartir sus
   datos** en el aviso de privacidad; si no, ve sus iniciales y «Pendiente de autorización del candidato», y la tarjeta
   del Kanban lo marca.
@@ -391,7 +406,7 @@ realmente cubierta.
 ### HU-K2 · Ver mis vacantes
 - ☐ *Mis vacantes* muestra solo las vacantes de HEB marcadas como visibles.
 - ☐ Cada tarjeta: estatus, solicitadas vs contratadas, días abierta, *Responsable* (nombre y celular de la reclutadora
-  líder), candidatos por etapa y las novedades desde mi última visita («N candidatos nuevos», «N mensajes nuevos»).
+  líder), candidatos por etapa y las novedades desde mi última visita («N candidatos sin revisar», «N mensajes nuevos»); una vacante cubierta dice «Cubierta en N días».
 - ☐ En la vacante, la tarjeta **«Datos de la vacante»**: puesto, vacantes solicitadas, turno / horario, zona, sueldo,
   prestaciones y escolaridad. **No** veo sexo ni edad, ni el banco de pago ni las observaciones internas.
 - ☐ Una vacante sin «Visible en el portal del cliente» no aparece.
@@ -402,9 +417,11 @@ realmente cubierta.
 **Como** cliente, **quiero** ver a los candidatos que me presentan, **para** prepararme para recibirlos, respetando su
 privacidad hasta que estén aprobados y lo autoricen.
 
-- ☐ Antes de *Apto*: solo iniciales, fuente, etapa y fecha de captura.
-- ☐ Desde *Apto*, **si el candidato autorizó compartir sus datos**: nombre completo («Juan Pérez García»), sueldo
-  ofrecido, fecha de entrevista y «Documentos validados: N %».
+- ☐ Antes de *Apto*: solo iniciales, etapa y fecha de captura (la fuente es interna). Los nuevos desde mi última visita
+  dicen «Sin revisar».
+- ☐ Desde *Apto*, **si el candidato autorizó compartir sus datos**: nombre completo («Juan Pérez García»), el **resumen
+  de la reclutadora**, sueldo ofrecido, la entrevista con la reclutadora («Entrevistado por el reclutador el …» cuando
+  ya pasó) y «Documentos validados: N %».
 - ☐ Desde *Apto*, **sin esa autorización**: sigo viendo sus iniciales con «Pendiente de autorización del candidato».
 - ☐ Ya *Contratado*: fecha de ingreso y sueldo, sin la entrevista pasada ni el % de documentos (sin autorización: sus
   iniciales y la fecha de ingreso).

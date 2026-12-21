@@ -235,10 +235,12 @@ test('HU-R2 · Empezar el día con «Mi día»', async ({ demo }) => {
   await expect(r.getByRole('heading', { name: /Respuestas del cliente/ })).toBeVisible();
   await nota(r, 'También: candidatos detenidos 5 días o más y los que faltan de autorizar sus datos');
 
-  await paso(r, 'Mis vacantes abre en «Activas»: solo las suyas, con su rol y si el cliente las ve («Visible»)');
+  await paso(r, 'Mis vacantes abre en «Activas»: solo las suyas, con su rol y cuántos lleva contratados («0 de 2»); «Oculta» solo si el cliente no la ve');
   await menu(r, 'Mis vacantes');
   const fila = r.locator('tr').filter({ hasText: VACANTE.puesto });
-  await expect(fila).toContainText('Visible');
+  // PLAN D156 (UX inspection R12): «Contratados» as «0 de 2»; no «Visible» chip on every row.
+  await expect(fila).toContainText('0 de 2');
+  await expect(fila).not.toContainText('Visible');
   await expect(fila).toContainText('Líder');
   await expect(r.locator('tr').filter({ hasText: OTRA_VACANTE.split(' – ')[1] })).toHaveCount(0);
   await expect(r.getByRole('button', { name: 'Nueva vacante' })).toHaveCount(0);

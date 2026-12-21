@@ -61,7 +61,7 @@ mes. Cada tarjeta y cada fila es un enlace: abro una vacante por cubrir directo 
 **HU-A2 · Ajustar catálogos.** «Los catálogos son mis propios términos. Agrego la prestación "Bono de asistencia". Si la
 agrego otra vez, no me deja duplicarla. Reviso los tipos de documento y la plantilla "Candidato — estándar". Los motivos
 también son catálogos: los de No apto, Descartado, rechazo de documento y los que usa el cliente para decir "No me
-interesa"; los reclutadores los eligen de una lista. Aquí mismo está el aviso de privacidad (lo publicamos al final). Como
+interesa"; los reclutadores los eligen de una lista. Las fuentes de reclutamiento (Facebook, Referido, Volanteo…) también son un catálogo. Aquí mismo está el aviso de privacidad (lo publicamos al final). Como
 no tengo permisos de nómina, no veo catálogos de nómina.»
 
 **HU-A3 · Dar de alta un cliente.** «Registro a HEB: nombre corto, razón social, RFC y su contacto principal. No me pregunta
@@ -82,8 +82,8 @@ candidatos que no aceptan si tienen adeudo con ese banco), documentos requeridos
 del cliente, y el encabezado lo dice: "Visible para el cliente", con cuántos usuarios tiene en el portal. Se llama
 "HEB – Auxiliar de limpieza", nunca un código, y aparece en la ficha del cliente.»
 
-**HU-A7 · Asignar la vacante al reclutador.** «Asigno la vacante a Mónica como líder. Aparece en sus vacantes asignadas, la
-actividad de la vacante lo registra y Mónica recibe un aviso en su campana.»
+**HU-A7 · Asignar la vacante al reclutador.** «Asigno la vacante a Mónica como líder. Aparece en sus vacantes asignadas (las acciones de
+cada fila van en su menú ⋮), la actividad de la vacante lo registra y Mónica recibe un aviso en su campana.»
 
 ## Sección B · Reclutador — el día a día (6 min)
 
@@ -98,22 +98,25 @@ Juan Pérez, referido, con su sueldo ofrecido. Su tarjeta, con su nombre como lo
 Nuevo y la vacante pasa a En proceso. A Juan le llega su correo "Tu postulación". Si alguien captura otra persona con la
 misma CURP, el sistema avisa del duplicado.»
 
-**HU-R3 · Capturar un candidato nuevo.** «Mónica captura a Ana López, que llegó por Facebook. El cliente, el puesto y la
-reclutadora vienen de la vacante. Ana también recibe su correo.»
+**HU-R3 · Capturar un candidato nuevo.** «Mónica escribe "Ana López" en el buscador: no existe, y la misma lista le
+ofrece crearla con el nombre ya escrito. Llegó por Facebook; la fuente se elige de una lista que el administrador mantiene.
+El cliente, el puesto y la reclutadora vienen de la vacante. Ana también recibe su correo. Con "Guardar y capturar otro"
+el panel queda listo para el siguiente, con la misma vacante y fuente.»
 
 **HU-R4 · Mover candidatos en el Kanban.** «Mónica arrastra a Juan de Nuevo a Contactado. El tablero cabe completo en la
 pantalla: No apto y Descartado van juntos en "Cerrados". Si suelta a Ana en No apto, le pide el motivo de una lista (lo
 cancela: Ana sigue en proceso). Sin arrastrar, cada tarjeta tiene "Mover a…": así pasa a Ana a Contactado.»
 
 **HU-R5 · Programar una entrevista y escribir notas.** «Mónica arrastra a Juan a Entrevista y en ese momento se abre
-"Programar entrevista", con ella como entrevistadora y el sitio de HEB como lugar. Pone la fecha de mañana. El entrevistador
+"Programar entrevista", con ella como entrevistadora y el sitio de HEB como lugar. Pone la fecha de mañana y elige la hora de una lista. El entrevistador
 puede ser alguien del equipo o "Con el cliente": esta vez entrevista Gabriela, la gerente de HEB. A Juan le llega un correo
 con la fecha, la hora y el lugar. En su perfil, Mónica escribe una nota con subtítulo, lista y negritas; es interna: ni el
 cliente ni Juan la ven. El historial guarda cada cambio de etapa con fecha y autor, y los correos que se le enviaron.»
 
 **HU-R2 · Empezar el día con «Mi día».** «Esta es la pantalla con la que Mónica empieza el día: las entrevistas de hoy y
 mañana (la de Juan), los documentos por revisar, los comentarios y respuestas del cliente, los candidatos detenidos y los
-que faltan de autorizar sus datos. Mis vacantes abre en "Activas", con su rol y si el cliente la ve. La campana le avisa
+que faltan de autorizar sus datos. Mis vacantes abre en "Activas", con su rol y cuántos lleva contratados ("0 de 2"). Cuando una entrevista ya pasó, la fila
+trae "Asistió" / "No se presentó" para marcarlo ahí mismo. La campana le avisa
 que le asignaron la vacante, y el aviso la abre. Puede comentar, pero no crear ni editar vacantes.»
 
 ## Sección C · Candidato en el celular (4 min)
@@ -141,8 +144,9 @@ otros candidatos. Las tres pestañas caben en el celular.»
 
 **HU-R6 · Revisar y validar documentos.** «A Mónica le avisa la campana que Juan subió su identificación, y el aviso abre
 su perfil directo en Documentos. Ve cuántos están entregados y cuántos validados; el porcentaje solo cuenta los validados.
-Valida la INE: le pide la fecha "Vigente hasta" de la credencial, y la fila dice quién la validó y cuándo. Rechaza el
-comprobante eligiendo el motivo de una lista ("Ilegible"): a Juan le llega un correo con el motivo. El perfil ya tiene los
+Valida la INE viendo el documento en el mismo diálogo: la credencial solo trae el año, así que escribe 2031 y queda
+"Vigente hasta 31/12/2031"; la fila dice quién la validó y cuándo. Rechaza el comprobante eligiendo el motivo de una lista
+("Ilegible") y agrega un comentario ("la foto salió borrosa"): a Juan le llega un correo con los dos. El perfil ya tiene los
 datos que capturó Juan. En su celular, Juan ve "Rechazado" con el motivo y lo vuelve a subir.»
 
 **HU-K1 · Entrar al portal.** «Gabriela abre su invitación: la lleva al Portal de clientes, no a la App Administración.
@@ -155,13 +159,14 @@ candidatos hay en cada etapa. Al abrirla, "Datos de la vacante" le recuerda lo q
 sueldo y prestaciones. No ve el sexo ni la edad que se pidieron.»
 
 **HU-K3 · Ver candidatos con privacidad (antes de Apto).** «Antes de que el candidato sea Apto, el cliente solo ve sus
-iniciales, la fuente, la etapa y la fecha de captura.»
+iniciales, la etapa y la fecha de captura; la fuente es interna.»
 
-**HU-R8 · Presentar al candidato: Apto.** «Mónica mueve a Juan a Apto. Por detrás también presentó a Ana, que no autorizó
+**HU-R8 · Presentar al candidato: Apto.** «Mónica escribe en el perfil de Juan el "Resumen para el cliente": dos años
+como auxiliar de limpieza, disponible en la mañana. Luego lo mueve a Apto. Por detrás también presentó a Ana, que no autorizó
 compartir sus datos, y a Pedro Sánchez, que sí. En su celular, Juan ve "Te seleccionamos para presentarte con la empresa".»
 
 **HU-K3 · Ver candidatos con privacidad (desde Apto).** «Juan autorizó compartir sus datos, así que ahora el cliente ve su
-nombre completo, el sueldo ofrecido, la fecha de su entrevista y el porcentaje de documentos validados. Ana también es Apto,
+nombre completo, el resumen de Mónica, el sueldo ofrecido, la fecha de su entrevista y el porcentaje de documentos validados. Ana también es Apto,
 pero no lo autorizó: Gabriela sigue viendo sus iniciales, con "Pendiente de autorización del candidato". Nunca ve los
 documentos, las notas internas ni exportaciones.»
 
