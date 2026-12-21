@@ -152,6 +152,7 @@ v1.MapPeopleEndpoints();
 v1.MapDocumentEndpoints();
 v1.MapUserEndpoints();
 v1.MapOpeningEndpoints();
+v1.MapClientDeactivationEndpoints();
 v1.MapCandidateEndpoints();
 v1.MapRecruiterEndpoints();
 v1.MapCandidatePortalEndpoints();

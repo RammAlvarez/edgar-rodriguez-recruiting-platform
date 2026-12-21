@@ -4171,6 +4171,128 @@
         }
       }
     },
+    "/v1/clients/{id}/deactivation-impact": {
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "operationId": "GetClientDeactivationImpact",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDeactivationImpactDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/clients/{id}/deactivate": {
+      "post": {
+        "tags": [
+          "Clients"
+        ],
+        "operationId": "DeactivateClient",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeactivateClientRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDeactivationResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/candidates": {
       "get": {
         "tags": [
@@ -12085,6 +12207,60 @@
           }
         }
       },
+      "ClientDeactivationImpactDto": {
+        "required": [
+          "isActive",
+          "openOpenings",
+          "portalUsers",
+          "canDeactivatePortalUsers"
+        ],
+        "type": "object",
+        "properties": {
+          "isActive": {
+            "type": "boolean"
+          },
+          "openOpenings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeactivationOpeningDto"
+            }
+          },
+          "portalUsers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeactivationUserDto"
+            }
+          },
+          "canDeactivatePortalUsers": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ClientDeactivationResultDto": {
+        "required": [
+          "openingsPaused",
+          "portalUsersDeactivated"
+        ],
+        "type": "object",
+        "properties": {
+          "openingsPaused": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "portalUsersDeactivated": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ClientDeclinesDto": {
         "required": [
           "count",
@@ -12975,6 +13151,67 @@
           "date": {
             "type": "string",
             "format": "date"
+          }
+        }
+      },
+      "DeactivateClientRequest": {
+        "required": [
+          "pauseOpenings",
+          "deactivatePortalUsers"
+        ],
+        "type": "object",
+        "properties": {
+          "pauseOpenings": {
+            "type": "boolean"
+          },
+          "deactivatePortalUsers": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "DeactivationOpeningDto": {
+        "required": [
+          "id",
+          "name",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OpeningStatus"
+          }
+        }
+      },
+      "DeactivationUserDto": {
+        "required": [
+          "id",
+          "displayName",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
           }
         }
       },

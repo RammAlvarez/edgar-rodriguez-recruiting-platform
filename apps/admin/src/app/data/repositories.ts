@@ -14,6 +14,9 @@ import type {
   SiteRequest,
   StatutoryHolidaysResult,
   UpdateClientRequest,
+  ClientDeactivationImpactDto,
+  ClientDeactivationResultDto,
+  DeactivateClientRequest,
   UpdateUserRequest,
   UserDto,
   UserWorkloadDto,
@@ -88,6 +91,16 @@ export class ClientsRepository {
 
   update(id: string, body: UpdateClientRequest): Promise<void> {
     return this.api.put(`/v1/clients/${id}`, body);
+  }
+
+  /** What deactivating the client leaves behind (PLAN D152). */
+  deactivationImpact(id: string): Promise<ClientDeactivationImpactDto> {
+    return this.api.get(`/v1/clients/${id}/deactivation-impact`);
+  }
+
+  /** «Desactivar cliente» with the optional pause of its open vacantes and deactivation of its portal users (PLAN D152). */
+  deactivate(id: string, body: DeactivateClientRequest): Promise<ClientDeactivationResultDto> {
+    return this.api.post(`/v1/clients/${id}/deactivate`, body);
   }
 
   saveContact(

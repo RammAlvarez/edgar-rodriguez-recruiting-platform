@@ -1058,6 +1058,38 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/clients/{id}/deactivation-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetClientDeactivationImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/clients/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DeactivateClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/candidates": {
         parameters: {
             query?: never;
@@ -3025,6 +3057,18 @@ export type components = {
             /** Format: uuid */
             candidateId?: null | string;
         };
+        ClientDeactivationImpactDto: {
+            isActive: boolean;
+            openOpenings: components["schemas"]["DeactivationOpeningDto"][];
+            portalUsers: components["schemas"]["DeactivationUserDto"][];
+            canDeactivatePortalUsers: boolean;
+        };
+        ClientDeactivationResultDto: {
+            /** Format: int32 */
+            openingsPaused: number | string;
+            /** Format: int32 */
+            portalUsersDeactivated: number | string;
+        };
         ClientDeclinesDto: {
             /** Format: int32 */
             count: number | string;
@@ -3226,6 +3270,23 @@ export type components = {
         CreatePeriodRequest: {
             /** Format: date */
             date: DateKey;
+        };
+        DeactivateClientRequest: {
+            pauseOpenings: boolean;
+            deactivatePortalUsers: boolean;
+            reason?: null | string;
+        };
+        DeactivationOpeningDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: components["schemas"]["OpeningStatus"];
+        };
+        DeactivationUserDto: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            email: string;
         };
         DepositDateRequest: {
             /** Format: date */
@@ -5326,6 +5387,8 @@ export type ChecklistItemDto = components['schemas']['ChecklistItemDto'];
 export type ClientCandidateDto = components['schemas']['ClientCandidateDto'];
 export type ClientCommentDto = components['schemas']['ClientCommentDto'];
 export type ClientCommentRequest = components['schemas']['ClientCommentRequest'];
+export type ClientDeactivationImpactDto = components['schemas']['ClientDeactivationImpactDto'];
+export type ClientDeactivationResultDto = components['schemas']['ClientDeactivationResultDto'];
 export type ClientDeclinesDto = components['schemas']['ClientDeclinesDto'];
 export type ClientDetailDto = components['schemas']['ClientDetailDto'];
 export type ClientListItemDto = components['schemas']['ClientListItemDto'];
@@ -5349,6 +5412,9 @@ export type ContactRequest = components['schemas']['ContactRequest'];
 export type CreateCandidateRequest = components['schemas']['CreateCandidateRequest'];
 export type CreateClientRequest = components['schemas']['CreateClientRequest'];
 export type CreatePeriodRequest = components['schemas']['CreatePeriodRequest'];
+export type DeactivateClientRequest = components['schemas']['DeactivateClientRequest'];
+export type DeactivationOpeningDto = components['schemas']['DeactivationOpeningDto'];
+export type DeactivationUserDto = components['schemas']['DeactivationUserDto'];
 export type DepositDateRequest = components['schemas']['DepositDateRequest'];
 export type DocumentChecklistDto = components['schemas']['DocumentChecklistDto'];
 export type DocumentsReminderResultDto = components['schemas']['DocumentsReminderResultDto'];
@@ -8750,6 +8816,99 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetClientDeactivationImpact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDeactivationImpactDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DeactivateClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeactivateClientRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDeactivationResultDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

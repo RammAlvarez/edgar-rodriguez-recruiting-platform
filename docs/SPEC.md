@@ -145,6 +145,8 @@ Companies served by either or both lines (today: EL CAMINO, GTS, FILM, ECOVIA, N
 
 Clients are created from either module with the same side panel and **no module selector**: "Nuevo cliente" in *Reclutamiento → Clientes* sets `uses_recruiting`, "Nuevo cliente" in *Nómina → Clientes (nómina)* sets `uses_payroll`. A client created in one module becomes usable in the other the moment it gets its first vacante or payroll group there; both flags are derived usage markers, never asked of the user.
 
+**Desactivar un cliente** (PLAN D152, audit A-17). Turning «Activo» off in «Editar cliente» first shows «¿Desactivar a …?» with what it leaves behind — it no longer appears when creating vacantes; its vacantes abiertas or en proceso, by name, stay as they are unless paused; its active portal users, by name, can still sign in but no longer get the daily digest — and two optional checkboxes, off by default: «Pausar sus vacantes abiertas» (the D118 pause, motivo «Cliente inactivo», the team gets a bell, candidates nothing) and «Desactivar a sus usuarios del portal» (only for an Administrador holding Usuarios; otherwise disabled with «Requiere el permiso de Usuarios.»). The toast says what was done. Nothing else is enforced; every change is audited.
+
 ### 3.4 Catalogs (editable from the Admin app)
 
 Zonas (municipios de Nuevo León + custom), Puestos, Bancos (with clave SPEI: 012 BBVA, 014 Santander, 072 Banorte, 058 Banregio, 127 Azteca, 002 Banamex, 030 Bajío, …), Prestaciones, Niveles de estudio, Fuentes de reclutamiento, Prioridades, Estatus de vacante, Etapas de candidato, Conceptos de nómina, Tipos de documento, Días festivos.

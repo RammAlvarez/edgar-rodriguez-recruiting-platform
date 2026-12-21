@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogActions, MatDialogContent, MatDialogRef, MatDialogTitle } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogActions, MatDialogContent, MatDialogRef, MatDialogTitle } from '@angular/material/dialog';
 import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
@@ -12,6 +12,7 @@ import { z } from 'zod';
 import type { ClientDetailDto } from '../data/api-types';
 import { ClientsRepository } from '../data/repositories';
 import { PanelState } from './panel-base';
+import { confirmDeactivation, deactivatedToast } from './deactivate-client-dialog';
 
 export interface ClientPanelData {
   /** Which «Nuevo cliente» opened the panel; the API marks the module (SPEC §3.3), the panel never asks. */
@@ -92,6 +93,7 @@ export class ClientPanel {
   readonly ref = inject(MatDialogRef<ClientPanel, ClientDetailDto | true>);
   private readonly clients = inject(ClientsRepository);
   private readonly snack = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
 
   readonly form = inject(FormBuilder).nonNullable.group({
     shortName: [this.data.client?.shortName ?? '', [Validators.required, Validators.maxLength(40)]],
@@ -110,6 +112,16 @@ export class ClientPanel {
       const v = this.form.getRawValue();
       const text = (x: string) => (x.trim() === '' ? null : x.trim());
       if (this.data.client) {
+        // PLAN D152 (audit A-17): turning «Activo» off says what the client leaves behind and offers to pause its open
+        // vacantes and deactivate its portal users first.
+        let toast = 'Cliente actualizado';
+        if (this.data.client.isActive && !v.isActive) {
+          const impact = await this.clients.deactivationImpact(this.data.client.id);
+          const choice = await confirmDeactivation(this.dialog, this.data.client.shortName, impact);
+          if (!choice) return;
+          const done = await this.clients.deactivate(this.data.client.id, choice);
+          toast = deactivatedToast(Number(done.openingsPaused), Number(done.portalUsersDeactivated));
+        }
         await this.clients.update(this.data.client.id, {
           shortName: v.shortName,
           legalName: text(v.legalName),
@@ -117,7 +129,7 @@ export class ClientPanel {
           notes: text(v.notes),
           isActive: v.isActive,
         });
-        this.snack.open('Cliente actualizado', undefined, { duration: 4000 });
+        this.snack.open(toast, undefined, { duration: 5000 });
         this.ref.close(true);
         return;
       }
