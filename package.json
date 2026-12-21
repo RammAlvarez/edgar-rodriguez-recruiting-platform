@@ -35,7 +35,8 @@
     "demo:restore": "node demo/scripts/snapshot.mjs restore",
     "demo:prepare": "node demo/scripts/prepare.mjs",
     "demo:ui": "node demo/scripts/ui.mjs",
-    "demo:run": "node demo/scripts/run.mjs"
+    "demo:run": "node demo/scripts/run.mjs",
+    "demo:stories-pdf": "node demo/scripts/stories-pdf.mjs"
   },
   "private": true,
   "packageManager": "npm@11.19.0",
