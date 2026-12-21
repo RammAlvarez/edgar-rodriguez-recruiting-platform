@@ -171,7 +171,21 @@ public static class ReportQueries
                     .OrderByDescending(r => r.Count).ThenBy(r => r.Reason, StringComparer.CurrentCulture).ToList());
             })
             .ToList();
-        return new StageFunnelReportDto(f, stages, losses);
+        // PLAN D145: the client's «No me interesa» in force, given in the range, by motivo.
+        var declines = Portal.ClientResponses.Current(db)
+            .Where(x => x.Kind == Portal.ClientResponseKind.NotInterested && x.CreatedAt >= start && x.CreatedAt < end)
+            .Join(db.Set<Candidate>(), x => x.CandidateId, c => c.Uid, (x, c) => new { x.Reason, x.OtherReason, c.RecruiterId, c.JobOpeningId })
+            .Join(db.Set<JobOpening>(), x => x.JobOpeningId, o => o.Uid, (x, o) => new { x.Reason, x.OtherReason, x.RecruiterId, o.ClientId });
+        if (f.ClientId is { } declineClient)
+            declines = declines.Where(x => x.ClientId == declineClient);
+        if (f.RecruiterId is { } declineRecruiter)
+            declines = declines.Where(x => x.RecruiterId == declineRecruiter);
+        var declined = await declines.ToListAsync(ct);
+        var clientDeclines = new ClientDeclinesDto(declined.Count, declined
+            .GroupBy(x => Portal.ClientResponses.ReasonText(x.Reason, x.OtherReason) ?? NoReason, StringComparer.CurrentCultureIgnoreCase)
+            .Select(g => new FunnelReasonDto(g.Key, g.Count()))
+            .OrderByDescending(r => r.Count).ThenBy(r => r.Reason, StringComparer.CurrentCulture).ToList());
+        return new StageFunnelReportDto(f, stages, losses, clientDeclines);
     }
 
     public const string NoReason = "Sin motivo";

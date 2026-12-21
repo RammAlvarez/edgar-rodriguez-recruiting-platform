@@ -30,5 +30,9 @@ describe('Mi día helpers (PLAN D142)', () => {
       'Todo al día. Revisa tus vacantes para capturar más candidatos.',
     );
     expect(MY_DAY_EMPTY.stalled(5)).toBe('Todos tus candidatos en proceso cambiaron de etapa en los últimos 5 días.');
+    // PLAN D145: the client's answers from the portal.
+    expect(myDaySummary({ interviews: 0, awaiting: 0, documents: 0, comments: 0, responses: 2, stalled: 0, authorization: 0 })).toBe(
+      'Pendientes: 2 respuestas del cliente.',
+    );
   });
 });

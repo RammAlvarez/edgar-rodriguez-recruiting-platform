@@ -331,6 +331,11 @@ export class OpenOpeningsBody {
                   <tr><td class="reason">{{ r.reason }}</td><td class="num">{{ r.count }}</td></tr>
                 }
               }
+              <!-- PLAN D145: the client's «No me interesa» from the portal, by motivo. -->
+              <tr class="group"><td>No le interesó al cliente</td><td class="num">{{ data().clientDeclines.count }}</td></tr>
+              @for (r of data().clientDeclines.reasons; track r.reason) {
+                <tr><td class="reason">{{ r.reason }}</td><td class="num">{{ r.count }}</td></tr>
+              }
             </tbody>
           </table>
         </div>

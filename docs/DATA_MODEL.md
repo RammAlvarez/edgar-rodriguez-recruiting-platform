@@ -70,7 +70,7 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | Module | Tables |
 |---|---|
 | `core` | users, user_permissions, clients, client_contacts, client_sites, people, person_documents, person_bank_accounts, document_types, document_templates, document_template_items, banks, catalogs (zones, positions_catalog, education_levels, benefits, sources, holidays), notifications |
-| `recruiting` | job_openings, job_opening_events, job_opening_recruiters, candidates, candidate_stage_history, candidate_notes, interviews, opening_comments |
+| `recruiting` | job_openings, job_opening_events, job_opening_recruiters, candidates, candidate_stage_history, candidate_notes, interviews, opening_comments, client_candidate_responses |
 | `payroll` | payroll_groups, positions, payroll_group_concepts, pay_concepts, employees, employee_bank_numbers, card_requests, work_schedules, attendance_records, attendance_unlocks, incidents, payroll_periods, prepayroll_lines, prepayroll_line_items |
 | `bank` | paying_accounts, payment_batches, payment_batch_rows, manual_payments, registration_batches, registration_batch_rows |
 | `audit` | audit_log, data_access_log |
@@ -108,7 +108,8 @@ Module ownership (all tables live in Postgres schema `platform`, migrated by `pl
 | `payment_type` | `spei` (1), `tef` (2), `baz_transfer` (3) |
 | `manual_payment_method` | `cash`, `check`, `other` — how a line was paid outside the bank files (PLAN D94) |
 | `privacy_audience` | `candidate`, `client` — who an aviso de privacidad is for (§3.12, PLAN D128) |
-| `notification_kind` | `document_expiring`, `document_uploaded`, `opening_idle`, `attendance_missing`, `period_in_review`, `user_invited`, `opening_assigned` (D102), `client_comment` (D107: a client's comment in the Clients app, to the vacante's líder and apoyo), `opening_status_changed` (D118: a vacante paused, cancelled or reopened, to its líder and apoyo), `work_reassigned` (D122: a deactivated recruiter's work handed to the user, one item), `profile_completed` (D136: the candidate completed «Mi perfil» the first time, to the líder and apoyo of each open application, once per person), `unanswered_comments` (D141: the daily line of an opted-in Administrador, vacantes whose last client comment has no reply) — as built; `comment_posted` was never added |
+| `client_response_kind` | `interested` («Me interesa»), `interview_requested` («Agendar entrevista»), `not_interested` («No me interesa») — the client's answer about a presented candidate (§4.6b, PLAN D145) |
+| `notification_kind` | `document_expiring`, `document_uploaded`, `opening_idle`, `attendance_missing`, `period_in_review`, `user_invited`, `opening_assigned` (D102), `client_comment` (D107: a client's comment in the Clients app, to the vacante's líder and apoyo), `opening_status_changed` (D118: a vacante paused, cancelled or reopened, to its líder and apoyo), `work_reassigned` (D122: a deactivated recruiter's work handed to the user, one item), `profile_completed` (D136: the candidate completed «Mi perfil» the first time, to the líder and apoyo of each open application, once per person), `unanswered_comments` (D141: the daily line of an opted-in Administrador, vacantes whose last client comment has no reply), `client_response` (D145: the client answered about a presented candidate, to the vacante's líder and apoyo and the application's recruiter) — as built; `comment_posted` was never added |
 
 ---
 
@@ -419,7 +420,11 @@ Never exposed to `client` or candidate scopes.
 
 ### 4.6 `opening_comments`
 
-`(id, job_opening_id, author_user_id, body, created_at, visible_to_client bool)` — client-portal thread.
+`(id, job_opening_id, author_user_id, body, created_at, visible_to_client bool, candidate_id FK candidates null (set null on delete))` — client-portal thread. `candidate_id` («Sobre», PLAN D145): the candidate of this vacante the message is about; the client may name only a candidate it sees by name, and reads initials for one it may not see yet.
+
+### 4.6b `client_candidate_responses` (PLAN D145)
+
+`(id, uid, candidate_id FK candidates (cascade), client_user_id FK users, kind client_response_kind, reason varchar(80) null, other_reason varchar(300) null, preferred_dates varchar(300) null, notes varchar(1000) null, created_at, created_by, updated_at, updated_by)`, index `(candidate_id, created_at)`; checks: `reason` is set exactly when `kind = 'not_interested'` (one of «El perfil no se ajusta», «Le falta experiencia», «Sueldo fuera de lo previsto», «Vive lejos o no tiene transporte», «Ya cubrimos la plaza», «Otro»), `other_reason` only with «Otro». Append-only: the client may change their answer; the latest row of a candidate is the one in force (staff see the history). Written only by a Cliente user, about a candidate of their visible vacantes at Apto with the transfer consent in force, on a vacante not cancelled.
 
 ### 4.7 Reporting views (SPEC §4.7)
 
@@ -907,7 +912,7 @@ Input to every decision: `uid` from `IAuthProvider.VerifyAsync`, `role` and `is_
 
 | Role | Rule |
 |---|---|
-| `client` | `job_openings.client_id = :client_id AND visible_to_client` with `gender_requirement`, `age_range`, `payment_bank_ids`, `document_template_id` and `notes` excluded from the DTO (the detail's terms are puesto, headcount, schedule, zona, `monthly_salary`, benefits and education level — PLAN D144); `candidates` through those openings; person fields masked until `stage ∈ (suitable, hired)` **and** the person's latest `privacy_notice_acceptances` row has `client_transfer` (PLAN D129; otherwise initials and «Pendiente de autorización del candidato», plus `hired_at` of a hire), `offered_salary` visible from `suitable` under the same rule; every client-portal data route answers 403 until the user accepted the current client aviso (PLAN D128); never `person_documents`, `person_bank_accounts`, payroll or bank tables |
+| `client` | `job_openings.client_id = :client_id AND visible_to_client` with `gender_requirement`, `age_range`, `payment_bank_ids`, `document_template_id` and `notes` excluded from the DTO (the detail's terms are puesto, headcount, schedule, zona, `monthly_salary`, benefits and education level — PLAN D144); a Cliente user inserts `client_candidate_responses` only for an identified candidate (Apto, transfer consent) of those vacantes, and `opening_comments` with `candidate_id` only for one (PLAN D145); `candidates` through those openings; person fields masked until `stage ∈ (suitable, hired)` **and** the person's latest `privacy_notice_acceptances` row has `client_transfer` (PLAN D129; otherwise initials and «Pendiente de autorización del candidato», plus `hired_at` of a hire), `offered_salary` visible from `suitable` under the same rule; every client-portal data route answers 403 until the user accepted the current client aviso (PLAN D128); never `person_documents`, `person_bank_accounts`, payroll or bank tables |
 | `recruiter` | `job_openings` where `lead_recruiter_id = :uid OR id IN job_opening_recruiters(:uid)`; candidates of those; `person_documents` of those people; nothing in payroll or bank tables, reports |
 | `administrator` (cover mode) | the API receives header `X-Acting-For: <recruiter user uid>`; data scope = that recruiter's rule below, writes stamped with `acting_for_user_id`, `candidates.recruiter_id` defaults to the recruiter. Only `administrator` may send the header. For an inactive recruiter only reads are allowed (PLAN D122). |
 | `administrator` | everything, minus modules without a grant (`recruiting` covers Inicio, Vacantes, Candidatos, Reclutadores, Clientes and catalog edits — PLAN D69); `client_id`-scoped grants add `payroll_groups.client_id = :client` filters on payroll/bank tables; `payroll_payment_files` is required to generate any `payment_batches` row, `payroll_card_requests` for `registration_batches` |

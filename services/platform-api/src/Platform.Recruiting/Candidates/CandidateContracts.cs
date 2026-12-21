@@ -10,6 +10,7 @@ namespace Platform.Recruiting.Candidates;
 /// <see cref="ClientTransferAuthorized"/>: the person's consent in force lets the client see their name at Apto (PLAN D129).
 /// <see cref="StageSince"/>: the last stage change («en esta etapa N d»); <see cref="LastActivityAt"/>: the latest stage change,
 /// note, interview, email or document upload of the application («Última actividad», PLAN D142).
+/// <see cref="ClientResponse"/>: the client's answer in force from the portal (PLAN D145), for the card's chip.
 /// </summary>
 public sealed record CandidateListItemDto(
     Guid Id,
@@ -33,8 +34,10 @@ public sealed record CandidateListItemDto(
     bool ClientTransferAuthorized,
     string? Curp,
     DateTimeOffset? StageSince = null,
-    DateTimeOffset? LastActivityAt = null);
+    DateTimeOffset? LastActivityAt = null,
+    Platform.Recruiting.Portal.ClientResponseKind? ClientResponse = null);
 
+/// <summary>«Perfil del candidato». <see cref="ClientResponses"/>: the client's answers from the portal, newest first (PLAN D145).</summary>
 public sealed record CandidateDetailDto(
     Guid Id,
     PersonDto Person,
@@ -60,7 +63,8 @@ public sealed record CandidateDetailDto(
     bool ClientTransferAuthorized,
     string? ReferredBy,
     DateTimeOffset? InvitationSentAt,
-    string? EmailedTo);
+    string? EmailedTo,
+    IReadOnlyList<Platform.Recruiting.Portal.ClientResponseDto>? ClientResponses = null);
 
 /// <summary>
 /// «Nuevo candidato»: an existing person (<see cref="PersonId"/>) or a new one (<see cref="Person"/>, created in the same

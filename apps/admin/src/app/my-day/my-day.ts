@@ -28,17 +28,27 @@ export const MY_DAY_EMPTY = {
   interviews: 'No tienes entrevistas hoy ni mañana. Al mover a alguien a Entrevista se abre «Programar entrevista».',
   documents: 'Ningún documento espera revisión. Si faltan, usa «Recordar documentos pendientes» en el perfil del candidato.',
   comments: 'No hay comentarios del cliente sin responder.',
+  responses: 'No hay respuestas del cliente pendientes. Las verás aquí cuando el cliente responda en su portal sobre un candidato Apto.',
   stalled: (days: number | string) => `Todos tus candidatos en proceso cambiaron de etapa en los últimos ${days} días.`,
   authorization: 'Todos tus candidatos Apto o Contratado autorizaron compartir sus datos con el cliente.',
 } as const;
 
 /** The page's line under the title: what needs attention today, or that nothing does. */
-export function myDaySummary(counts: { interviews: number; awaiting: number; documents: number; comments: number; stalled: number; authorization: number }): string {
+export function myDaySummary(counts: {
+  interviews: number;
+  awaiting: number;
+  documents: number;
+  comments: number;
+  responses?: number;
+  stalled: number;
+  authorization: number;
+}): string {
   const parts = [
     counts.interviews ? `${counts.interviews} ${counts.interviews === 1 ? 'entrevista' : 'entrevistas'}` : null,
     counts.awaiting ? `${counts.awaiting} sin resultado` : null,
     counts.documents ? `${counts.documents} con documentos por revisar` : null,
     counts.comments ? `${counts.comments} ${counts.comments === 1 ? 'comentario' : 'comentarios'} del cliente` : null,
+    counts.responses ? `${counts.responses} ${counts.responses === 1 ? 'respuesta' : 'respuestas'} del cliente` : null,
     counts.stalled ? `${counts.stalled} ${counts.stalled === 1 ? 'detenido' : 'detenidos'}` : null,
     counts.authorization ? `${counts.authorization} sin autorización` : null,
   ].filter(Boolean);

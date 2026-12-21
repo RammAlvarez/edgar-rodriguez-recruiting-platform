@@ -7,6 +7,7 @@ import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+import { MatOption, MatSelect } from '@angular/material/select';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
@@ -52,6 +53,8 @@ import { visibilityChip } from './visibility';
     MatFormField,
     MatLabel,
     MatInput,
+    MatSelect,
+    MatOption,
     MatButtonToggleGroup,
     MatButtonToggle,
     Kanban,
@@ -187,6 +190,9 @@ import { visibilityChip } from './visibility';
                 <div class="list-row">
                   <div class="grow">
                     <div class="title">{{ c.author }} <span class="muted">{{ c.createdAt | timestamp }}</span></div>
+                    @if (c.candidateName) {
+                      <div class="muted about">Sobre: <a [routerLink]="[candidateBase, c.candidateId]">{{ c.candidateName }}</a></div>
+                    }
                     <div>{{ c.body }}</div>
                   </div>
                   @if (!c.visibleToClient) {
@@ -204,6 +210,16 @@ import { visibilityChip } from './visibility';
                 <mat-button-toggle [value]="false">Nota interna (solo el equipo)</mat-button-toggle>
               </mat-button-toggle-group>
               <div class="comment-row">
+                <!-- PLAN D145: a message may be about one candidate. -->
+                <mat-form-field class="about-field" subscriptSizing="dynamic">
+                  <mat-label>Sobre (opcional)</mat-label>
+                  <mat-select name="about" [(ngModel)]="commentAbout">
+                    <mat-option [value]="null">Toda la vacante</mat-option>
+                    @for (c of candidates.value() ?? []; track c.id) {
+                      <mat-option [value]="c.id">{{ c.fullName }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
                 <mat-form-field class="grow" subscriptSizing="dynamic">
                   <mat-label>{{ commentVisible ? 'Respuesta para el cliente' : 'Nota interna' }}</mat-label>
                   <textarea matInput name="comment" [(ngModel)]="commentText" rows="2" maxlength="2000"></textarea>
@@ -268,6 +284,12 @@ import { visibilityChip } from './visibility';
       align-items: flex-start;
       gap: 12px;
       margin-top: 12px;
+    }
+    .about-field {
+      width: 220px;
+    }
+    .about {
+      font: var(--mat-sys-body-small);
     }
     .comment-row {
       display: flex;
@@ -347,6 +369,7 @@ export class OpeningDetail {
   readonly posting = signal(false);
   commentText = '';
   commentVisible = true;
+  commentAbout: string | null = null;
 
   readonly genders = { unspecified: 'Indistinto', male: 'Masculino', female: 'Femenino' } as const;
 
@@ -509,8 +532,9 @@ export class OpeningDetail {
     if (!text) return;
     this.posting.set(true);
     try {
-      await this.repo.postComment(o.id, text, this.commentVisible);
+      await this.repo.postComment(o.id, text, this.commentVisible, this.commentAbout);
       this.commentText = '';
+      this.commentAbout = null;
     } catch (e) {
       this.snack.open(apiMessage(e, 'No se pudo publicar.'), undefined, { duration: 6000 });
     } finally {

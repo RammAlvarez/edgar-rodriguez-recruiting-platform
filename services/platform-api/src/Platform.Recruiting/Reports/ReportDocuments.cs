@@ -136,8 +136,13 @@ public static class ReportDocuments
                     A(s.AvgDaysInStage)])).ToList()),
             new ReportTable("Motivos de pérdida", ["Etapa / motivo", "Candidatos"],
                 r.Losses.SelectMany(l => new[] { new ReportRow([T(Stage(l.Outcome)), N(l.Count)], Emphasis: true) }
-                    .Concat(l.Reasons.Select(m => new ReportRow([T("   " + m.Reason), N(m.Count)])))).ToList()),
+                    .Concat(l.Reasons.Select(m => new ReportRow([T("   " + m.Reason), N(m.Count)]))))
+                    .Concat(new[] { new ReportRow([T(ClientDeclinesLabel), N(r.ClientDeclines.Count)], Emphasis: true) })
+                    .Concat(r.ClientDeclines.Reasons.Select(m => new ReportRow([T("   " + m.Reason), N(m.Count)]))).ToList()),
         ]);
+
+    /// <summary>The group of the client's «No me interesa» under «Motivos de pérdida» (PLAN D145).</summary>
+    public const string ClientDeclinesLabel = "No le interesó al cliente";
 
     public static ReportDocument Sources(SourcesReportDto r) =>
         new(Title(RecruitingReport.Sources), FiltersLine(r.Filters),

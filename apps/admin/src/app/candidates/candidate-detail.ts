@@ -21,6 +21,7 @@ import { NoteEditor, type NoteDraft } from './note-editor';
 import { PersonPanel, type PersonPanelData } from './person-panel';
 import { pendingAuthorization, StageMove } from './stage-move';
 import { DaysPipe } from '../data/days';
+import { CLIENT_RESPONSE, clientResponseDetail } from '@platform/shared';
 import { urlTab } from '../shell/tab-param';
 
 /**
@@ -107,6 +108,20 @@ import { urlTab } from '../shell/tab-param';
         }
         @if (c.discardReason) {
           <p class="muted reason">Motivo: {{ c.discardReason }}</p>
+        }
+        <!-- PLAN D145 (audit R-11, C-1): the client's answers from the portal, the one in force first. -->
+        @if (c.clientResponses?.length) {
+          <section class="client-answers" aria-label="Respuestas del cliente">
+            @for (r of c.clientResponses; track r.id; let first = $first) {
+              <p [class.earlier]="!first">
+                <span class="pill" [class]="response[r.kind].tone">{{ first ? '' : 'Antes: ' }}{{ response[r.kind].staff }}</span>
+                @if (responseDetail(r); as text) {
+                  <span>{{ text }}</span>
+                }
+                <span class="muted">{{ r.by }} · {{ r.at | timestamp }}</span>
+              </p>
+            }
+          </section>
         }
         <div class="columns">
           <div class="left">
@@ -223,6 +238,20 @@ import { urlTab } from '../shell/tab-param';
     .reason {
       margin: -16px 0 16px;
     }
+    .client-answers {
+      margin: -8px 0 16px;
+      p {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        margin: 0 0 4px;
+      }
+      .earlier {
+        opacity: 0.75;
+        font: var(--mat-sys-body-small);
+      }
+    }
     .columns {
       display: grid;
       /* Wide enough for an email or a CURP on one line at 1280 px (UX inspection 2026-12-19). */
@@ -301,6 +330,8 @@ import { urlTab } from '../shell/tab-param';
   `,
 })
 export class CandidateDetail {
+  readonly response = CLIENT_RESPONSE;
+  readonly responseDetail = clientResponseDetail;
   private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);

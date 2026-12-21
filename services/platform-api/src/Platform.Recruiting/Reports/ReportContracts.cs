@@ -64,7 +64,14 @@ public sealed record FunnelReasonDto(string Reason, int Count);
 /// <summary>4 · the moves to No apto or Descartado in the range, by motivo.</summary>
 public sealed record FunnelLossDto(CandidateStage Outcome, int Count, IReadOnlyList<FunnelReasonDto> Reasons);
 
-public sealed record StageFunnelReportDto(ReportFiltersDto Filters, IReadOnlyList<FunnelStageDto> Stages, IReadOnlyList<FunnelLossDto> Losses);
+/// <summary>
+/// 4 · «No le interesó al cliente» (PLAN D145): candidates whose answer in force from the portal is «No me interesa», given in the
+/// range, by motivo. Counted apart from the stage losses: the candidate may still be Apto.
+/// </summary>
+public sealed record ClientDeclinesDto(int Count, IReadOnlyList<FunnelReasonDto> Reasons);
+
+public sealed record StageFunnelReportDto(ReportFiltersDto Filters, IReadOnlyList<FunnelStageDto> Stages, IReadOnlyList<FunnelLossDto> Losses,
+    ClientDeclinesDto ClientDeclines);
 
 /// <summary>5 · one fuente (<c>null</c> = «Sin fuente») over the candidates captured in the range.</summary>
 public sealed record SourceRowDto(CandidateSource? Source, int Candidates, int Suitable, int Hired, decimal? Conversion, decimal? AvgDaysToHire);

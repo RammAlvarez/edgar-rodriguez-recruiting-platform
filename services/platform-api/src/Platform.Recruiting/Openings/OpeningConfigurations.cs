@@ -5,6 +5,7 @@ using Platform.Core.Clients;
 using Platform.Core.People;
 using Platform.Core.Persistence;
 using Platform.Core.Users;
+using Platform.Recruiting.Candidates;
 
 namespace Platform.Recruiting.Openings;
 
@@ -85,5 +86,6 @@ internal sealed class OpeningCommentConfiguration : IEntityTypeConfiguration<Ope
         b.HasOne<JobOpening>().WithMany().HasForeignKey(c => c.JobOpeningId).HasPrincipalKey(o => o.Uid).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<User>().WithMany().HasForeignKey(c => c.AuthorUserId).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<User>().WithMany().HasForeignKey(c => c.ActingForUserId).HasPrincipalKey(u => u.Uid).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Candidate>().WithMany().HasForeignKey(c => c.CandidateId).HasPrincipalKey(c => c.Uid).OnDelete(DeleteBehavior.SetNull);
     }
 }

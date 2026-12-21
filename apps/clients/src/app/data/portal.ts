@@ -8,6 +8,8 @@ export type ClientOpeningDto = S['ClientOpeningDto'];
 export type ClientOpeningDetailDto = S['ClientOpeningDetailDto'];
 export type ClientCandidateDto = S['ClientCandidateDto'];
 export type ClientCommentDto = S['ClientCommentDto'];
+export type ClientResponseDto = S['ClientResponseDto'];
+export type ClientResponseRequest = S['ClientResponseRequest'];
 export type PrivacyStatusDto = S['PrivacyStatusDto'];
 // NonNullable: the OpenAPI document adds null to an enum's schema when some property using it is nullable.
 export type OpeningStatus = NonNullable<S['OpeningStatus']>;
@@ -55,7 +57,10 @@ export function countOf(o: ClientOpeningDto, stage: CandidateStage): number {
   return Number(o.stageCounts.find((s) => s.stage === stage)?.count ?? 0);
 }
 
-/** The client's read-only portal (`/v1/client-portal`, PLAN D78); the API limits every call to the user's client. */
+/**
+ * The client's portal (`/v1/client-portal`, PLAN D78): their vacantes, the thread, and their answer per presented candidate
+ * (D145); the API limits every call to the user's client.
+ */
 @Injectable({ providedIn: 'root' })
 export class ClientPortal {
   private readonly api = inject(API_CLIENT);
@@ -89,7 +94,13 @@ export class ClientPortal {
     return liveQuery(() => this.api.get<ClientCommentDto[]>('/v1/client-portal/comments'), ['client-portal', 'openings']);
   }
 
-  post(id: string, body: string): Promise<ClientCommentDto> {
-    return this.api.post(`/v1/client-portal/openings/${id}/comments`, { body });
+  /** `candidateId`: an identified candidate of the vacante the message is about («Sobre», PLAN D145). */
+  post(id: string, body: string, candidateId: string | null = null): Promise<ClientCommentDto> {
+    return this.api.post(`/v1/client-portal/openings/${id}/comments`, { body, candidateId });
+  }
+
+  /** «Me interesa · Agendar entrevista · No me interesa» about a presented candidate (PLAN D145); a new answer replaces the last. */
+  respond(candidateId: string, request: ClientResponseRequest): Promise<ClientResponseDto> {
+    return this.api.post(`/v1/client-portal/candidates/${candidateId}/response`, request);
   }
 }

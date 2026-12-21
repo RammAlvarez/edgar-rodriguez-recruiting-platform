@@ -10,6 +10,7 @@ import { SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-l
 import { pendingAuthorization, StageMove } from '../candidates/stage-move';
 import { daysSince } from '../data/work-queue';
 import { stageAge } from '../my-day/my-day';
+import { CLIENT_RESPONSE } from '@platform/shared';
 
 /** PLAN D143: the open stages get a column each; No apto and Descartado share «Cerrados». */
 export const OPEN_STAGES: readonly CandidateStage[] = ['new', 'contacted', 'interview', 'suitable', 'hired'];
@@ -92,6 +93,10 @@ export function moveTargets(from: CandidateStage): CandidateStage[] {
                 <div class="muted">{{ source[c.source!] ?? '—' }} · {{ age(c) }}</div>
                 @if (pendingAuthorization(c)) {
                   <span class="pill negative consent" matTooltip="El cliente verá solo sus iniciales hasta que el candidato lo autorice.">Pendiente de autorización</span>
+                }
+                <!-- PLAN D145: the client's answer from the portal. -->
+                @if (c.clientResponse; as r) {
+                  <span class="pill consent" [class]="response[r].tone">{{ response[r].staff }}</span>
                 }
                 <div class="card-actions">
                   <button matButton type="button" (click)="open(c)">Ver perfil</button>
@@ -239,6 +244,7 @@ export class Kanban {
 
   readonly stageMove = inject(StageMove);
   readonly pendingAuthorization = pendingAuthorization;
+  readonly response = CLIENT_RESPONSE;
   private readonly router = inject(Router);
   readonly lanes = [...OPEN_STAGES, ...CLOSED_STAGES];
   readonly showClosed = signal(false);

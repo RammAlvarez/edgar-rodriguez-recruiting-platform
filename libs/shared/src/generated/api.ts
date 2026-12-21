@@ -1362,6 +1362,22 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/client-portal/candidates/{id}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RespondToClientCandidate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/client-portal/comments": {
         parameters: {
             query?: never;
@@ -2662,6 +2678,7 @@ export type components = {
             /** Format: date-time */
             invitationSentAt: Date | null;
             emailedTo: null | string;
+            clientResponses?: null | components["schemas"]["ClientResponseDto"][];
         };
         CandidateInvitationResultDto: {
             sent: boolean;
@@ -2700,6 +2717,7 @@ export type components = {
             stageSince?: Date | null;
             /** Format: date-time */
             lastActivityAt?: Date | null;
+            clientResponse?: null | components["schemas"]["ClientResponseKind"];
         };
         CandidateProfileDto: {
             /** Format: uuid */
@@ -2834,6 +2852,9 @@ export type components = {
             hiredAt?: DateKey | null;
             /** @default false */
             pendingAuthorization: boolean;
+            response?: null | components["schemas"]["ClientResponseDto"];
+            /** @default false */
+            canRespond: boolean;
         };
         ClientCommentDto: {
             /** Format: uuid */
@@ -2846,9 +2867,19 @@ export type components = {
             fromClient: boolean;
             /** Format: date-time */
             createdAt: Date;
+            /** Format: uuid */
+            candidateId?: null | string;
+            candidateName?: null | string;
         };
         ClientCommentRequest: {
             body: string;
+            /** Format: uuid */
+            candidateId?: null | string;
+        };
+        ClientDeclinesDto: {
+            /** Format: int32 */
+            count: number | string;
+            reasons: components["schemas"]["FunnelReasonDto"][];
         };
         ClientDetailDto: {
             /** Format: uuid */
@@ -2879,6 +2910,7 @@ export type components = {
             opening: components["schemas"]["ClientOpeningDto"];
             candidates: components["schemas"]["ClientCandidateDto"][];
             terms: components["schemas"]["ClientOpeningTermsDto"];
+            responseReasons: string[];
         };
         ClientOpeningDto: {
             /** Format: uuid */
@@ -2943,6 +2975,27 @@ export type components = {
             id: string;
             shortName: string;
             isActive: boolean;
+        };
+        ClientResponseDto: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ClientResponseKind"];
+            reason: null | string;
+            otherReason: null | string;
+            preferredDates: null | string;
+            notes: null | string;
+            by: string;
+            /** Format: date-time */
+            at: Date;
+        };
+        /** @enum {unknown} */
+        ClientResponseKind: "interested" | "interview_requested" | "not_interested";
+        ClientResponseRequest: {
+            kind: components["schemas"]["ClientResponseKind"];
+            reason: null | string;
+            otherReason: null | string;
+            preferredDates: null | string;
+            notes: null | string;
         };
         ClientSummaryDto: {
             /** Format: uuid */
@@ -3562,6 +3615,18 @@ export type components = {
             /** Format: int32 */
             daysInStage: number | string;
         };
+        MyDayClientResponseDto: {
+            /** Format: uuid */
+            candidateId: string;
+            candidateName: string;
+            /** Format: uuid */
+            openingId: string;
+            openingName: string;
+            kind: components["schemas"]["ClientResponseKind"];
+            detail: null | string;
+            /** Format: date-time */
+            at: Date;
+        };
         MyDayCommentDto: {
             /** Format: uuid */
             openingId: string;
@@ -3584,6 +3649,7 @@ export type components = {
             awaitingResult: components["schemas"]["MyDayInterviewDto"][];
             documentsToReview: components["schemas"]["MyDayDocumentsDto"][];
             unansweredComments: components["schemas"]["MyDayCommentDto"][];
+            clientResponses: components["schemas"]["MyDayClientResponseDto"][];
             stalled: components["schemas"]["MyDayCandidateDto"][];
             pendingAuthorization: components["schemas"]["MyDayCandidateDto"][];
             /** Format: int32 */
@@ -3639,7 +3705,7 @@ export type components = {
             read: boolean;
         };
         /** @enum {unknown} */
-        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment" | "opening_status_changed" | "work_reassigned" | "profile_completed" | "unanswered_comments";
+        NotificationKind: "document_expiring" | "document_uploaded" | "opening_idle" | "attendance_missing" | "period_in_review" | "user_invited" | "opening_assigned" | "client_comment" | "opening_status_changed" | "work_reassigned" | "profile_completed" | "unanswered_comments" | "client_response";
         NotificationsDto: {
             /** Format: int32 */
             unread: number | string;
@@ -3653,10 +3719,15 @@ export type components = {
             visibleToClient: boolean;
             /** Format: date-time */
             createdAt: Date;
+            /** Format: uuid */
+            candidateId?: null | string;
+            candidateName?: null | string;
         };
         OpeningCommentRequest: {
             body: string;
             visibleToClient: boolean;
+            /** Format: uuid */
+            candidateId?: null | string;
         };
         OpeningDetailDto: {
             /** Format: uuid */
@@ -4719,6 +4790,7 @@ export type components = {
             filters: components["schemas"]["ReportFiltersDto"];
             stages: components["schemas"]["FunnelStageDto"][];
             losses: components["schemas"]["FunnelLossDto"][];
+            clientDeclines: components["schemas"]["ClientDeclinesDto"];
         };
         StatusPeriodDto: {
             /** Format: uuid */
@@ -5014,6 +5086,7 @@ export type ChecklistItemDto = components['schemas']['ChecklistItemDto'];
 export type ClientCandidateDto = components['schemas']['ClientCandidateDto'];
 export type ClientCommentDto = components['schemas']['ClientCommentDto'];
 export type ClientCommentRequest = components['schemas']['ClientCommentRequest'];
+export type ClientDeclinesDto = components['schemas']['ClientDeclinesDto'];
 export type ClientDetailDto = components['schemas']['ClientDetailDto'];
 export type ClientListItemDto = components['schemas']['ClientListItemDto'];
 export type ClientOpeningDetailDto = components['schemas']['ClientOpeningDetailDto'];
@@ -5022,6 +5095,9 @@ export type ClientOpeningsReportDto = components['schemas']['ClientOpeningsRepor
 export type ClientOpeningsRowDto = components['schemas']['ClientOpeningsRowDto'];
 export type ClientOpeningTermsDto = components['schemas']['ClientOpeningTermsDto'];
 export type ClientOptionDto = components['schemas']['ClientOptionDto'];
+export type ClientResponseDto = components['schemas']['ClientResponseDto'];
+export type ClientResponseKind = components['schemas']['ClientResponseKind'];
+export type ClientResponseRequest = components['schemas']['ClientResponseRequest'];
 export type ClientSummaryDto = components['schemas']['ClientSummaryDto'];
 export type ConceptCalc = components['schemas']['ConceptCalc'];
 export type ConceptKind = components['schemas']['ConceptKind'];
@@ -5096,6 +5172,7 @@ export type MfaSetupDto = components['schemas']['MfaSetupDto'];
 export type MoveStageRequest = components['schemas']['MoveStageRequest'];
 export type MoveStageResultDto = components['schemas']['MoveStageResultDto'];
 export type MyDayCandidateDto = components['schemas']['MyDayCandidateDto'];
+export type MyDayClientResponseDto = components['schemas']['MyDayClientResponseDto'];
 export type MyDayCommentDto = components['schemas']['MyDayCommentDto'];
 export type MyDayDocumentsDto = components['schemas']['MyDayDocumentsDto'];
 export type MyDayDto = components['schemas']['MyDayDto'];
@@ -9401,6 +9478,59 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RespondToClientCandidate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientResponseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientResponseDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

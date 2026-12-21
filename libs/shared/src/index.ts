@@ -7,3 +7,4 @@ export * from './days';
 export * from './phone';
 export * from './curp';
 export type * from './generated/api';
+export * from './client-response';

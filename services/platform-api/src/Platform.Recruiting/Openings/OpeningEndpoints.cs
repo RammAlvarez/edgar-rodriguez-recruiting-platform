@@ -321,8 +321,22 @@ public static class OpeningEndpoints
             return ApiResults.NotFound(RecruitingScope.OpeningNotFound);
         var rows = await db.Set<OpeningComment>().Where(c => c.JobOpeningId == id).OrderBy(c => c.CreatedAt).AsNoTracking().ToListAsync(ct);
         var names = await UserNames.Of(db, rows.SelectMany(c => new Guid?[] { c.AuthorUserId, c.ActingForUserId }), ct);
+        var about = await CandidateNamesAsync(db, rows.Select(c => c.CandidateId), ct);
         return TypedResults.Ok(rows.Select(c => new OpeningCommentDto(c.Uid, c.Body,
-            UserNames.Author(names, c.AuthorUserId, c.ActingForUserId) ?? "", c.VisibleToClient, c.CreatedAt)).ToList());
+            UserNames.Author(names, c.AuthorUserId, c.ActingForUserId) ?? "", c.VisibleToClient, c.CreatedAt, c.CandidateId,
+            c.CandidateId is { } who ? about.GetValueOrDefault(who) : null)).ToList());
+    }
+
+    /// <summary>The full names of the candidates the messages are about (staff always see them).</summary>
+    private static async Task<Dictionary<Guid, string>> CandidateNamesAsync(DbContext db, IEnumerable<Guid?> ids, CancellationToken ct)
+    {
+        var list = ids.OfType<Guid>().Distinct().ToList();
+        if (list.Count == 0)
+            return [];
+        return (await db.Set<Candidate>().Where(c => list.Contains(c.Uid))
+                .Join(db.Set<Person>(), c => c.PersonId, p => p.Uid, (c, p) => new { c.Uid, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal })
+                .AsNoTracking().ToListAsync(ct))
+            .ToDictionary(x => x.Uid, x => PersonText.Prose(x.FirstNames, x.LastNamePaternal, x.LastNameMaternal));
     }
 
     private static async Task<IResult> PostComment(Guid id, OpeningCommentRequest r, DbContext db, RequestContext ctx,
@@ -330,6 +344,8 @@ public static class OpeningEndpoints
     {
         if (!await RecruitingScope.Openings(db, ctx).AnyAsync(o => o.Uid == id, ct))
             return ApiResults.NotFound(RecruitingScope.OpeningNotFound);
+        if (r.CandidateId is { } about && !await db.Set<Candidate>().AnyAsync(c => c.Uid == about && c.JobOpeningId == id, ct))
+            return ApiResults.Validation(new Dictionary<string, string[]> { ["candidateId"] = ["Elige un candidato de esta vacante."] });
         var comment = new OpeningComment
         {
             JobOpeningId = id,
@@ -337,11 +353,14 @@ public static class OpeningEndpoints
             ActingForUserId = ctx.ActingFor?.UserId,
             Body = r.Body.Trim(),
             VisibleToClient = r.VisibleToClient,
+            CandidateId = r.CandidateId,
         };
         db.Add(comment);
         await db.SaveChangesAsync(ct);
         var names = await UserNames.Of(db, [comment.AuthorUserId, comment.ActingForUserId], ct);
+        var candidates = await CandidateNamesAsync(db, [comment.CandidateId], ct);
         return TypedResults.Ok(new OpeningCommentDto(comment.Uid, comment.Body,
-            UserNames.Author(names, comment.AuthorUserId, comment.ActingForUserId) ?? "", comment.VisibleToClient, comment.CreatedAt));
+            UserNames.Author(names, comment.AuthorUserId, comment.ActingForUserId) ?? "", comment.VisibleToClient, comment.CreatedAt,
+            comment.CandidateId, comment.CandidateId is { } who ? candidates.GetValueOrDefault(who) : null));
     }
 }

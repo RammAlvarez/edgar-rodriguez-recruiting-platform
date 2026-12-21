@@ -119,8 +119,9 @@ export class OpeningsRepository {
     return this.api.post(`/v1/openings/${id}/recruiters/${userId}/remove`, { newLeadId });
   }
 
-  postComment(id: string, body: string, visibleToClient: boolean): Promise<OpeningCommentDto> {
-    return this.api.post(`/v1/openings/${id}/comments`, { body, visibleToClient });
+  /** `candidateId`: the candidate of the vacante the message is about («Sobre», PLAN D145). */
+  postComment(id: string, body: string, visibleToClient: boolean, candidateId: string | null = null): Promise<OpeningCommentDto> {
+    return this.api.post(`/v1/openings/${id}/comments`, { body, visibleToClient, candidateId });
   }
 }
 

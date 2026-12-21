@@ -21,6 +21,7 @@ using Platform.Payroll.Prepayroll;
 using Platform.Payroll.Staff;
 using Platform.Recruiting.Candidates;
 using Platform.Recruiting.Openings;
+using Platform.Recruiting.Portal;
 
 #nullable disable
 
@@ -44,6 +45,7 @@ namespace Platform.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "candidate_source", new[] { "facebook", "linkedin", "whatsapp", "referral", "job_board", "other" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "candidate_stage", new[] { "new", "contacted", "interview", "suitable", "not_suitable", "hired", "discarded" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "card_request_status", new[] { "queued", "in_batch", "uploaded", "received", "cancelled" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "client_response_kind", new[] { "interested", "interview_requested", "not_interested" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "concept_calc", new[] { "fixed_amount", "qty_times_hourly_rate", "qty_times_hourly_rate_x2", "qty_times_hourly_rate_x3", "qty_times_daily_salary_x2", "percent_of_daily_salary", "per_day_worked", "manual" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "concept_kind", new[] { "earning", "deduction" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "data_access_kind", new[] { "view_profile", "view_document", "download_document", "decrypt_account" });
@@ -55,7 +57,7 @@ namespace Platform.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "interview_outcome", new[] { "pending", "attended", "no_show", "cancelled" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "item_source", new[] { "attendance", "incident", "position", "manual" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "manual_payment_method", new[] { "cash", "check", "other" });
-            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "notification_kind", new[] { "document_expiring", "document_uploaded", "opening_idle", "attendance_missing", "period_in_review", "user_invited", "opening_assigned", "client_comment", "opening_status_changed", "work_reassigned", "profile_completed", "unanswered_comments" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "notification_kind", new[] { "document_expiring", "document_uploaded", "opening_idle", "attendance_missing", "period_in_review", "user_invited", "opening_assigned", "client_comment", "opening_status_changed", "work_reassigned", "profile_completed", "unanswered_comments", "client_response" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "opening_event_kind", new[] { "created", "edited", "status_changed", "recruiter_assigned", "recruiter_removed", "lead_changed", "candidate_hired", "hire_undone" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "opening_priority", new[] { "high", "medium", "low" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "platform", "opening_status", new[] { "open", "in_progress", "filled", "cancelled", "paused" });
@@ -4710,6 +4712,10 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("body");
 
+                    b.Property<Guid?>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -4757,12 +4763,101 @@ namespace Platform.Infrastructure.Persistence.Migrations
                     b.HasIndex("AuthorUserId")
                         .HasDatabaseName("ix_opening_comments_author_user_id");
 
+                    b.HasIndex("CandidateId")
+                        .HasDatabaseName("ix_opening_comments_candidate_id");
+
                     b.HasIndex("JobOpeningId", "CreatedAt")
                         .HasDatabaseName("ix_opening_comments_job_opening_id_created_at");
 
                     b.ToTable("opening_comments", "platform", t =>
                         {
                             t.HasCheckConstraint("ck_opening_comments_body", "length(body) BETWEEN 1 AND 2000");
+                        });
+                });
+
+            modelBuilder.Entity("Platform.Recruiting.Portal.ClientCandidateResponse", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("CandidateId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("candidate_id");
+
+                    b.Property<Guid>("ClientUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<ClientResponseKind>("Kind")
+                        .HasColumnType("platform.client_response_kind")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("OtherReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("other_reason");
+
+                    b.Property<string>("PreferredDates")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("preferred_dates");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("Uid")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_client_candidate_responses");
+
+                    b.HasAlternateKey("Uid")
+                        .HasName("ak_client_candidate_responses_uid");
+
+                    b.HasIndex("ClientUserId")
+                        .HasDatabaseName("ix_client_candidate_responses_client_user_id");
+
+                    b.HasIndex("CandidateId", "CreatedAt")
+                        .HasDatabaseName("ix_client_candidate_responses_candidate_id_created_at");
+
+                    b.ToTable("client_candidate_responses", "platform", t =>
+                        {
+                            t.HasCheckConstraint("ck_client_candidate_responses_other", "other_reason IS NULL OR reason = 'Otro'");
+
+                            t.HasCheckConstraint("ck_client_candidate_responses_reason", "(kind = 'not_interested') = (reason IS NOT NULL)");
                         });
                 });
 
@@ -5639,6 +5734,13 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_opening_comments_users_author_user_id");
 
+                    b.HasOne("Platform.Recruiting.Candidates.Candidate", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
+                        .HasPrincipalKey("Uid")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_opening_comments_candidates_candidate_id");
+
                     b.HasOne("Platform.Recruiting.Openings.JobOpening", null)
                         .WithMany()
                         .HasForeignKey("JobOpeningId")
@@ -5646,6 +5748,25 @@ namespace Platform.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_opening_comments_job_openings_job_opening_id");
+                });
+
+            modelBuilder.Entity("Platform.Recruiting.Portal.ClientCandidateResponse", b =>
+                {
+                    b.HasOne("Platform.Recruiting.Candidates.Candidate", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateId")
+                        .HasPrincipalKey("Uid")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_candidate_responses_candidates_candidate_id");
+
+                    b.HasOne("Platform.Core.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ClientUserId")
+                        .HasPrincipalKey("Uid")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_candidate_responses_users_client_user_id");
                 });
 
             modelBuilder.Entity("Platform.Bank.Payments.PaymentBatch", b =>

@@ -54,6 +54,7 @@ public static class PostgresEnums
         Of<Platform.Bank.Payments.ManualPaymentMethod>("manual_payment_method"),
         Of<Platform.Core.Notifications.NotificationKind>("notification_kind"),
         Of<Platform.Core.Privacy.PrivacyAudience>("privacy_audience"),
+        Of<Platform.Recruiting.Portal.ClientResponseKind>("client_response_kind"),
     ];
 
     private static Entry Of<T>(string name) where T : struct, Enum => new(

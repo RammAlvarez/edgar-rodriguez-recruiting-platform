@@ -44,6 +44,8 @@ public sealed record ClientOpeningDto(
 /// (D20), fecha de entrevista and the % of required documents validated (PLAN D114) — never the documents. From Apto on, only
 /// when the candidate authorized the transfer in the aviso de privacidad (PLAN D129); otherwise initials again and
 /// <see cref="PendingAuthorization"/> true («Pendiente de autorización del candidato»), with the fecha de ingreso of a hire.
+/// <see cref="Response"/>: the client's answer in force about an identified candidate; <see cref="CanRespond"/>: an identified
+/// Apto on a vacante not cancelled may be answered (PLAN D145).
 /// </summary>
 public sealed record ClientCandidateDto(
     Guid Id,
@@ -56,7 +58,9 @@ public sealed record ClientCandidateDto(
     DateTimeOffset? InterviewAt,
     decimal? DocumentsCompleteness,
     DateOnly? HiredAt = null,
-    bool PendingAuthorization = false);
+    bool PendingAuthorization = false,
+    ClientResponseDto? Response = null,
+    bool CanRespond = false);
 
 /// <summary>
 /// «Datos de la vacante» in the portal (audit C-4, PLAN D144): the client-safe terms of their own job order — puesto, vacantes
@@ -66,13 +70,19 @@ public sealed record ClientCandidateDto(
 public sealed record ClientOpeningTermsDto(string PositionName, int HeadcountRequested, string? Schedule, string? ZoneName,
     decimal? MonthlySalary, IReadOnlyList<string> Benefits, string? EducationLevel);
 
-public sealed record ClientOpeningDetailDto(ClientOpeningDto Opening, IReadOnlyList<ClientCandidateDto> Candidates, ClientOpeningTermsDto Terms);
+/// <summary><see cref="ResponseReasons"/>: the motivos of «No me interesa», in order (PLAN D145).</summary>
+public sealed record ClientOpeningDetailDto(ClientOpeningDto Opening, IReadOnlyList<ClientCandidateDto> Candidates, ClientOpeningTermsDto Terms,
+    IReadOnlyList<string> ResponseReasons);
 
-/// <summary>A message of a vacante's thread; <see cref="FromClient"/> tells the client's own side from the recruiters'.</summary>
+/// <summary>
+/// A message of a vacante's thread; <see cref="FromClient"/> tells the client's own side from the recruiters'.
+/// <see cref="CandidateName"/>: the candidate it is about (PLAN D145) — the name while the client may see it, else initials.
+/// </summary>
 public sealed record ClientCommentDto(Guid Id, Guid OpeningId, string OpeningName, string Body, string Author, bool FromClient,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt, Guid? CandidateId = null, string? CandidateName = null);
 
-public sealed record ClientCommentRequest(string Body);
+/// <summary><see cref="CandidateId"/>: optional, an identified candidate of the vacante («Sobre», PLAN D145).</summary>
+public sealed record ClientCommentRequest(string Body, Guid? CandidateId = null);
 
 internal sealed class ClientCommentRequestValidator : AbstractValidator<ClientCommentRequest>
 {
@@ -138,6 +148,9 @@ public static class ClientPortalEndpoints
             {
                 if (!await Openings(db, ctx).AnyAsync(o => o.Uid == id, ct))
                     return ApiResults.NotFound(NotFound);
+                // PLAN D145: «Sobre» names only a candidate the client already sees by name, on this vacante.
+                if (r.CandidateId is { } about && (await IdentifiedAsync(db, ctx, about, ct))?.JobOpeningId != id)
+                    return ApiResults.Validation(new Dictionary<string, string[]> { ["candidateId"] = [NotInThisOpening] });
                 // The client's side of the thread is always visible to both sides (D75, D78).
                 var comment = new OpeningComment
                 {
@@ -145,6 +158,7 @@ public static class ClientPortalEndpoints
                     AuthorUserId = ctx.RequiredPrincipal.UserId,
                     Body = r.Body.Trim(),
                     VisibleToClient = true,
+                    CandidateId = r.CandidateId,
                 };
                 db.Add(comment);
                 await NotifyRecruitersAsync(db, clock, id, comment, ct);
@@ -154,6 +168,12 @@ public static class ClientPortalEndpoints
             .WithName("PostClientOpeningComment").Validate<ClientCommentRequest>().Produces<ClientCommentDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).RequireAccess(Client).Invalidates(Tag, OpeningEndpoints.Tag)
             .RequireRateLimiting(RateLimitPolicies.Comments).RequireClientNoticeAccepted();
+
+        // PLAN D145: «Me interesa · Agendar entrevista · No me interesa (motivo)» about a presented candidate.
+        g.MapPost("/candidates/{id:guid}/response", Respond).WithName("RespondToClientCandidate").Validate<ClientResponseRequest>()
+            .Produces<ClientResponseDto>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
+            .RequireAccess(Client).Invalidates(Tag, OpeningEndpoints.Tag, CandidateEndpoints.Tag).RequireRateLimiting(RateLimitPolicies.Comments)
+            .RequireClientNoticeAccepted();
 
         // «Comentarios»: the latest messages across the client's vacantes, newest first.
         g.MapGet("/comments", async (DbContext db, RequestContext ctx, CancellationToken ct) =>
@@ -179,6 +199,52 @@ public static class ClientPortalEndpoints
         await Notifier.NotifyAsync(db, recruiters, new NotificationDraft(NotificationKind.ClientComment, $"client-comment:{comment.Uid}",
                 $"El cliente comentó en {name}", comment.Body, $"/mis-vacantes/{openingId}?tab=comentarios"),
             clock.UtcNow, ct);
+    }
+
+    public const string NotInThisOpening = "Elige un candidato de esta vacante.";
+
+    public const string ResponseClosed = "Este proceso ya terminó; si necesitas algo, escríbelo en Comentarios.";
+
+    /// <summary>
+    /// A candidate of the client's visible vacantes whom the client sees by name: Apto or Contratado with the transfer consent in
+    /// force (PLAN D129); otherwise null.
+    /// </summary>
+    private static async Task<Candidate?> IdentifiedAsync(DbContext db, RequestContext ctx, Guid candidateId, CancellationToken ct)
+    {
+        var openings = Openings(db, ctx).Select(o => o.Uid);
+        var c = await db.Set<Candidate>().SingleOrDefaultAsync(x => x.Uid == candidateId && openings.Contains(x.JobOpeningId), ct);
+        if (c is null || !Identified.Contains(c.Stage))
+            return null;
+        return (await PrivacyNotices.TransferAuthorizedAsync(db, [c.PersonId], ct)).Count > 0 ? c : null;
+    }
+
+    private static async Task<IResult> Respond(Guid id, ClientResponseRequest r, DbContext db, RequestContext ctx, IClock clock,
+        CancellationToken ct)
+    {
+        if (await IdentifiedAsync(db, ctx, id, ct) is not { } candidate)
+            return ApiResults.NotFound(ClientResponses.NotAvailable);
+        var status = await db.Set<JobOpening>().Where(o => o.Uid == candidate.JobOpeningId).Select(o => o.Status).SingleAsync(ct);
+        if (candidate.Stage != CandidateStage.Suitable || status == OpeningStatus.Cancelled)
+            return ApiResults.Conflict(ResponseClosed);
+        var notInterested = r.Kind == ClientResponseKind.NotInterested;
+        var reason = notInterested ? r.Reason!.Trim() : null;
+        var response = new ClientCandidateResponse
+        {
+            CandidateId = candidate.Uid,
+            ClientUserId = ctx.RequiredPrincipal.UserId,
+            Kind = r.Kind,
+            Reason = reason,
+            OtherReason = reason == ClientResponses.Other ? r.OtherReason.Clean() : null,
+            PreferredDates = r.Kind == ClientResponseKind.InterviewRequested ? r.PreferredDates.Clean() : null,
+            Notes = r.Notes.Clean(),
+        };
+        db.Add(response);
+        var person = await db.Set<Person>().Where(p => p.Uid == candidate.PersonId)
+            .Select(p => new { p.FirstNames, p.LastNamePaternal, p.LastNameMaternal }).SingleAsync(ct);
+        await ClientResponses.NotifyAsync(db, clock.UtcNow, candidate,
+            PersonText.Prose(person.FirstNames, person.LastNamePaternal, person.LastNameMaternal), response, ct);
+        await db.SaveChangesAsync(ct);
+        return TypedResults.Ok((await ClientResponses.OfAsync(db, [candidate.Uid], ct))[candidate.Uid].First());
     }
 
     /// <summary>DATA_MODEL §8: <c>client_id = :client_id AND visible_to_client</c>.</summary>
@@ -256,6 +322,8 @@ public static class ClientPortalEndpoints
         var authorized = await PrivacyNotices.TransferAuthorizedAsync(db,
             rows.Where(r => Identified.Contains(r.c.Stage)).Select(r => r.c.PersonId).Distinct().ToList(), ct);
         var identifiedIds = rows.Where(r => Identified.Contains(r.c.Stage) && authorized.Contains(r.c.PersonId)).Select(r => r.c.Uid).ToList();
+        var responses = await ClientResponses.OfAsync(db, identifiedIds, ct);
+        var cancelled = card.Status == OpeningStatus.Cancelled;
         var now = clock.UtcNow;
         // A cancelled interview is never shown to the client (PLAN D119), not even as the latest one held.
         var interviews = (await db.Set<Interview>().AsNoTracking()
@@ -283,7 +351,7 @@ public static class ClientPortalEndpoints
             if (r.c.Stage == CandidateStage.Hired)
             {
                 candidates.Add(new ClientCandidateDto(r.c.Uid, true, name, r.c.Source, r.c.Stage, r.c.CapturedAt, r.c.OfferedSalary,
-                    null, null, r.c.HiredAt));
+                    null, null, r.c.HiredAt, Response: responses[r.c.Uid].FirstOrDefault()));
                 continue;
             }
             // The next pending interview, otherwise the latest one held (never a cancelled one: filtered above).
@@ -292,9 +360,9 @@ public static class ClientPortalEndpoints
                 ?? mine.MaxBy(i => i.ScheduledAt);
             var completeness = templateId is { } t ? await DocumentEndpoints.Completeness(db, r.c.PersonId, t, ct) : (decimal?)null;
             candidates.Add(new ClientCandidateDto(r.c.Uid, true, name, r.c.Source, r.c.Stage, r.c.CapturedAt, r.c.OfferedSalary,
-                interview?.ScheduledAt, completeness));
+                interview?.ScheduledAt, completeness, Response: responses[r.c.Uid].FirstOrDefault(), CanRespond: !cancelled));
         }
-        return TypedResults.Ok(new ClientOpeningDetailDto(card, candidates, terms));
+        return TypedResults.Ok(new ClientOpeningDetailDto(card, candidates, terms, ClientResponses.Reasons));
     }
 
     /// <summary>"J. R.": first name and paternal surname initials (prototype).</summary>
@@ -312,8 +380,23 @@ public static class ClientPortalEndpoints
             .ToDictionaryAsync(u => u.Uid, u => new { u.DisplayName, u.Role }, ct);
         var names = users.ToDictionary(u => u.Key, u => u.Value.DisplayName);
         var openings = await OpeningQueries.ClientNames(db, rows.Select(c => c.JobOpeningId).Distinct().ToList(), ct);
+        var about = await CandidateNamesAsync(db, rows.Select(c => c.CandidateId).OfType<Guid>().Distinct().ToList(), ct);
         return rows.Select(c => new ClientCommentDto(c.Uid, c.JobOpeningId, openings[c.JobOpeningId], c.Body,
             UserNames.ClientAuthor(names, c.AuthorUserId, c.ActingForUserId) ?? "", users.GetValueOrDefault(c.AuthorUserId)?.Role == UserRole.Client,
-            c.CreatedAt)).ToList();
+            c.CreatedAt, c.CandidateId, c.CandidateId is { } id ? about.GetValueOrDefault(id) : null)).ToList();
+    }
+
+    /// <summary>How the client names each candidate now: the full name when identified and authorized (D129), else initials.</summary>
+    private static async Task<Dictionary<Guid, string>> CandidateNamesAsync(DbContext db, List<Guid> ids, CancellationToken ct)
+    {
+        if (ids.Count == 0)
+            return [];
+        var rows = await db.Set<Candidate>().AsNoTracking().Where(c => ids.Contains(c.Uid))
+            .Join(db.Set<Person>(), c => c.PersonId, p => p.Uid, (c, p) => new { c.Uid, c.Stage, c.PersonId, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal })
+            .ToListAsync(ct);
+        var authorized = await PrivacyNotices.TransferAuthorizedAsync(db, rows.Select(r => r.PersonId).Distinct().ToList(), ct);
+        return rows.ToDictionary(r => r.Uid, r => Identified.Contains(r.Stage) && authorized.Contains(r.PersonId)
+            ? PersonText.Prose(r.FirstNames, r.LastNamePaternal, r.LastNameMaternal)
+            : Initials(r.FirstNames, r.LastNamePaternal));
     }
 }

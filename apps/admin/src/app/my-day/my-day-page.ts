@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
+import { CLIENT_RESPONSE } from '@platform/shared';
 import { TimestampPipe } from '@platform/ui';
 import type { MyDayCandidateDto } from '../data/api-types';
 import { STAGE } from '../data/recruiting-labels';
@@ -11,7 +12,7 @@ import { interviewWhen, isPast, MY_DAY_EMPTY, myDaySummary, stageAge } from './m
 
 /**
  * «Mi día» (PLAN D142, audit §9 #12: R-3, R-23): the recruiter's start screen — today's and tomorrow's interviews (and those
- * waiting for a result), uploads to review, client comments without a reply, candidates stalled for 5 days or more, and Apto
+ * waiting for a result), uploads to review, client comments without a reply, the client's answers about Apto candidates (D145), candidates stalled for 5 days or more, and Apto
  * without the client-transfer consent (D129). Every row opens the screen and tab where the work is done. An Administrador
  * covering a recruiter sees hers (the API scopes it by X-Acting-For).
  */
@@ -101,6 +102,28 @@ import { interviewWhen, isPast, MY_DAY_EMPTY, myDaySummary, stageAge } from './m
               </a>
             } @empty {
               <p class="list-empty">{{ empty.comments }}</p>
+            }
+          </section>
+
+          <!-- PLAN D145: what the client answered in the portal and nobody acted on yet. -->
+          <section class="list-card" aria-labelledby="h-responses">
+            <h2 id="h-responses"><mat-icon fontSet="material-symbols-outlined">thumbs_up_down</mat-icon>Respuestas del cliente
+              <span class="count">{{ d.clientResponses.length }}</span></h2>
+            <p class="hint muted">Quedan aquí hasta que muevas al candidato o programes una entrevista.</p>
+            @for (r of d.clientResponses; track r.candidateId) {
+              <a class="row" [routerLink]="['/mis-candidatos', r.candidateId]">
+                <span class="grow">
+                  <strong>{{ r.candidateName }}</strong>
+                  <span class="muted line">{{ r.openingName }}</span>
+                  @if (r.detail) {
+                    <span class="line quote">«{{ r.detail }}»</span>
+                  }
+                  <span class="muted line">{{ r.at | timestamp }}</span>
+                </span>
+                <span class="pill" [class]="response[r.kind].tone">{{ response[r.kind].staff }}</span>
+              </a>
+            } @empty {
+              <p class="list-empty">{{ empty.responses }}</p>
             }
           </section>
 
@@ -231,6 +254,7 @@ export class MyDayPage {
   readonly day = inject(MyDayRepository).day();
   readonly covering = inject(CoverMode).active;
   readonly empty = MY_DAY_EMPTY;
+  readonly response = CLIENT_RESPONSE;
   readonly today = new Date().toLocaleDateString('es-MX', { timeZone: 'America/Monterrey', weekday: 'long', day: 'numeric', month: 'long' });
 
   readonly summary = computed(() => {
@@ -241,6 +265,7 @@ export class MyDayPage {
           awaiting: d.awaitingResult.length,
           documents: d.documentsToReview.length,
           comments: d.unansweredComments.length,
+          responses: d.clientResponses.length,
           stalled: d.stalled.length,
           authorization: d.pendingAuthorization.length,
         })

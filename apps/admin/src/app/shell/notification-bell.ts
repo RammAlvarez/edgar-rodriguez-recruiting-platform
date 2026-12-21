@@ -25,6 +25,7 @@ const ICON = {
   work_reassigned: 'swap_horiz',
   profile_completed: 'how_to_reg',
   unanswered_comments: 'mark_chat_unread',
+  client_response: 'thumbs_up_down',
 } as const;
 
 export interface NotificationDay {

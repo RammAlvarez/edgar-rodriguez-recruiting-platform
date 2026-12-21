@@ -36,6 +36,12 @@ public enum NotificationKind
     /// the digest email.
     /// </summary>
     UnansweredComments,
+
+    /// <summary>
+    /// The client answered about a presented candidate in the portal («Me interesa», «Agendar entrevista», «No me interesa»); told to
+    /// the vacante's líder and apoyo and the application's recruiter (PLAN D145).
+    /// </summary>
+    ClientResponse,
 }
 
 /// <summary>

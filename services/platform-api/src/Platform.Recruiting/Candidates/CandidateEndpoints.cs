@@ -109,11 +109,15 @@ public static class CandidateEndpoints
         var names = await OpeningQueries.DisplayNames(db, rows.Select(r => r.c.JobOpeningId).Distinct().ToList(), ct);
         var today = clock.Today();
         var authorized = await PrivacyNotices.TransferAuthorizedAsync(db, rows.Select(r => r.c.PersonId).Distinct().ToList(), ct);
+        var ids = rows.Select(r => r.c.Uid).ToList();
+        var responses = await Portal.ClientResponses.Current(db).Where(x => ids.Contains(x.CandidateId))
+            .ToDictionaryAsync(x => x.CandidateId, x => x.Kind, ct);
         return rows.Select(r => new CandidateListItemDto(r.c.Uid, r.c.PersonId, r.FullName,
             PersonText.Prose(r.FirstNames, r.LastNamePaternal, r.LastNameMaternal), r.MobilePhone, r.c.JobOpeningId,
             names[r.c.JobOpeningId], r.Client, r.c.RecruiterId, r.Recruiter, r.c.Source, r.c.Stage, r.c.IsSuitable, r.c.IsHired,
             r.c.CapturedAt, r.c.HiredAt, r.c.DaysInProcess(today), r.c.OfferedSalary, authorized.Contains(r.c.PersonId), r.Curp,
-            r.StageSince, Latest(r.StageSince, r.LastNote, r.LastInterview, r.LastEmail, r.LastUpload))).ToList();
+            r.StageSince, Latest(r.StageSince, r.LastNote, r.LastInterview, r.LastEmail, r.LastUpload),
+            responses.TryGetValue(r.c.Uid, out var kind) ? kind : null)).ToList();
     }
 
     private static DateTimeOffset? Latest(params DateTimeOffset?[] values) => values.Max();
@@ -135,7 +139,8 @@ public static class CandidateEndpoints
         return new CandidateDetailDto(c.Uid, PersonDto.From(person), o.Uid, name, o.ClientId, client, o.Status, o.DocumentTemplateId,
             c.RecruiterId, recruiter, c.Source, c.Stage, c.IsSuitable, c.IsHired, c.CapturedAt, c.HiredAt, c.DaysInProcess(clock.Today()),
             c.OfferedSalary, c.Comments, c.DiscardReason, PersonText.Prose(person.FirstNames, person.LastNamePaternal, person.LastNameMaternal),
-            (await PrivacyNotices.TransferAuthorizedAsync(db, [c.PersonId], ct)).Count > 0, c.ReferredBy, invited, null);
+            (await PrivacyNotices.TransferAuthorizedAsync(db, [c.PersonId], ct)).Count > 0, c.ReferredBy, invited, null,
+            (await Portal.ClientResponses.OfAsync(db, [c.Uid], ct))[c.Uid].ToList());
     }
 
     private static async Task<IResult> Create(CreateCandidateRequest r, DbContext db, RequestContext ctx, IClock clock,

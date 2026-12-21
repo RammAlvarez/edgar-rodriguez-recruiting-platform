@@ -8,18 +8,19 @@ import { DateKeyPipe, MoneyPipe, TimestampPipe } from '@platform/ui/pipes';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 import { ClientPortal, OPENING_STATUS, SOURCE, STAGE, type ClientCandidateDto } from '../data/portal';
+import { CandidateResponse } from './candidate-response';
 import { CommentThread } from './comment-thread';
 
 /**
  * Vacante detail of the portal (SPEC §4.6): the candidate list — before Apto only initials, fuente, etapa and fecha de
  * captura; from Apto the full name, sueldo ofrecido, fecha de entrevista and «Documentos validados: N %» (PLAN D114); once hired the fecha de
- * ingreso instead of the interview and documents (PLAN D105) — and the comment thread. From Apto, the name and the rest
+ * ingreso instead of the interview and documents (PLAN D105); the client's answer per candidate (D145) — and the comment thread. From Apto, the name and the rest
  * only once the candidate authorized it in the aviso de privacidad (PLAN D129): until then «Pendiente de autorización del
  * candidato», and a hire's fecha de ingreso.
  */
 @Component({
   selector: 'app-opening-detail',
-  imports: [RouterLink, MatButton, MatIcon, MatProgressBar, DateKeyPipe, MoneyPipe, TimestampPipe, CommentThread],
+  imports: [RouterLink, MatButton, MatIcon, MatProgressBar, DateKeyPipe, MoneyPipe, TimestampPipe, CommentThread, CandidateResponse],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -109,6 +110,10 @@ import { CommentThread } from './comment-thread';
                         }
                       </div>
                     }
+                    <!-- PLAN D145: «Me interesa · Agendar entrevista · No me interesa» about a candidate seen by name. -->
+                    @if (c.isIdentified) {
+                      <app-candidate-response [candidate]="c" [reasons]="d.responseReasons" [lead]="d.opening.leadRecruiterName" />
+                    }
                   </div>
                   <span class="pill" [class]="stageOf(c).tone">{{ stageOf(c).label }}</span>
                 </div>
@@ -122,7 +127,7 @@ import { CommentThread } from './comment-thread';
           </section>
           <section>
             <h2 class="section">Comentarios</h2>
-            <app-comment-thread />
+            <app-comment-thread [candidates]="identified(d.candidates)" [lead]="d.opening.leadRecruiterName" />
           </section>
         </div>
       }
@@ -225,6 +230,11 @@ export class OpeningDetail {
 
   sourceOf(c: ClientCandidateDto): string {
     return c.source ? SOURCE[c.source] : 'Sin fuente';
+  }
+
+  /** The candidates a comment may be about: those the client sees by name (PLAN D145). */
+  identified(list: readonly ClientCandidateDto[]): ClientCandidateDto[] {
+    return list.filter((c) => c.isIdentified);
   }
 
   percent(c: ClientCandidateDto): string {

@@ -127,6 +127,9 @@ public sealed class OpeningComment : IStamped
     public required string Body { get; set; }
     public bool VisibleToClient { get; set; } = true;
 
+    /// <summary>The candidate (application) of this vacante the message is about, if any (PLAN D145; «Sobre: …»).</summary>
+    public Guid? CandidateId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }

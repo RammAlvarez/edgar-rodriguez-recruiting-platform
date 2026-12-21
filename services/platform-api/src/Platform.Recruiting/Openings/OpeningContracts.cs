@@ -119,9 +119,12 @@ public sealed record OpeningEventDto(Guid Id, OpeningEventKind Kind, OpeningStat
     string? Reason, Guid? RecruiterId, string? RecruiterName, string? Author, DateTimeOffset OccurredAt, Guid? CandidateId,
     string? CandidateName);
 
-public sealed record OpeningCommentDto(Guid Id, string Body, string Author, bool VisibleToClient, DateTimeOffset CreatedAt);
+/// <summary>A message of the vacante's thread; <see cref="CandidateName"/>: the candidate it is about («Sobre: …», PLAN D145).</summary>
+public sealed record OpeningCommentDto(Guid Id, string Body, string Author, bool VisibleToClient, DateTimeOffset CreatedAt,
+    Guid? CandidateId = null, string? CandidateName = null);
 
-public sealed record OpeningCommentRequest(string Body, bool VisibleToClient);
+/// <summary><see cref="CandidateId"/>: optional, a candidate of this vacante (PLAN D145).</summary>
+public sealed record OpeningCommentRequest(string Body, bool VisibleToClient, Guid? CandidateId = null);
 
 public static class OpeningMessages
 {

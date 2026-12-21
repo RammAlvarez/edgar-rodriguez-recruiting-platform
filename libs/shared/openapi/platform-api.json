@@ -5461,6 +5461,77 @@
         }
       }
     },
+    "/v1/client-portal/candidates/{id}/response": {
+      "post": {
+        "tags": [
+          "Client portal"
+        ],
+        "operationId": "RespondToClientCandidate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientResponseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/client-portal/comments": {
       "get": {
         "tags": [
@@ -10625,6 +10696,15 @@
               "null",
               "string"
             ]
+          },
+          "clientResponses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ClientResponseDto"
+            }
           }
         }
       },
@@ -10782,6 +10862,16 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "clientResponse": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ClientResponseKind"
+              }
+            ]
           }
         }
       },
@@ -11400,6 +11490,20 @@
           "pendingAuthorization": {
             "type": "boolean",
             "default": false
+          },
+          "response": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ClientResponseDto"
+              }
+            ]
+          },
+          "canRespond": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -11438,6 +11542,19 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11449,6 +11566,36 @@
         "properties": {
           "body": {
             "type": "string"
+          },
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "ClientDeclinesDto": {
+        "required": [
+          "count",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FunnelReasonDto"
+            }
           }
         }
       },
@@ -11579,7 +11726,8 @@
         "required": [
           "opening",
           "candidates",
-          "terms"
+          "terms",
+          "responseReasons"
         ],
         "type": "object",
         "properties": {
@@ -11594,6 +11742,12 @@
           },
           "terms": {
             "$ref": "#/components/schemas/ClientOpeningTermsDto"
+          },
+          "responseReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -11880,6 +12034,105 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "ClientResponseDto": {
+        "required": [
+          "id",
+          "kind",
+          "reason",
+          "otherReason",
+          "preferredDates",
+          "notes",
+          "by",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ClientResponseKind"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "otherReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "preferredDates": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ClientResponseKind": {
+        "enum": [
+          "interested",
+          "interview_requested",
+          "not_interested"
+        ]
+      },
+      "ClientResponseRequest": {
+        "required": [
+          "kind",
+          "reason",
+          "otherReason",
+          "preferredDates",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ClientResponseKind"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "otherReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "preferredDates": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -14396,6 +14649,47 @@
           }
         }
       },
+      "MyDayClientResponseDto": {
+        "required": [
+          "candidateId",
+          "candidateName",
+          "openingId",
+          "openingName",
+          "kind",
+          "detail",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": "string"
+          },
+          "openingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "openingName": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ClientResponseKind"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "MyDayCommentDto": {
         "required": [
           "openingId",
@@ -14459,6 +14753,7 @@
           "awaitingResult",
           "documentsToReview",
           "unansweredComments",
+          "clientResponses",
           "stalled",
           "pendingAuthorization",
           "stalledDays"
@@ -14487,6 +14782,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MyDayCommentDto"
+            }
+          },
+          "clientResponses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyDayClientResponseDto"
             }
           },
           "stalled": {
@@ -14712,7 +15013,8 @@
           "opening_status_changed",
           "work_reassigned",
           "profile_completed",
-          "unanswered_comments"
+          "unanswered_comments",
+          "client_response"
         ]
       },
       "NotificationsDto": {
@@ -14764,6 +15066,19 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "candidateName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -14779,6 +15094,13 @@
           },
           "visibleToClient": {
             "type": "boolean"
+          },
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -19132,7 +19454,8 @@
         "required": [
           "filters",
           "stages",
-          "losses"
+          "losses",
+          "clientDeclines"
         ],
         "type": "object",
         "properties": {
@@ -19150,6 +19473,9 @@
             "items": {
               "$ref": "#/components/schemas/FunnelLossDto"
             }
+          },
+          "clientDeclines": {
+            "$ref": "#/components/schemas/ClientDeclinesDto"
           }
         }
       },

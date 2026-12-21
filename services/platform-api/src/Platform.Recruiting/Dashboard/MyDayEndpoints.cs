@@ -9,6 +9,7 @@ using Platform.Core.People;
 using Platform.Core.Privacy;
 using Platform.Recruiting.Candidates;
 using Platform.Recruiting.Openings;
+using Platform.Recruiting.Portal;
 
 namespace Platform.Recruiting.Dashboard;
 
@@ -23,12 +24,19 @@ public sealed record MyDayDocumentsDto(Guid CandidateId, string CandidateName, s
 /// <summary>A vacante whose last client comment has no reply.</summary>
 public sealed record MyDayCommentDto(Guid OpeningId, string OpeningName, string Body, DateTimeOffset At);
 
+/// <summary>
+/// A client's answer from the portal still waiting for the team (PLAN D145): <see cref="Detail"/> is the motivo, the preferred
+/// dates or the notes, as the bell says them.
+/// </summary>
+public sealed record MyDayClientResponseDto(Guid CandidateId, string CandidateName, Guid OpeningId, string OpeningName,
+    ClientResponseKind Kind, string? Detail, DateTimeOffset At);
+
 /// <summary>An open application, its stage and since when (days in the stage).</summary>
 public sealed record MyDayCandidateDto(Guid CandidateId, string CandidateName, Guid OpeningId, string OpeningName, CandidateStage Stage,
     int DaysInStage);
 
 /// <summary>
-/// «Mi día» (audit §9 #12, PLAN D142): the recruiter's work queue — each list already in the caller's scope, oldest first where
+/// «Mi día» (audit §9 #12, PLAN D142, D145): the recruiter's work queue — each list already in the caller's scope, oldest first where
 /// waiting matters.
 /// </summary>
 public sealed record MyDayDto(
@@ -36,6 +44,7 @@ public sealed record MyDayDto(
     IReadOnlyList<MyDayInterviewDto> AwaitingResult,
     IReadOnlyList<MyDayDocumentsDto> DocumentsToReview,
     IReadOnlyList<MyDayCommentDto> UnansweredComments,
+    IReadOnlyList<MyDayClientResponseDto> ClientResponses,
     IReadOnlyList<MyDayCandidateDto> Stalled,
     IReadOnlyList<MyDayCandidateDto> PendingAuthorization,
     int StalledDays);
@@ -126,14 +135,23 @@ public static class MyDayEndpoints
         var comments = await ClientComments.UnansweredAsync(db,
             RecruitingScope.Openings(db, ctx).Where(o => o.Status != OpeningStatus.Cancelled), ct);
 
+        // PLAN D145: the client's answers in force on an Apto that nobody has acted on since — no stage move, no interview created.
+        var answers = await ClientResponses.Current(db)
+            .Join(scope.Where(c => c.Stage == CandidateStage.Suitable), r => r.CandidateId, c => c.Uid, (r, c) => new { r, c.PersonId, c.JobOpeningId })
+            .Where(x => db.Set<JobOpening>().Any(o => o.Uid == x.JobOpeningId && o.Status != OpeningStatus.Cancelled))
+            .Where(x => !db.Set<CandidateStageChange>().Any(h => h.CandidateId == x.r.CandidateId && h.ChangedAt > x.r.CreatedAt))
+            .Where(x => !db.Set<Interview>().Any(i => i.CandidateId == x.r.CandidateId && i.CreatedAt > x.r.CreatedAt))
+            .OrderBy(x => x.r.CreatedAt).Take(Limit).AsNoTracking().ToListAsync(ct);
+
         // Names, once.
         var people = interviews.Select(i => i.PersonId).Concat(documents.Select(d => d.PersonId)).Concat(stalled.Select(s => s.PersonId))
-            .Concat(unauthorized.Select(u => u.PersonId)).Distinct().ToList();
+            .Concat(unauthorized.Select(u => u.PersonId)).Concat(answers.Select(a => a.PersonId)).Distinct().ToList();
         var names = await db.Set<Person>().Where(p => people.Contains(p.Uid))
             .Select(p => new { p.Uid, p.FirstNames, p.LastNamePaternal, p.LastNameMaternal }).AsNoTracking()
             .ToDictionaryAsync(p => p.Uid, p => PersonText.Prose(p.FirstNames, p.LastNamePaternal, p.LastNameMaternal), ct);
         var openingIds = interviews.Select(i => i.JobOpeningId).Concat(stages.Select(s => s.JobOpeningId))
-            .Concat(unauthorized.Select(u => u.JobOpeningId)).Concat(comments.Select(c => c.OpeningId)).Distinct().ToList();
+            .Concat(unauthorized.Select(u => u.JobOpeningId)).Concat(comments.Select(c => c.OpeningId))
+            .Concat(answers.Select(a => a.JobOpeningId)).Distinct().ToList();
         var openings = await OpeningQueries.DisplayNames(db, openingIds, ct);
         var interviewers = await UserNames.Of(db, interviews.Select(i => i.i.InterviewerId), ct);
         var contactIds = interviews.Select(i => i.i.ClientContactId).OfType<Guid>().Distinct().ToList();
@@ -164,6 +182,13 @@ public static class MyDayEndpoints
             interviews.Where(x => x.i.ScheduledAt < todayStart).Select(x => InterviewDto(x.i, x.PersonId, x.JobOpeningId)).Take(Limit).ToList(),
             toReview,
             comments.Take(Limit).Select(c => new MyDayCommentDto(c.OpeningId, openings.GetValueOrDefault(c.OpeningId) ?? "", c.Body, c.At)).ToList(),
+            answers.Select(a => new MyDayClientResponseDto(a.r.CandidateId, names.GetValueOrDefault(a.PersonId) ?? "", a.JobOpeningId,
+                openings.GetValueOrDefault(a.JobOpeningId) ?? "", a.r.Kind, a.r.Kind switch
+                {
+                    ClientResponseKind.NotInterested => ClientResponses.ReasonText(a.r.Reason, a.r.OtherReason),
+                    ClientResponseKind.InterviewRequested => a.r.PreferredDates ?? a.r.Notes,
+                    _ => a.r.Notes,
+                }, a.r.CreatedAt)).ToList(),
             stalled.Select(s => new MyDayCandidateDto(s.Uid, names.GetValueOrDefault(s.PersonId) ?? "", s.JobOpeningId,
                 openings.GetValueOrDefault(s.JobOpeningId) ?? "", s.Stage, Days(s.Since))).ToList(),
             unauthorized.Select(u => new MyDayCandidateDto(u.Uid, names.GetValueOrDefault(u.PersonId) ?? "", u.JobOpeningId,
