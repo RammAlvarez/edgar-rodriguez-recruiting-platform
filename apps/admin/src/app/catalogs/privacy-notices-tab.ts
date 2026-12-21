@@ -56,6 +56,12 @@ export function publishedSeed(audience: PrivacyAudience, id: string, draft: stri
   return { key: `${audience}:${id}`, body: draft };
 }
 
+/** The current version of `audience`, or null while the list still belongs to another audience (it is reloading). */
+export function currentOf(versions: readonly PrivacyNoticeVersionDto[] | undefined, audience: PrivacyAudience): PrivacyNoticeVersionDto | null {
+  const first = versions?.[0];
+  return first && first.audience === audience ? first : null;
+}
+
 /** «Instalación» for the versions the migrations seeded. */
 export function publishedBy(v: Pick<PrivacyNoticeVersionDto, 'publishedByName'>): string {
   return v.publishedByName ?? 'Instalación';
@@ -123,7 +129,7 @@ export function publishedBy(v: Pick<PrivacyNoticeVersionDto, 'publishedByName'>)
 
       <h3 class="section-title">Historial</h3>
       <div class="list-card">
-        @for (v of versions.value() ?? []; track v.id) {
+        @for (v of history(); track v.id) {
           <div class="version">
             <span><strong>Versión {{ v.version }}</strong> · {{ v.publishedAt | timestamp }} · {{ by(v) }}</span>
             <button matButton type="button" (click)="viewing.set(viewing() === v.id ? null : v.id)">{{ viewing() === v.id ? 'Ocultar' : 'Ver' }}</button>
@@ -189,7 +195,9 @@ export class PrivacyNoticesTab {
   readonly max = MAX_BODY;
   readonly audience = signal<PrivacyAudience>('candidate');
   readonly versions = this.repo.versions(() => this.audience());
-  readonly current = computed(() => this.versions.value()?.[0] ?? null);
+  /** Only a version of the selected audience: while another audience reloads, the previous list must not fill the editor. */
+  readonly current = computed(() => currentOf(this.versions.value(), this.audience()));
+  readonly history = computed(() => (this.versions.value() ?? []).filter((v) => v.audience === this.audience()));
   readonly draft = signal('');
   readonly preview = signal(false);
   readonly viewing = signal<string | null>(null);

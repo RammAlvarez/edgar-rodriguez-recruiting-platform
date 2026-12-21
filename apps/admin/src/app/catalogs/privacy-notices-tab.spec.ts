@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hasPlaceholders } from '@platform/ui';
-import { MAX_BODY, publishConfirmation, publishedBy, publishedSeed, reseedDraft } from './privacy-notices-tab';
+import { MAX_BODY, currentOf, publishConfirmation, publishedBy, publishedSeed, reseedDraft } from './privacy-notices-tab';
 
 describe('Avisos de privacidad (PLAN D128)', () => {
   it('confirms a new version naming who must accept again', () => {
@@ -42,5 +42,13 @@ describe('Avisos de privacidad (PLAN D128)', () => {
     expect(reseedDraft(seeded, 'Texto mío', { key: 'candidate:3', body: 'Texto 3' })).toBe('Texto 3');
     // Edited since publishing: the edits stay.
     expect(reseedDraft(seeded, 'Texto mío, otra vez', { key: 'candidate:3', body: 'Texto 3' })).toBeNull();
+  });
+
+  it('ignores versions of the other audience while the list reloads (its text never fills the editor)', () => {
+    const v = (audience: 'candidate' | 'client', id: string) =>
+      ({ id, audience, version: 1, publishedAt: new Date(), publishedByName: null, body: id }) as const;
+    expect(currentOf([v('candidate', 'c1')], 'client')).toBeNull();
+    expect(currentOf([v('client', 'k1')], 'client')?.id).toBe('k1');
+    expect(currentOf(undefined, 'client')).toBeNull();
   });
 });
