@@ -41,7 +41,7 @@ export const routes: Routes = [
     loadComponent: () => import('@platform/ui/top-nav-shell').then((m) => m.TopNavShell),
     canActivate: [signedInGuard, accessGuard(['candidate'])],
     canActivateChild: [privacyAcceptedGuard],
-    data: { title: 'Mi postulación', items: NAV, menuLinks: MENU, refreshButton: false },
+    data: { title: 'Mi postulación', items: NAV, menuLinks: MENU },
     children: [
       { path: '', pathMatch: 'full', redirectTo: NAV[0].path },
       { path: 'perfil', loadComponent: () => import('./profile/profile-page').then((m) => m.ProfilePage), title: 'Mi perfil' },

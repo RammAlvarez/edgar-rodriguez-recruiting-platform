@@ -9,7 +9,6 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { BrandLogo } from './brand-logo';
 import { API_CLIENT } from './api';
-import { RefreshButton } from './refresh-button';
 import { refreshOnFocus } from './refresh-on-focus';
 import { Session } from './session';
 import { ThemePicker } from './theme';
@@ -24,7 +23,7 @@ export interface TopNavItem {
 /** Mobile-first shell of the candidates and clients apps: a toolbar and 2–3 top tabs (prototype "simple top navigation"). */
 @Component({
   selector: 'ui-top-nav-shell',
-  imports: [NgComponentOutlet, BrandLogo, RouterOutlet, RouterLink, RouterLinkActive, MatToolbar, MatTabNav, MatTabLink, MatTabNavPanel, MatIconButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, MatTooltip, RefreshButton, ThemePicker],
+  imports: [NgComponentOutlet, BrandLogo, RouterOutlet, RouterLink, RouterLinkActive, MatToolbar, MatTabNav, MatTabLink, MatTabNavPanel, MatIconButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, MatTooltip, ThemePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host { display: flex; flex-direction: column; min-height: 100%; }
@@ -45,9 +44,6 @@ export interface TopNavItem {
     <mat-toolbar class="toolbar">
       <ui-brand-logo class="brand" variant="mark" />
       <span class="title">{{ title() }}</span>
-      @if (refreshButton() !== false) {
-        <ui-refresh-button />
-      }
       <button matIconButton type="button" [matMenuTriggerFor]="menu" aria-label="Cuenta" matTooltip="Cuenta">
         <mat-icon fontSet="material-symbols-outlined">account_circle</mat-icon>
       </button>
@@ -91,7 +87,7 @@ export class TopNavShell {
   private readonly router = inject(Router);
 
   constructor() {
-    // Audit E-14: back to the front, the data is fetched again (no realtime, D39).
+    // Audit E-14: back to the front, the data is fetched again (no realtime, D39); these apps have no «Actualizar».
     const api = inject(API_CLIENT);
     const stop = refreshOnFocus(inject(DOCUMENT), () => api.cache.refreshAll());
     inject(DestroyRef).onDestroy(stop);
@@ -99,8 +95,6 @@ export class TopNavShell {
 
   readonly title = input.required<string>();
   readonly items = input.required<readonly TopNavItem[]>();
-  /** Route data `refreshButton: false` hides «Actualizar»: the data is fetched again on coming back to the front anyway. */
-  readonly refreshButton = input<boolean>();
   /** Extra entries of the account menu (route data `menuLinks`), e.g. «Aviso de privacidad» (PLAN D130). */
   readonly menuLinks = input<readonly TopNavItem[]>([]);
   /** A component for the account menu, loaded lazily (route data `menuExtra`), e.g. «Recibir resumen diario» (PLAN D146). */

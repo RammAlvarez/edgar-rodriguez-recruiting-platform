@@ -121,7 +121,7 @@ test('HU-K2 · Ver mis vacantes (Cliente)', async ({ page, demo }) => {
 
   const k = await portalHeb(demo);
   await paso(k, 'Mis vacantes muestra solo las vacantes de HEB marcadas como visibles: «Cajero» no aparece');
-  await actualizar(k);
+  await k.reload();
   const tarjeta = k.locator('a.card').filter({ hasText: VACANTE.puesto });
   await expect(tarjeta).toBeVisible();
   await expect(k.locator('a.card').filter({ hasText: 'Cajero' })).toHaveCount(0);
@@ -201,7 +201,7 @@ test('HU-R8 · Presentar al candidato: Apto', async ({ demo }) => {
 test('HU-K3 · Ver candidatos con privacidad: desde Apto', async ({ demo }) => {
   const k = await portalHeb(demo);
   await paso(k, 'Juan autorizó compartir sus datos (HU-C1): desde Apto el cliente ve su nombre, el resumen de Mónica, el sueldo ofrecido, la entrevista y el % de documentos validados');
-  await actualizar(k);
+  await k.reload();
   const juan = k.locator('.candidate').filter({ hasText: JUAN.prosa });
   await expect(juan).toBeVisible();
   await expect(juan).toContainText(RESUMEN_JUAN);
@@ -288,7 +288,7 @@ test('HU-R7 · Responder al cliente', async ({ demo }) => {
 
   const k = await portalHeb(demo);
   await paso(k, 'La respuesta aparece en el portal del cliente');
-  await actualizar(k);
+  await k.reload();
   await expect(k.locator('.message').filter({ hasText: 'Juan confirmó' })).toBeVisible();
   await nota(k, 'Gabriela ya tiene la respuesta, sin llamar ✓');
 });

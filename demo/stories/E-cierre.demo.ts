@@ -123,7 +123,7 @@ test('HU-K5 · Ver la vacante cubierta (Cliente)', async ({ demo }) => {
   const k = await portalHeb(demo);
   await paso(k, 'Tras las dos contrataciones, el cliente ve la vacante Cubierta, 2 de 2');
   if (!k.url().endsWith('/vacantes')) await click(k.getByRole('link', { name: 'Mis vacantes' }).first());
-  await actualizar(k);
+  await k.reload();
   const tarjeta = k.locator('a.card').filter({ hasText: VACANTE.puesto });
   await expect(tarjeta).toContainText('Cubierta');
   await expect(tarjeta).toContainText('2 de 2 contratados');
