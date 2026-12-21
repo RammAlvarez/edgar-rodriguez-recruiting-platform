@@ -142,7 +142,7 @@ import { providePlatformSelect } from '@platform/ui/select-config';
             </td>
           </ng-container>
           <ng-container matColumnDef="days">
-            <th mat-header-cell mat-sort-header="days" *matHeaderCellDef class="num">Días de proceso</th>
+            <th mat-header-cell mat-sort-header="days" *matHeaderCellDef class="num" matTooltip="Días en proceso">Días</th>
             <td mat-cell *matCellDef="let c" class="num">{{ c.daysInProcess | days }}</td>
           </ng-container>
           <ng-container matColumnDef="stageAge">
