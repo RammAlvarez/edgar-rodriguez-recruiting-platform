@@ -23,9 +23,10 @@ public sealed record ValidateDocumentRequest(DocumentStatus? SeenStatus, DateOnl
 /// <summary>«Rechazar»; <see cref="SeenStatus"/> as in <see cref="ValidateDocumentRequest"/>, required (PLAN D116).</summary>
 /// <summary>
 /// <see cref="ReasonId"/>: a motivo of «Motivos de rechazo de documento» (PLAN D147); with «Otro», <see cref="Reason"/> is the text the
-/// person reads. Without <see cref="ReasonId"/> the text alone is kept, as before.
+/// person reads. Without <see cref="ReasonId"/> the text alone is kept, as before. <see cref="Note"/>: with any other motivo, an
+/// optional line the person reads after it («Vencido: tiene más de 3 meses», PLAN D155).
 /// </summary>
-public sealed record RejectDocumentRequest(string? Reason, DocumentStatus? SeenStatus = null, Guid? ReasonId = null);
+public sealed record RejectDocumentRequest(string? Reason, DocumentStatus? SeenStatus = null, Guid? ReasonId = null, string? Note = null);
 
 /// <summary>
 /// A document version. <see cref="Status"/> is the stored one, except that a delivered or validated document past its
@@ -157,6 +158,7 @@ internal sealed class RejectDocumentRequestValidator : AbstractValidator<RejectD
     {
         RuleFor(r => r.Reason).NotEmpty().When(r => r.ReasonId is null).WithMessage("Indica el motivo del rechazo; la persona lo verá.");
         RuleFor(r => r.Reason).MaximumLength(300).WithMessage("Admite hasta 300 caracteres.");
+        RuleFor(r => r.Note).MaximumLength(150).WithMessage("Admite hasta 150 caracteres.");
         RuleFor(r => r.SeenStatus).NotNull().WithMessage(DocumentEndpoints.SeenStatusRequired);
     }
 }

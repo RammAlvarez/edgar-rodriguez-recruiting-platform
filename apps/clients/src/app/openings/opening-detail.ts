@@ -7,10 +7,10 @@ import { daysText } from '@platform/shared';
 import { DateKeyPipe, MoneyPipe, TimestampPipe } from '@platform/ui/pipes';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-import { ClientPortal, OPENING_STATUS, SOURCE, STAGE, type ClientCandidateDto } from '../data/portal';
+import { ClientPortal, OPENING_STATUS, STAGE, type ClientCandidateDto } from '../data/portal';
 import { CandidateResponse } from './candidate-response';
 import { CommentThread } from './comment-thread';
-import { missingDocumentsText } from './news';
+import { interviewLabel, missingDocumentsText, openForText } from './news';
 
 /**
  * Vacante detail of the portal (SPEC §4.6): the candidate list — before Apto only initials, fuente, etapa and fecha de
@@ -38,7 +38,7 @@ import { missingDocumentsText } from './news';
         <header class="page-header">
           <h1>
             {{ d.opening.displayName }}
-            <span class="subtitle">Solicitada el {{ d.opening.requestedAt | dateKey }} · {{ days(d.opening.daysOpen) }} abierta</span>
+            <span class="subtitle">Solicitada el {{ d.opening.requestedAt | dateKey }} · {{ openFor(d.opening.status, days(d.opening.daysOpen)) }}</span>
           </h1>
           <span class="pill" [class]="statusOf(d.opening.status).tone">{{ statusOf(d.opening.status).label }}</span>
         </header>
@@ -82,12 +82,14 @@ import { missingDocumentsText } from './news';
                       {{ c.name }}
                       <!-- PLAN D146: presented since the last visit (kept while the page is open). -->
                       @if (isNew(c)) {
-                        <span class="pill positive">Nuevo para ti</span>
+                        <span class="pill positive">Sin revisar</span>
                       }
                     </div>
-                    <div class="muted">
-                      {{ sourceOf(c) }} · capturado el {{ c.capturedAt | dateKey }}
-                    </div>
+                    <div class="muted">Capturado el {{ c.capturedAt | dateKey }}</div>
+                    <!-- PLAN D154 (UX inspection CL2): what the recruiter tells the client about a candidate seen by name. -->
+                    @if (c.isIdentified && c.summary) {
+                      <p class="summary">{{ c.summary }}</p>
+                    }
                     @if (c.isIdentified && c.stage === 'hired') {
                       <div class="facts">
                         @if (c.hiredAt) {
@@ -113,7 +115,7 @@ import { missingDocumentsText } from './news';
                           <span>Sueldo ofrecido: <strong>{{ c.offeredSalary | money: true }}</strong></span>
                         }
                         @if (c.interviewAt) {
-                          <span>Entrevista: <strong>{{ c.interviewAt | timestamp }}</strong></span>
+                          <span>{{ interviewLabel(c.interviewAt) }} <strong>{{ c.interviewAt | timestamp }}</strong></span>
                         }
                         @if (c.documentsCompleteness !== null) {
                           <span>Documentos validados: <strong>{{ percent(c) }} %</strong></span>
@@ -214,6 +216,10 @@ import { missingDocumentsText } from './news';
         gap: 4px 16px;
         margin-top: 4px;
       }
+      .summary {
+        margin: 6px 0 0;
+        white-space: pre-line;
+      }
     }
     .note {
       margin-top: 8px;
@@ -260,9 +266,8 @@ export class OpeningDetail {
     return missingDocumentsText(c.missingDocuments);
   }
 
-  sourceOf(c: ClientCandidateDto): string {
-    return c.source ? SOURCE[c.source] : 'Sin fuente';
-  }
+  readonly openFor = openForText;
+  readonly interviewLabel = (at: string | Date) => interviewLabel(at);
 
   /** The candidates a comment may be about: those the client sees by name (PLAN D145). */
   identified(list: readonly ClientCandidateDto[]): ClientCandidateDto[] {

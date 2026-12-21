@@ -13,7 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { matchesSearch } from '@platform/shared';
 import { MoneyPipe, openSidePanel, type SortValue, TimestampPipe, UiPager, UiPhone, urlPager } from '@platform/ui';
 import type { CandidateDetailDto, CandidateListItemDto } from '../data/api-types';
-import { SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
+import { STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
 import { CandidatesRepository, OpeningsRepository } from '../data/recruiting-repositories';
 import { CoverMode } from '../shell/cover-mode';
 import { candidatesEmpty, newCandidateBlocked } from '../shell/empty-states';
@@ -265,7 +265,7 @@ export class CandidatesPage {
   }
 
   sourceOf(c: CandidateListItemDto): string {
-    return c.source ? SOURCE[c.source] : '—';
+    return c.source ?? '—';
   }
 
   go(id: string): void {

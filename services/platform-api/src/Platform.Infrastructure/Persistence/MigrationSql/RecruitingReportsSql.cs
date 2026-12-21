@@ -207,4 +207,52 @@ public static class RecruitingReportsSql
         UPDATE platform.candidates SET hire_from_history = true
         WHERE stage = 'hired' AND start_confirmed_at IS NULL;
         """;
+
+    private const string SourceViews = """
+        CREATE VIEW platform.stage_funnel AS
+        SELECT h.candidate_id, c.job_opening_id, o.client_id, c.recruiter_id, c.source, h.to_stage AS stage, h.changed_at, h.note,
+               lead(h.to_stage)   OVER w AS next_stage,
+               lead(h.changed_at) OVER w AS next_changed_at
+        FROM platform.candidate_stage_history h
+        JOIN platform.candidates c ON c.uid = h.candidate_id
+        JOIN platform.job_openings o ON o.uid = c.job_opening_id
+        WINDOW w AS (PARTITION BY h.candidate_id ORDER BY h.changed_at, h.id);
+
+        CREATE VIEW platform.source_effectiveness AS
+        SELECT c.uid AS candidate_id, c.source, o.client_id, c.recruiter_id, c.captured_at, c.is_suitable, c.is_hired,
+               c.hire_decided_on - c.captured_at AS days_to_hire,
+               (c.is_suitable OR EXISTS (SELECT 1 FROM platform.candidate_stage_history h
+                                         WHERE h.candidate_id = c.uid AND h.to_stage IN ('suitable', 'hired'))) IS TRUE AS reached_suitable,
+               c.hired_at - c.captured_at AS days_to_start
+        FROM platform.candidates c JOIN platform.job_openings o ON o.uid = c.job_opening_id;
+        """;
+
+    private const string SourceNames = """
+        CASE source::text WHEN 'facebook' THEN 'Facebook' WHEN 'linkedin' THEN 'LinkedIn' WHEN 'whatsapp' THEN 'WhatsApp'
+                       WHEN 'referral' THEN 'Referido' WHEN 'job_board' THEN 'Bolsa de trabajo' WHEN 'other' THEN 'Otro' END
+        """;
+
+    /// <summary>
+    /// PLAN D153 (UX inspection R7): «Fuente» becomes a catalog. The two report views that read <c>candidates.source</c> are
+    /// dropped, the column (and the person's) turns from the enum into the fuente's name, and the views come back unchanged.
+    /// </summary>
+    public static readonly string SourceAsTextUp = $"""
+        DROP VIEW platform.source_effectiveness;
+        DROP VIEW platform.stage_funnel;
+        ALTER TABLE platform.candidates ALTER COLUMN source TYPE character varying(80) USING ({SourceNames});
+        ALTER TABLE platform.people ALTER COLUMN source TYPE character varying(80) USING ({SourceNames});
+        {SourceViews}
+        """;
+
+    /// <summary>Back to the enum: a name that is not one of the six former fuentes becomes «other».</summary>
+    public static readonly string SourceAsTextDown = """
+        DROP VIEW platform.source_effectiveness;
+        DROP VIEW platform.stage_funnel;
+        ALTER TABLE platform.candidates ALTER COLUMN source TYPE platform.candidate_source USING (CASE WHEN source IS NULL THEN NULL
+            WHEN source = 'Facebook' THEN 'facebook' WHEN source = 'LinkedIn' THEN 'linkedin' WHEN source = 'WhatsApp' THEN 'whatsapp'
+            WHEN source = 'Referido' THEN 'referral' WHEN source = 'Bolsa de trabajo' THEN 'job_board' ELSE 'other' END)::platform.candidate_source;
+        ALTER TABLE platform.people ALTER COLUMN source TYPE platform.candidate_source USING (CASE WHEN source IS NULL THEN NULL
+            WHEN source = 'Facebook' THEN 'facebook' WHEN source = 'LinkedIn' THEN 'linkedin' WHEN source = 'WhatsApp' THEN 'whatsapp'
+            WHEN source = 'Referido' THEN 'referral' WHEN source = 'Bolsa de trabajo' THEN 'job_board' ELSE 'other' END)::platform.candidate_source;
+        """ + SourceViews;
 }

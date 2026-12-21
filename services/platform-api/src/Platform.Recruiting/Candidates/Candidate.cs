@@ -38,7 +38,17 @@ public sealed class Candidate : IStamped
     public Guid PersonId { get; set; }
     public Guid JobOpeningId { get; set; }
     public Guid? RecruiterId { get; set; }
-    public CandidateSource? Source { get; set; }
+    /// <summary>«Fuente»: a name of «Fuentes de reclutamiento» (PLAN D153), kept as text so later catalog edits never rewrite it.</summary>
+    public string? Source { get; set; }
+
+    /// <summary>What «Otro» was, as the recruiter typed it (PLAN D153).</summary>
+    public string? SourceDetail { get; set; }
+
+    /// <summary>
+    /// «Resumen para el cliente» (PLAN D154, UX inspection CL2): a few lines the recruiter writes for the client about this
+    /// candidate (experience, availability). The portal shows it only with the name: from Apto and with the candidate's consent.
+    /// </summary>
+    public string? ClientSummary { get; set; }
     public CandidateStage Stage { get; set; } = CandidateStage.New;
     public bool? IsSuitable { get; set; }
     public bool IsHired { get; set; }

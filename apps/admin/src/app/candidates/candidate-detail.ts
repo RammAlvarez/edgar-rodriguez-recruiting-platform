@@ -14,7 +14,7 @@ import { NO_SHOW_BODY, startDue } from './start-check';
 import { DocumentReview } from './document-review';
 import { DocumentChecklist, type ChecklistDocument, type ChecklistItem } from '@platform/ui/document-checklist';
 import type { CandidateDetailDto, InterviewDto, NoteDto, TimelineEntryDto } from '../data/api-types';
-import { OUTCOME, SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
+import { OUTCOME, sourceText, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
 import { CandidatesRepository, PeopleRepository } from '../data/recruiting-repositories';
 import { InterviewFlow } from './interview-flow';
 import { interviewerLabel } from './interview-panel';
@@ -25,6 +25,7 @@ import { pendingAuthorization, StageMove } from './stage-move';
 import { DaysPipe } from '../data/days';
 import { CLIENT_RESPONSE, clientResponseDetail } from '@platform/shared';
 import { urlTab } from '../shell/tab-param';
+import { prompt } from '../openings/prompt-dialog';
 
 /**
  * «Perfil del candidato» (SPEC §4.2, ARCHITECTURE §9 2b): header with name, vacante, etapa, reclutador; left column
@@ -155,7 +156,7 @@ import { urlTab } from '../shell/tab-param';
                 <dt>RFC</dt><dd class="mono">{{ c.person.rfc ?? '—' }}</dd>
                 <dt>NSS</dt><dd class="mono">{{ c.person.nss ?? '—' }}</dd>
                 <dt>Fecha de nacimiento</dt><dd>{{ (c.person.birthDate | dateKey) || '—' }}</dd>
-                <dt>Fuente</dt><dd>{{ c.source ? source[c.source] : '—' }}</dd>
+                <dt>Fuente</dt><dd>{{ sourceText(c) }}</dd>
                 @if (c.referredBy) {
                   <dt>Referido por</dt><dd>{{ c.referredBy }}</dd>
                 }
@@ -167,11 +168,25 @@ import { urlTab } from '../shell/tab-param';
                 }
               </dl>
             </section>
+            <!-- PLAN D154 (UX inspection CL2): the lines the client reads next to the name, from Apto and with consent. -->
+            <section class="card">
+              <div class="card-header">
+                <h2>Resumen para el cliente</h2>
+                <button matButton type="button" (click)="editSummary(c)">
+                  <mat-icon fontSet="material-symbols-outlined">edit</mat-icon>{{ c.clientSummary ? 'Editar' : 'Escribir' }}
+                </button>
+              </div>
+              @if (c.clientSummary) {
+                <p class="summary">{{ c.clientSummary }}</p>
+              } @else {
+                <p class="muted">Sin resumen. Escribe en pocas líneas su experiencia y disponibilidad: el cliente lo verá junto a su nombre.</p>
+              }
+            </section>
             @if (others.value()?.length) {
               <app-other-applications [applications]="others.value()!" [base]="base" />
             }
             <section class="card">
-              <div class="card-header"><h2>Notas</h2></div>
+              <div class="card-header"><h2>Notas internas</h2><span class="muted">Solo las ve el equipo</span></div>
               <app-note-editor #editor [busy]="savingNote()" (saved)="saveNote(c, $event)" (cancelled)="editingNote.set(null)" />
               <div class="notes">
                 @for (n of notes.value() ?? []; track n.id) {
@@ -214,11 +229,18 @@ import { urlTab } from '../shell/tab-param';
                       <mat-icon fontSet="material-symbols-outlined" class="muted">event</mat-icon>
                       <div class="grow">
                         <div class="title">{{ i.scheduledAt | timestamp }}</div>
-                        <div class="muted">{{ interviewerOf(i) }} · {{ i.location ?? 'Sin lugar' }}</div>
+                        <div class="muted">{{ interviewerOf(i) }}@if (i.location) { · {{ i.location }} }</div>
+                        <!-- UX inspection R20: what was noted when scheduling (internal). -->
+                        @if (i.notes) {
+                          <div class="muted interview-notes">{{ i.notes }}</div>
+                        }
                       </div>
                       @if (awaitingOutcome(i)) {
-                        <!-- A past interview still «Pendiente»: the way to record what happened (D106). -->
-                        <button matButton="tonal" type="button" (click)="$event.stopPropagation(); interview(c, i)">Marcar resultado</button>
+                        <!-- A past interview still «Pendiente»: the result in place (UX inspection T3, PLAN D155). -->
+                        <span class="result-actions">
+                          <button matButton="tonal" type="button" (click)="$event.stopPropagation(); record(c, i, 'attended')">Asistió</button>
+                          <button matButton type="button" (click)="$event.stopPropagation(); record(c, i, 'no_show')">No se presentó</button>
+                        </span>
                       } @else {
                         <span class="pill" [class.positive]="i.outcome === 'attended'" [class.negative]="i.outcome === 'no_show'">
                           {{ outcome[i.outcome] }}
@@ -250,6 +272,19 @@ import { urlTab } from '../shell/tab-param';
     </div>
   `,
   styles: `
+    .summary {
+      margin: 0;
+      white-space: pre-line;
+    }
+    .interview-notes {
+      white-space: pre-line;
+      font: var(--mat-sys-body-small);
+    }
+    .result-actions {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
     .consent-chip {
       margin: -16px 0 16px;
     }
@@ -369,6 +404,7 @@ export class CandidateDetail {
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   private readonly repo = inject(CandidatesRepository);
+  readonly sourceText = sourceText;
   private readonly people = inject(PeopleRepository);
   private readonly review = inject(DocumentReview);
   readonly stageMove = inject(StageMove);
@@ -395,7 +431,6 @@ export class CandidateDetail {
 
   private readonly editor = viewChild<NoteEditor>('editor');
   readonly allStages = STAGES;
-  readonly source = SOURCE;
   readonly outcome = OUTCOME;
   readonly savingNote = signal(false);
   readonly editingNote = signal<string | null>(null);
@@ -444,6 +479,28 @@ export class CandidateDetail {
     return i.outcome === 'pending' && new Date(i.scheduledAt).getTime() < Date.now();
   }
 
+  async editSummary(c: CandidateDetailDto): Promise<void> {
+    const text = await prompt(this.dialog, {
+      title: `Resumen para el cliente de ${c.displayName}`,
+      body: 'El cliente lo verá junto al nombre cuando el candidato sea Apto y haya autorizado compartir sus datos.',
+      label: 'Resumen',
+      hint: 'Por ejemplo: 3 años como cajero en tienda de autoservicio; disponible para turno mixto.',
+      confirm: 'Guardar',
+      kind: 'text',
+      initial: c.clientSummary ?? '',
+      optional: true,
+      rows: 5,
+      maxLength: 500,
+    });
+    if (text === null) return;
+    try {
+      await this.repo.setClientSummary(c.id, text || null);
+      this.snack.open(text ? 'Resumen guardado' : 'Resumen borrado', undefined, { duration: 4000 });
+    } catch (e) {
+      this.snack.open(apiMessage(e, 'No se pudo guardar el resumen.'), undefined, { duration: 6000 });
+    }
+  }
+
   editPerson(c: CandidateDetailDto): void {
     openSidePanel<PersonPanel, PersonPanelData>(this.dialog, PersonPanel, { person: c.person });
   }
@@ -454,6 +511,10 @@ export class CandidateDetail {
   }
 
   readonly interviewerOf = interviewerLabel;
+
+  record(c: CandidateDetailDto, i: InterviewDto, outcome: 'attended' | 'no_show'): void {
+    void this.flow.recordResult(c.id, i.id, outcome);
+  }
 
   editNote(n: NoteDto): void {
     this.editingNote.set(n.id);

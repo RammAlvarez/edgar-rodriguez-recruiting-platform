@@ -215,15 +215,17 @@ public sealed class RecruitingReportTests(ApiFactory factory) : ApiTest(factory)
         await Arrange();
         var sources = (await Get($"sources?{Range}")).GetProperty("sources").EnumerateArray().ToList();
 
-        var facebook = sources.Single(s => s.GetProperty("source").GetString() == "facebook");
+        var facebook = sources.Single(s => s.GetProperty("source").GetString() == "Facebook");
         Assert.Equal((5, 2, 2), (facebook.GetProperty("candidates").GetInt32(), facebook.GetProperty("presented").GetInt32(), facebook.GetProperty("hired").GetInt32()));
         Assert.Equal(1.00m, Dec(facebook, "conversion"));
         Assert.Equal(0.0m, Dec(facebook, "avgDaysToHire")); // captured and hired today
         Assert.Equal(0.0m, Dec(facebook, "avgDaysToStart"));
-        var whatsapp = sources.Single(s => s.GetProperty("source").GetString() == "whatsapp");
+        var whatsapp = sources.Single(s => s.GetProperty("source").GetString() == "WhatsApp");
         Assert.Equal(0.00m, Dec(whatsapp, "conversion"));
-        Assert.Equal("facebook", sources[0].GetProperty("source").GetString());
-        Assert.Equal(6, sources.Count); // the six fuentes, none «Sin fuente»
+        Assert.Equal("Facebook", sources[0].GetProperty("source").GetString());
+        // PLAN D153: every active fuente of the catalog (the ten seeded), none «Sin fuente».
+        Assert.Equal(10, sources.Count);
+        Assert.Contains(sources, s => s.GetProperty("source").GetString() == "Volanteo");
     }
 
     [Fact]

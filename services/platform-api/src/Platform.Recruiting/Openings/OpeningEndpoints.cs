@@ -114,7 +114,7 @@ public static class OpeningEndpoints
         g.MapGet("/{id:guid}/comments", Comments).WithName("ListOpeningComments").Produces<List<OpeningCommentDto>>()
             .ProducesProblem(StatusCodes.Status404NotFound).RequireAccess(RecruitingScope.Staff);
         g.MapPost("/{id:guid}/comments", PostComment).WithName("PostOpeningComment").Validate<OpeningCommentRequest>()
-            .Produces<OpeningCommentDto>().ProducesProblem(StatusCodes.Status404NotFound).Invalidates(Tag)
+            .Produces<OpeningCommentDto>().ProducesProblem(StatusCodes.Status404NotFound).Invalidates(Tag, Platform.Core.Notifications.NotificationEndpoints.Tag)
             .RequireAccess(RecruitingScope.Staff);
 
         return v1;
@@ -340,7 +340,7 @@ public static class OpeningEndpoints
     }
 
     private static async Task<IResult> PostComment(Guid id, OpeningCommentRequest r, DbContext db, RequestContext ctx,
-        CancellationToken ct)
+        IClock clock, CancellationToken ct)
     {
         if (!await RecruitingScope.Openings(db, ctx).AnyAsync(o => o.Uid == id, ct))
             return ApiResults.NotFound(RecruitingScope.OpeningNotFound);
@@ -364,6 +364,12 @@ public static class OpeningEndpoints
             comment.CandidateId, comment.CandidateId is { } who ? candidates.GetValueOrDefault(who) : null);
         if (!comment.VisibleToClient)
             return TypedResults.Ok(dto);
+        // PLAN D155 (UX inspection R24): a reply the client sees answers the client's comments on this vacante; their bells are read.
+        var answered = await db.Set<OpeningComment>().Where(c => c.JobOpeningId == id && c.CreatedAt <= comment.CreatedAt)
+            .Select(c => "client-comment:" + c.Uid).ToListAsync(ct);
+        await db.Set<Platform.Core.Notifications.Notification>()
+            .Where(n => answered.Contains(n.DedupeKey) && n.ReadAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(n => n.ReadAt, clock.UtcNow), ct);
         // PLAN D146 (audit C-7): who will hear of the reply — the client's portal users in tomorrow's digest.
         var opening = await db.Set<JobOpening>().Where(o => o.Uid == id).Select(o => new { o.ClientId, o.VisibleToClient }).SingleAsync(ct);
         var sees = opening.VisibleToClient && await db.Set<Client>().AnyAsync(c => c.Uid == opening.ClientId && c.IsActive, ct);

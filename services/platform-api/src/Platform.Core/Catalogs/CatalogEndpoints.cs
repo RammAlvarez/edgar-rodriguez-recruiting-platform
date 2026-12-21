@@ -36,7 +36,9 @@ public static class CatalogEndpoints
                 (await db.Set<DocumentTemplate>().Include(t => t.Items).OrderBy(t => t.NameEs).ToListAsync(ct))
                     .Select(DocumentTemplateDto.From).ToList(),
                 (await db.Set<Reason>().OrderBy(r => r.Kind).ThenBy(r => r.SortOrder).ThenBy(r => r.NameEs).ToListAsync(ct))
-                    .Select(ReasonDto.From).ToList())))
+                    .Select(ReasonDto.From).ToList(),
+                (await db.Set<RecruitingSource>().OrderBy(s => s.SortOrder).ThenBy(s => s.NameEs).ToListAsync(ct))
+                    .Select(RecruitingSourceDto.From).ToList())))
             .WithName("GetCatalogs")
             .RequireAccess(AccessRule.ForRoles(UserRole.Administrator, UserRole.Recruiter));
 
@@ -49,6 +51,7 @@ public static class CatalogEndpoints
         MapDocumentTypes(g);
         MapDocumentTemplates(g);
         MapReasons(g);
+        RecruitingSources.Map(g, Edit, Tag);
         return v1;
     }
 

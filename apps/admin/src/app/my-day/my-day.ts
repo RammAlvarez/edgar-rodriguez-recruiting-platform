@@ -63,3 +63,18 @@ export function myDaySummary(counts: {
   ].filter(Boolean);
   return parts.length ? `Pendientes: ${parts.join(' · ')}.` : 'Todo al día. Revisa tus vacantes para capturar más candidatos.';
 }
+
+/**
+ * UX inspection R26: an interview's line in Mi día — the vacante, the place when there is one, and the interviewer only when it
+ * is not the signed-in user («Con el cliente» and colleagues are named).
+ */
+export function interviewLine(
+  i: { openingName: string; location?: string | null; interviewer?: string | null },
+  me: string | null,
+): string {
+  const parts = [i.openingName];
+  if (i.location) parts.push(i.location);
+  if (i.interviewer && i.interviewer !== me) parts.push(i.interviewer);
+  else if (!i.interviewer) parts.push('Sin entrevistador');
+  return parts.join(' · ');
+}

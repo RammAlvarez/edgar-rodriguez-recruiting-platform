@@ -8,6 +8,7 @@ export type ZoneDto = S['ZoneDto'];
 export type BankDto = S['BankDto'];
 export type DocumentTypeDto = S['DocumentTypeDto'];
 export type ReasonDto = S['ReasonDto'];
+export type RecruitingSourceDto = S['RecruitingSourceDto'];
 export type OtherApplicationDto = S['OtherApplicationDto'];
 export type CloseRemainingResultDto = S['CloseRemainingResultDto'];
 export type MyDayStartDto = S['MyDayStartDto'];

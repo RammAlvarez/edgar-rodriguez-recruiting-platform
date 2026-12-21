@@ -78,7 +78,7 @@ test('HU-A8 · Capturar el primer candidato (Administrador)', async ({ page, dem
   await paso(page, 'Fuente y sueldo ofrecido → Guardar');
   await opcion(p.getByRole('combobox', { name: 'Fuente' }), 'Referido');
   await fill(p.getByLabel('Sueldo ofrecido'), VACANTE.sueldo);
-  await click(p.getByRole('button', { name: 'Guardar' }));
+  await click(p.getByRole('button', { name: 'Guardar', exact: true }));
   await aviso(page, `Se agregó a ${JUAN.prosa}`);
 
   await paso(page, 'La tarjeta aparece en Nuevo y la vacante pasa a En proceso');
@@ -110,14 +110,17 @@ test('HU-R3 · Capturar un candidato nuevo (Reclutador)', async ({ demo }) => {
   await abrirVacante(r, true);
   const since = ahora();
 
-  await paso(r, 'Desde la vacante, Nuevo candidato: Ana López, fuente Facebook, sueldo ofrecido');
+  await paso(r, 'Desde la vacante, Nuevo candidato: busca a Ana López; no está registrada, así que «Crear nueva persona» lleva su nombre ya escrito');
   await pestana(r, 'Pipeline');
   await click(r.getByRole('button', { name: 'Nuevo candidato' }));
   const p = panel(r);
-  await click(p.getByText('Crear nueva persona'));
-  await fill(p.getByLabel('Nombre(s)'), ANA.nombres);
-  await fill(p.getByLabel('Apellido paterno'), ANA.paterno);
-  await fill(p.getByLabel('Apellido materno'), ANA.materno);
+  // UX inspection R5 (PLAN D155): a search with no match offers the capture, with what was typed.
+  await fill(p.getByRole('combobox', { name: 'Nombre, CURP o celular' }), `${ANA.nombres} ${ANA.paterno} ${ANA.materno}`);
+  await click(r.getByRole('option', { name: /No encontramos a nadie/ }));
+  await expect(p.getByLabel('Nombre(s)')).toHaveValue(ANA.nombres);
+  await expect(p.getByLabel('Apellido materno')).toHaveValue(ANA.materno);
+
+  await paso(r, 'Completa celular, correo, fuente Facebook y sueldo ofrecido');
   await fill(p.getByLabel('Celular'), ANA.celular);
   await fill(p.getByLabel('Correo'), ANA.correo);
   await opcion(p.getByRole('combobox', { name: 'Fuente' }), 'Facebook');
@@ -125,7 +128,7 @@ test('HU-R3 · Capturar un candidato nuevo (Reclutador)', async ({ demo }) => {
 
   await paso(r, 'El cliente, el puesto y el reclutador vienen de la vacante: no los edita');
   await expect(p.getByRole('combobox', { name: 'Vacante' })).toContainText(VACANTE.puesto);
-  await click(p.getByRole('button', { name: 'Guardar' }));
+  await click(p.getByRole('button', { name: 'Guardar', exact: true }));
   await aviso(r, `Se agregó a ${ANA.prosa}`);
   await expect(tarjeta(r, ANA.prosa)).toBeVisible();
 
@@ -171,8 +174,10 @@ test('HU-R5 · Programar una entrevista y escribir notas', async ({ demo }) => {
   await expect(p.getByRole('heading', { name: 'Programar entrevista' })).toBeVisible();
   await expect(p.getByRole('combobox', { name: 'Lugar' })).toHaveValue(/Monterrey Centro/);
   const manana = new Date(Date.now() + 86_400_000);
-  const fecha = `${manana.getFullYear()}-${String(manana.getMonth() + 1).padStart(2, '0')}-${String(manana.getDate()).padStart(2, '0')}T10:00`;
-  await fill(p.getByLabel('Fecha y hora'), fecha);
+  const fecha = `${manana.getFullYear()}-${String(manana.getMonth() + 1).padStart(2, '0')}-${String(manana.getDate()).padStart(2, '0')}`;
+  // UX inspection T4: the date, then the hour from a list (every 30 minutes).
+  await fill(p.getByLabel('Fecha', { exact: true }), fecha);
+  await opcion(p.getByRole('combobox', { name: 'Hora' }), '10:00');
 
   await paso(r, 'Entrevistador: el equipo de reclutamiento o «Con el cliente». Aquí entrevista Gabriela, la gerente de HEB');
   await click(p.getByRole('combobox', { name: 'Entrevistador' }));
@@ -181,7 +186,7 @@ test('HU-R5 · Programar una entrevista y escribir notas', async ({ demo }) => {
   await expect(r.getByRole('option', { name: /Gabriela/ })).toHaveCount(0);
   await r.getByRole('option', { name: 'Con el cliente' }).click();
   await opcion(p.getByRole('combobox', { name: 'Contacto del cliente' }), /Gabriela Villarreal/);
-  await click(p.getByRole('button', { name: 'Guardar' }));
+  await click(p.getByRole('button', { name: 'Guardar', exact: true }));
   await aviso(r, 'Entrevista programada');
   await correo(demo, JUAN.correo, 'Tu entrevista');
   await nota(r, 'A Juan le llegó el correo con la fecha, la hora y el lugar ✓');

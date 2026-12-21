@@ -87,7 +87,7 @@ public sealed class AttributionTests(ApiFactory factory) : ApiTest(factory)
 
         var range = $"from={_today.AddDays(-30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}&to=2027-01-31";
         var facebook = (await BodyOf(await _admin.GetAsync($"/v1/recruiting-reports/sources?{range}"))).GetProperty("sources").EnumerateArray()
-            .Single(s => s.GetProperty("source").GetString() == "facebook");
+            .Single(s => s.GetProperty("source").GetString() == "Facebook");
         Assert.Equal((3, 2, 1), (facebook.GetProperty("candidates").GetInt32(), facebook.GetProperty("presented").GetInt32(),
             facebook.GetProperty("hired").GetInt32()));
         decimal Dec(string name) => decimal.Parse(facebook.GetProperty(name).ToString(), CultureInfo.InvariantCulture);

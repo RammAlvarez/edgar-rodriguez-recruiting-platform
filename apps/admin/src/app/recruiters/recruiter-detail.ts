@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { MatProgressBar } from '@angular/material/progress-bar';
@@ -45,6 +46,10 @@ import { DaysPipe } from '../data/days';
     UiPager,
     RouterLink,
     MatButton,
+    MatIconButton,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
     MatIcon,
     MatProgressBar,
     MatSlideToggle,
@@ -120,7 +125,7 @@ import { DaysPipe } from '../data/days';
           </div>
         </div>
         <h2 class="section">Vacantes asignadas</h2>
-        <div class="table-card">
+        <div class="table-card sticky-first">
           <table
             mat-table
             matSort
@@ -169,13 +174,17 @@ import { DaysPipe } from '../data/days';
             </ng-container>
             <ng-container matColumnDef="actions">
               <th mat-header-cell *matHeaderCellDef></th>
+              <!-- UX inspection A12 (PLAN D156): one menu instead of two buttons, so the column is never cut at 1366 px. -->
               <td mat-cell *matCellDef="let a" class="actions">
-                @if (!a.isLead) {
-                  <button matButton type="button" (click)="makeLead(d, a)">Hacer líder</button>
-                }
-                <button matButton type="button" class="destructive" (click)="remove(d, a)">
-                  Quitar
+                <button matIconButton type="button" [matMenuTriggerFor]="rowMenu" [attr.aria-label]="'Acciones de ' + a.displayName">
+                  <mat-icon fontSet="material-symbols-outlined">more_vert</mat-icon>
                 </button>
+                <mat-menu #rowMenu="matMenu">
+                  @if (!a.isLead) {
+                    <button mat-menu-item type="button" (click)="makeLead(d, a)">Hacer líder</button>
+                  }
+                  <button mat-menu-item type="button" class="destructive" (click)="remove(d, a)">Quitar de la vacante</button>
+                </mat-menu>
               </td>
             </ng-container>
             <tr mat-header-row *matHeaderRowDef="columns"></tr>

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Platform.Core.Abstractions;
+using Platform.Core.Catalogs;
 using Platform.Core.Clients;
 using Platform.Core.People;
 using Platform.Core.Users;
@@ -34,10 +35,10 @@ public static class ReportQueries
         int HeadcountRequested, DateOnly RequestedAt, Guid? LeadRecruiterId, long Hired, long StageNew, long StageContacted,
         long StageInterview, long StageSuitable, DateTimeOffset LastActivityAt);
 
-    private sealed record FunnelRow(Guid CandidateId, Guid JobOpeningId, Guid ClientId, Guid? RecruiterId, CandidateSource? Source,
+    private sealed record FunnelRow(Guid CandidateId, Guid JobOpeningId, Guid ClientId, Guid? RecruiterId, string? Source,
         CandidateStage Stage, DateTimeOffset ChangedAt, string? Note, CandidateStage? NextStage, DateTimeOffset? NextChangedAt);
 
-    private sealed record SourceRow(Guid CandidateId, CandidateSource? Source, Guid ClientId, Guid? RecruiterId, DateOnly CapturedAt,
+    private sealed record SourceRow(Guid CandidateId, string? Source, Guid ClientId, Guid? RecruiterId, DateOnly CapturedAt,
         bool? IsSuitable, bool IsHired, int? DaysToHire, bool ReachedSuitable, int? DaysToStart);
 
     private sealed record ClientOpeningRow(Guid ClientId, Guid JobOpeningId, DateOnly RequestedAt, OpeningStatus Status,
@@ -214,9 +215,12 @@ public static class ReportQueries
             q = q.Where(r => r.RecruiterId == recruiter);
         var rows = await q.ToListAsync(ct);
 
-        var sources = Enum.GetValues<CandidateSource>().Select(s => (CandidateSource?)s).ToList();
-        if (rows.Any(r => r.Source is null))
-            sources.Add(null);
+        // PLAN D153: the active fuentes of the catalog, plus any name the period's candidates carry (a renamed or deactivated
+        // fuente, an imported text) and «sin fuente».
+        var sources = (await RecruitingSources.ActiveNamesAsync(db, ct)).Select(n => (string?)n).ToList();
+        foreach (var name in rows.Select(r => r.Source).Distinct())
+            if (!sources.Contains(name))
+                sources.Add(name);
         var list = sources.Select(source =>
             {
                 var of = rows.Where(r => r.Source == source).ToList();

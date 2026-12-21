@@ -78,7 +78,7 @@ public static class DocumentEndpoints
                 }, ct))
             .WithName("ValidateDocument").Produces<PersonDocumentDto>().ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
-            .RequireAccess(Staff).Invalidates(Tag, PeopleEndpoints.Tag);
+            .RequireAccess(Staff).Invalidates(Tag, PeopleEndpoints.Tag, Notifications.NotificationEndpoints.Tag);
 
         docs.MapPost("/reject", async (Guid id, RejectDocumentRequest r, DbContext db, RequestContext ctx, IClock clock, IPersonScope scope,
                 IEnumerable<Notifications.ICandidateDocumentListener> listeners, CancellationToken ct) =>
@@ -88,10 +88,14 @@ public static class DocumentEndpoints
                     otherPrefix: false);
                 if (problem is not null)
                     return problem;
+                // PLAN D155 (UX inspection R22): a motivo of the list may carry a short note, read after it.
+                var note = r.Note.Clean();
+                var text = note is not null && choice!.Code != Catalogs.Reason.OtherCode && choice.ReasonId is not null
+                    ? $"{choice.Text}: {note}" : choice!.Text;
                 return await Review(db, scope, clock, id, r.SeenStatus, (d, _, _) =>
                 {
                     d.Status = DocumentStatus.Rejected;
-                    d.RejectionReason = choice!.Text;
+                    d.RejectionReason = text;
                     d.ValidatedBy = ctx.RequiredPrincipal.UserId;
                     d.ValidatedAt = clock.UtcNow;
                     return null;
@@ -107,7 +111,7 @@ public static class DocumentEndpoints
             })
             .WithName("RejectDocument").Validate<RejectDocumentRequest>().Produces<PersonDocumentDto>()
             .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict)
-            .RequireAccess(Staff).Invalidates(Tag, PeopleEndpoints.Tag);
+            .RequireAccess(Staff).Invalidates(Tag, PeopleEndpoints.Tag, Notifications.NotificationEndpoints.Tag);
 
         // A GET that writes the read log: viewing (inline) or downloading (attachment) personal data is what is logged.
         docs.MapGet("/url", async (Guid id, bool? download, DbContext db, IObjectStorage storage, DataAccess log, IPersonScope scope,
@@ -293,6 +297,9 @@ public static class DocumentEndpoints
             // Someone decided (or replaced) it between the read and this save.
             return ApiResults.Conflict(AlreadyReviewed);
         }
+        // PLAN D155 (UX inspection R24): the bell's «… subió …» for this file is done once someone decided it, for everyone told.
+        await db.Set<Notifications.Notification>().Where(n => n.DedupeKey == $"doc-uploaded:{doc.Uid}" && n.ReadAt == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(n => n.ReadAt, clock.UtcNow), ct);
         bool? emailed = saved is null ? null : await saved(doc);
         var reviewer = (await ReviewerNames(db, [doc], ct)).GetValueOrDefault(doc.ValidatedBy ?? Guid.Empty);
         var dto = PersonDocumentDto.From(doc, today, reviewer);

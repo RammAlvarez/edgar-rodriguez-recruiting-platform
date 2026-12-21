@@ -71,6 +71,22 @@ export function blankToNull<T extends Record<string, unknown>>(value: T): { [K i
   ) as never;
 }
 
+/**
+ * UX inspection R6: a submit that stops on a field below the fold looked like nothing happened. The first invalid field of the
+ * topmost form (an open panel's, else the page's) is scrolled into view and focused, once Angular has painted the errors.
+ */
+export function focusFirstInvalid(): void {
+  if (typeof document === 'undefined') return;
+  setTimeout(() => {
+    const panels = document.querySelectorAll('.cdk-overlay-pane form');
+    const root: ParentNode = panels.length ? panels[panels.length - 1]! : document;
+    const field = root.querySelector<HTMLElement>('input.ng-invalid, textarea.ng-invalid, mat-select.ng-invalid, .ng-invalid input');
+    if (!field) return;
+    field.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    field.focus({ preventScroll: true });
+  });
+}
+
 /** Shared submit plumbing of forms and side panels: busy flag, 400 → fields, anything else → one alert line. */
 export class PanelState {
   readonly busy = signal(false);
@@ -88,7 +104,10 @@ export class PanelState {
     // A server alert from the last attempt no longer applies once the user tries again.
     this.alert.set(null);
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      focusFirstInvalid();
+      return;
+    }
     this.busy.set(true);
     this.alert.set(null);
     try {

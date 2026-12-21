@@ -26,7 +26,7 @@ public sealed record PersonDto(
     string? PostalCode,
     string? Municipality,
     string? State,
-    CandidateSource? Source,
+    string? Source,
     string? Notes,
     uint Version)
 {
@@ -62,7 +62,7 @@ public sealed record PersonRequest(
     string? PostalCode,
     string? Municipality,
     string? State,
-    CandidateSource? Source,
+    string? Source,
     string? Notes,
     uint? Version = null);
 
@@ -89,7 +89,7 @@ public sealed class PersonRequestValidator : AbstractValidator<PersonRequest>
         RuleFor(r => r.BirthState).OptionalText(60);
         RuleFor(r => r.Notes).OptionalText(2000);
         RuleFor(r => r.Gender).IsInEnum();
-        RuleFor(r => r.Source).IsInEnum();
+        RuleFor(r => r.Source).OptionalText(80);
         // The bank files (Banregio FechaNac) are rejected when the birth date and the CURP disagree.
         RuleFor(r => r.BirthDate)
             .Must((r, birth) => birth is null || PersonText.Id(r.Curp) is not { } c || !MexicanIds.IsCurp(c)

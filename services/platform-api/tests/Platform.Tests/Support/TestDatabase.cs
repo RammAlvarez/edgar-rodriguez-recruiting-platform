@@ -43,7 +43,7 @@ public static class TestDatabase
             END $$;
             """;
         await command.ExecuteNonQueryAsync();
-        command.CommandText = ReferenceDataSql.Up + ReferenceDataSql.DocumentTypeScopes + ReferenceDataSql.Reasons + PayrollSql.PayConcepts + PrivacySql.Notices;
+        command.CommandText = ReferenceDataSql.Up + ReferenceDataSql.DocumentTypeScopes + ReferenceDataSql.Reasons + ReferenceDataSql.RecruitingSources + PayrollSql.PayConcepts + PrivacySql.Notices;
         await command.ExecuteNonQueryAsync();
     }
 

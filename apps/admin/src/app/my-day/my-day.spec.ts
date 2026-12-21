@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interviewWhen, isPast, myDaySummary, MY_DAY_EMPTY, stageAge, startLine } from './my-day';
+import { interviewLine, interviewWhen, isPast, myDaySummary, MY_DAY_EMPTY, stageAge, startLine } from './my-day';
 
 describe('Mi día helpers (PLAN D142)', () => {
   // Monday 4 January 2027, 9:00 in Monterrey.
@@ -38,5 +38,14 @@ describe('Mi día helpers (PLAN D142)', () => {
     expect(myDaySummary({ interviews: 0, awaiting: 0, documents: 0, comments: 0, responses: 2, stalled: 0, authorization: 0 })).toBe(
       'Pendientes: 2 respuestas del cliente.',
     );
+  });
+});
+
+describe('interviewLine (UX inspection R26)', () => {
+  it('names the interviewer only when it is someone else, and the place only when there is one', () => {
+    const i = { openingName: 'HEB – Cajero', location: null, interviewer: 'Karla Mendoza Ríos' };
+    expect(interviewLine(i, 'Karla Mendoza Ríos')).toBe('HEB – Cajero');
+    expect(interviewLine({ ...i, location: 'Sucursal Cumbres' }, 'Diego Cantú')).toBe('HEB – Cajero · Sucursal Cumbres · Karla Mendoza Ríos');
+    expect(interviewLine({ ...i, interviewer: null }, 'Karla Mendoza Ríos')).toBe('HEB – Cajero · Sin entrevistador');
   });
 });

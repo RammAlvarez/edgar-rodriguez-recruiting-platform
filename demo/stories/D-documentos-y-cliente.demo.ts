@@ -9,6 +9,8 @@ import { ANA, HEB, JUAN, MONICA, PEDRO, VACANTE } from './datos';
 import { URLS, aviso, click, correo, expect, fill, marcar, menu, opcion, mostrarCorreo, navega, nota, paso, pestana, preparado, test, tokens, type Page } from './demo';
 import { celularDeJuan, monica, portalHeb } from './roles';
 
+/** PLAN D154: what Mónica tells the client about Juan. */
+const RESUMEN_JUAN = '2 años como auxiliar de limpieza en tienda departamental; disponible para el turno matutino.';
 const COMPROBANTE_DE_NUEVO = new URL('../fixtures/comprobante-demo.jpg', import.meta.url).pathname;
 
 /** Juan's profile in Mónica's window. */
@@ -40,19 +42,24 @@ test('HU-R6 · Revisar y validar documentos', async ({ demo }) => {
   await expect(r.getByText(/\d+ entregados? · \d+ validados?/)).toBeVisible();
   await expect(filaDoc(r, /Identificación oficial/)).toContainText('Entregado');
 
-  await paso(r, 'Validar la INE: pide «Vigente hasta» (la fecha que trae la credencial) → Validado, con quién y cuándo');
+  await paso(r, 'Validar la INE: el documento se ve junto a «Vigente hasta»; la credencial solo trae el año, así que escribe «2031» → 31/12/2031');
   await click(filaDoc(r, /Identificación oficial/).getByRole('button', { name: 'Validar' }));
-  await fill(r.getByRole('dialog').getByLabel('Vigente hasta'), '2031-12-31');
+  // UX inspection R21: the preview beside the date, and «¿Solo trae el año?».
+  await expect(r.getByRole('dialog').locator('iframe[title="Documento"]')).toBeVisible();
+  await fill(r.getByRole('dialog').getByLabel('¿Solo trae el año?'), '2031');
+  await expect(r.getByRole('dialog').getByLabel('Vigente hasta')).toHaveValue('2031-12-31');
   await click(r.getByRole('dialog').getByRole('button', { name: 'Validar' }));
   await aviso(r, 'Documento validado');
   await expect(filaDoc(r, /Identificación oficial/)).toContainText('Validado');
   await expect(filaDoc(r, /Identificación oficial/)).toContainText(`Validado por ${MONICA.nombre}`);
   await expect(filaDoc(r, /Identificación oficial/)).toContainText('vence 31/12/2031');
 
-  await paso(r, 'Rechazar el comprobante de domicilio: el motivo se elige de una lista («Ilegible») y le llega a Juan por correo');
+  await paso(r, 'Rechazar el comprobante de domicilio: el motivo se elige de una lista («Ilegible»), con un comentario opcional, y le llega a Juan por correo');
   await click(filaDoc(r, 'Comprobante de domicilio').getByRole('button', { name: 'Rechazar' }));
   // PLAN D147: the motivo comes from «Motivos de rechazo de documento»; «Otro» asks for the text the candidate reads.
   await opcion(r.getByRole('dialog').getByLabel('Motivo'), 'Ilegible');
+  // PLAN D155 (UX inspection R22): an optional comment, read after the motivo.
+  await fill(r.getByRole('dialog').getByLabel('Comentario para la persona'), 'la foto salió borrosa');
   await click(r.getByRole('dialog').getByRole('button', { name: 'Rechazar' }));
   await aviso(r, 'Documento rechazado. Se envió correo al candidato.');
   await correo(demo, JUAN.correo, 'Revisa tu documento: Comprobante de domicilio');
@@ -69,7 +76,7 @@ test('HU-R6 · Revisar y validar documentos', async ({ demo }) => {
   await click(phone.getByRole('tab', { name: 'Mis documentos', exact: true }));
   await actualizar(phone);
   await expect(filaDoc(phone, 'Comprobante de domicilio')).toContainText('Rechazado');
-  await expect(filaDoc(phone, 'Comprobante de domicilio')).toContainText('Ilegible');
+  await expect(filaDoc(phone, 'Comprobante de domicilio')).toContainText('Ilegible: la foto salió borrosa');
   await filaDoc(phone, 'Comprobante de domicilio').locator('input[type=file]').setInputFiles(COMPROBANTE_DE_NUEVO);
   await expect(filaDoc(phone, 'Comprobante de domicilio')).toContainText('En revisión');
 });
@@ -135,18 +142,25 @@ test('HU-K2 · Ver mis vacantes (Cliente)', async ({ page, demo }) => {
 
 test('HU-K3 · Ver candidatos con privacidad: antes de Apto', async ({ demo }) => {
   const k = await portalHeb(demo);
-  await paso(k, 'Antes de Apto solo ve iniciales, fuente, etapa y fecha de captura');
+  await paso(k, 'Antes de Apto solo ve iniciales, etapa y fecha de captura (la fuente es interna)');
   const juan = k.locator('.candidate').filter({ hasText: 'En entrevista' }).first();
   await expect(juan.locator('.name.masked')).toBeVisible();
   await expect(k.getByText(JUAN.nombre)).toHaveCount(0);
   await expect(k.getByText(JUAN.prosa)).toHaveCount(0);
-  await expect(juan).toContainText('capturado el');
+  await expect(juan).toContainText('Capturado el');
 });
 
 test('HU-R8 · Presentar al candidato: Apto', async ({ demo }) => {
   const r = await monica(demo);
-  await paso(r, 'Mónica mueve a Juan a Apto: lo presenta al cliente');
+  await paso(r, 'Mónica escribe el «Resumen para el cliente»: lo que Gabriela leerá junto al nombre de Juan');
   await perfilDeJuan(r);
+  // PLAN D154 (UX inspection CL2).
+  await click(r.locator('section').filter({ has: r.getByRole('heading', { name: 'Resumen para el cliente' }) }).getByRole('button'));
+  await fill(r.getByRole('dialog').getByLabel('Resumen'), RESUMEN_JUAN);
+  await click(r.getByRole('dialog').getByRole('button', { name: 'Guardar' }));
+  await aviso(r, 'Resumen guardado');
+
+  await paso(r, 'Mónica mueve a Juan a Apto: lo presenta al cliente');
   await click(r.getByRole('button').filter({ hasText: 'Entrevista' }).first());
   await click(r.getByRole('menuitem', { name: 'Mover a Apto' }));
   await aviso(r, /Apto/);
@@ -186,10 +200,11 @@ test('HU-R8 · Presentar al candidato: Apto', async ({ demo }) => {
 
 test('HU-K3 · Ver candidatos con privacidad: desde Apto', async ({ demo }) => {
   const k = await portalHeb(demo);
-  await paso(k, 'Juan autorizó compartir sus datos (HU-C1): desde Apto el cliente ve su nombre, el sueldo ofrecido, la entrevista y el % de documentos validados');
+  await paso(k, 'Juan autorizó compartir sus datos (HU-C1): desde Apto el cliente ve su nombre, el resumen de Mónica, el sueldo ofrecido, la entrevista y el % de documentos validados');
   await actualizar(k);
   const juan = k.locator('.candidate').filter({ hasText: JUAN.prosa });
   await expect(juan).toBeVisible();
+  await expect(juan).toContainText(RESUMEN_JUAN);
   await expect(juan).toContainText('Sueldo ofrecido');
   await expect(juan).toContainText('Entrevista');
   await expect(juan).toContainText('Documentos validados');

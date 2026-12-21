@@ -6,7 +6,6 @@ type S = components['schemas'];
 export type OpeningStatus = NonNullable<S['OpeningStatus']>;
 export type OpeningPriority = NonNullable<S['OpeningPriority']>;
 export type CandidateStage = NonNullable<S['CandidateStage']>;
-export type CandidateSource = NonNullable<S['CandidateSource']>;
 export type InterviewOutcome = NonNullable<S['InterviewOutcome']>;
 export type Gender = NonNullable<S['Gender']>;
 export type OpeningEventKind = NonNullable<S['OpeningEventKind']>;
@@ -47,17 +46,11 @@ export const STAGE: Record<CandidateStage, { label: string; tone: PillTone }> = 
   discarded: { label: 'Descartado', tone: '' },
 };
 
-export const SOURCES: readonly { value: CandidateSource; label: string }[] = [
-  { value: 'facebook', label: 'Facebook' },
-  { value: 'linkedin', label: 'LinkedIn' },
-  { value: 'whatsapp', label: 'WhatsApp' },
-  { value: 'referral', label: 'Referido' },
-  { value: 'job_board', label: 'Bolsa de trabajo' },
-  { value: 'other', label: 'Otro' },
-];
-export const SOURCE: Record<CandidateSource, string> = Object.fromEntries(
-  SOURCES.map((s) => [s.value, s.label]),
-) as Record<CandidateSource, string>;
+/** «Fuente» as the screens show it (PLAN D153): the catalog's name, with what «Otro» was. */
+export function sourceText(c: { source?: string | null; sourceDetail?: string | null }): string {
+  if (!c.source) return '—';
+  return c.sourceDetail ? `${c.source}: ${c.sourceDetail}` : c.source;
+}
 
 export const OUTCOME: Record<InterviewOutcome, string> = {
   pending: 'Pendiente',

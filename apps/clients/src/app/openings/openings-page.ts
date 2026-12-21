@@ -4,7 +4,7 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { daysText } from '@platform/shared';
 import { ClientPortal, countOf, FUNNEL, OPENING_STATUS, type ClientOpeningDto } from '../data/portal';
-import { newsBadges } from './news';
+import { newsBadges, openForText } from './news';
 
 /**
  * «Mis vacantes» (SPEC §4.6): a card per vacante with estatus, contratados de solicitadas, días abierta, the líder with phone
@@ -40,7 +40,7 @@ import { newsBadges } from './news';
                 </div>
               }
             }
-            <div class="line"><strong>{{ o.hired }} de {{ o.headcountRequested }} contratados</strong> · {{ days(o.daysOpen) }} abierta</div>
+            <div class="line"><strong>{{ o.hired }} de {{ o.headcountRequested }} contratados</strong> · {{ openFor(o.status, days(o.daysOpen)) }}</div>
             @if (o.statusReason) {
               <div class="muted">Motivo: {{ o.statusReason }}</div>
             }
@@ -126,6 +126,7 @@ import { newsBadges } from './news';
 export class OpeningsPage {
   /** The staff app's wording (UX inspection §5): «Menos de 1 día», «1 día», «12 días». */
   readonly days = daysText;
+  readonly openFor = openForText;
 
   readonly openings = inject(ClientPortal).openings();
   readonly funnel = FUNNEL;

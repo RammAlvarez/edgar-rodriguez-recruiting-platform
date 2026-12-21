@@ -15,7 +15,6 @@ export type ClientPreferencesDto = S['ClientPreferencesDto'];
 // NonNullable: the OpenAPI document adds null to an enum's schema when some property using it is nullable.
 export type OpeningStatus = NonNullable<S['OpeningStatus']>;
 export type CandidateStage = NonNullable<S['CandidateStage']>;
-export type CandidateSource = NonNullable<S['CandidateSource']>;
 
 export const OPENING_STATUS: Record<OpeningStatus, { label: string; tone: '' | 'positive' | 'negative' }> = {
   open: { label: 'Abierta', tone: '' },
@@ -44,15 +43,6 @@ export const FUNNEL: readonly { stage: CandidateStage; label: string }[] = [
   { stage: 'suitable', label: 'Apto' },
   { stage: 'hired', label: 'Contratado' },
 ];
-
-export const SOURCE: Record<CandidateSource, string> = {
-  facebook: 'Facebook',
-  linkedin: 'LinkedIn',
-  whatsapp: 'WhatsApp',
-  referral: 'Referido',
-  job_board: 'Bolsa de trabajo',
-  other: 'Otro',
-};
 
 export function countOf(o: ClientOpeningDto, stage: CandidateStage): number {
   return Number(o.stageCounts.find((s) => s.stage === stage)?.count ?? 0);

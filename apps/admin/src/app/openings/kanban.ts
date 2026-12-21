@@ -6,7 +6,7 @@ import { MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger } from '@angular/m
 import { MatTooltip } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import type { CandidateListItemDto } from '../data/api-types';
-import { SOURCE, STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
+import { STAGE, STAGES, type CandidateStage } from '../data/recruiting-labels';
 import { pendingAuthorization, StageMove } from '../candidates/stage-move';
 import { daysSince } from '../data/work-queue';
 import { stageAge } from '../my-day/my-day';
@@ -90,7 +90,7 @@ export function moveTargets(from: CandidateStage): CandidateStage[] {
                     </button>
                   }
                 </div>
-                <div class="muted">{{ source[c.source!] ?? '—' }} · {{ age(c) }}</div>
+                <div class="muted">{{ c.source ?? '—' }} · {{ age(c) }}</div>
                 @if (pendingAuthorization(c)) {
                   <span class="pill negative consent" matTooltip="El cliente verá solo sus iniciales hasta que el candidato lo autorice.">Pendiente de autorización</span>
                 }
@@ -249,7 +249,6 @@ export class Kanban {
   readonly lanes = [...OPEN_STAGES, ...CLOSED_STAGES];
   readonly showClosed = signal(false);
   readonly label = STAGE;
-  readonly source = SOURCE;
   readonly busy = signal<string | null>(null);
   private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
   readonly moreLeft = signal(false);

@@ -578,6 +578,38 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalogs/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreateRecruitingSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/catalogs/sources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateRecruitingSource"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/clients": {
         parameters: {
             query?: never;
@@ -1115,6 +1147,22 @@ export type paths = {
         };
         get: operations["GetCandidate"];
         put: operations["UpdateCandidate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/candidates/{id}/client-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetCandidateClientSummary"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2822,7 +2870,7 @@ export type components = {
             /** Format: uuid */
             recruiterId: null | string;
             recruiterName: null | string;
-            source: null | components["schemas"]["CandidateSource"];
+            source: null | string;
             stage: components["schemas"]["CandidateStage"];
             isSuitable: null | boolean;
             isHired: boolean;
@@ -2847,6 +2895,8 @@ export type components = {
             startConfirmedAt?: Date | null;
             /** Format: date */
             hireDecidedOn?: DateKey | null;
+            sourceDetail?: null | string;
+            clientSummary?: null | string;
         };
         CandidateDocumentsDto: {
             /** Format: uuid */
@@ -2874,7 +2924,7 @@ export type components = {
             /** Format: uuid */
             recruiterId: null | string;
             recruiterName: null | string;
-            source: null | components["schemas"]["CandidateSource"];
+            source: null | string;
             stage: components["schemas"]["CandidateStage"];
             isSuitable: null | boolean;
             isHired: boolean;
@@ -2946,8 +2996,6 @@ export type components = {
             isForeign?: null | boolean;
         };
         /** @enum {unknown} */
-        CandidateSource: "facebook" | "linkedin" | "whatsapp" | "referral" | "job_board" | "other" | null;
-        /** @enum {unknown} */
         CandidateStage: "new" | "contacted" | "interview" | "suitable" | "not_suitable" | "hired" | "discarded";
         CardQueueItemDto: {
             /** Format: uuid */
@@ -2998,6 +3046,7 @@ export type components = {
             documentTypes: components["schemas"]["DocumentTypeDto"][];
             documentTemplates: components["schemas"]["DocumentTemplateDto"][];
             reasons: components["schemas"]["ReasonDto"][];
+            sources: components["schemas"]["RecruitingSourceDto"][];
         };
         ChecklistItemDto: {
             /** Format: uuid */
@@ -3016,7 +3065,6 @@ export type components = {
             id: string;
             isIdentified: boolean;
             name: string;
-            source: null | components["schemas"]["CandidateSource"];
             stage: components["schemas"]["CandidateStage"];
             /** Format: date */
             capturedAt: DateKey;
@@ -3036,6 +3084,7 @@ export type components = {
             /** @default false */
             isNew: boolean;
             missingDocuments?: null | string[];
+            summary?: null | string;
         };
         ClientCommentDto: {
             /** Format: uuid */
@@ -3215,6 +3264,9 @@ export type components = {
             clientName: string;
             metrics: components["schemas"]["SummaryMetricsDto"];
         };
+        ClientSummaryRequest: {
+            summary: null | string;
+        };
         CloseRemainingResultDto: {
             /** Format: int32 */
             closed: number | string;
@@ -3259,13 +3311,16 @@ export type components = {
             person: null | components["schemas"]["PersonRequest"];
             /** Format: uuid */
             jobOpeningId: string;
-            source: null | components["schemas"]["CandidateSource"];
+            source: null | string;
             /** Format: decimal */
             offeredSalary: Decimal | null;
             comments: null | string;
             /** Format: date */
             capturedAt: DateKey | null;
             referredBy?: null | string;
+            /** Format: uuid */
+            sourceId?: null | string;
+            sourceDetail?: null | string;
         };
         CreateClientRequest: {
             shortName: string;
@@ -4545,7 +4600,7 @@ export type components = {
             postalCode: null | string;
             municipality: null | string;
             state: null | string;
-            source: null | components["schemas"]["CandidateSource"];
+            source: null | string;
             notes: null | string;
             /** Format: uint32 */
             version: number | string;
@@ -4570,7 +4625,7 @@ export type components = {
             postalCode: null | string;
             municipality: null | string;
             state: null | string;
-            source: null | components["schemas"]["CandidateSource"];
+            source: null | string;
             notes: null | string;
             /** Format: uint32 */
             version?: null | number | string;
@@ -4894,6 +4949,24 @@ export type components = {
         };
         /** @enum {unknown} */
         RecruitingReport: "recruiter_performance" | "summary" | "open_openings" | "stage_funnel" | "sources" | "client_openings";
+        RecruitingSourceDto: {
+            /** Format: uuid */
+            id: string;
+            nameEs: string;
+            /** Format: int32 */
+            sortOrder: number | string;
+            isActive: boolean;
+            isReferral: boolean;
+            isOther: boolean;
+            isSystem: boolean;
+        };
+        RecruitingSourceRequest: {
+            nameEs: string;
+            /** Format: int32 */
+            sortOrder: number | string;
+            /** @default true */
+            isActive: boolean;
+        };
         /** @enum {unknown} */
         RegistrationBank: "banorte" | "banregio";
         RegistrationBatchDto: {
@@ -4963,6 +5036,7 @@ export type components = {
             seenStatus?: null | components["schemas"]["DocumentStatus"];
             /** Format: uuid */
             reasonId?: null | string;
+            note?: null | string;
         };
         RejectPaymentRowRequest: {
             reason: string;
@@ -5061,7 +5135,7 @@ export type components = {
             isActive: boolean;
         };
         SourceRowDto: {
-            source: null | components["schemas"]["CandidateSource"];
+            source: null | string;
             /** Format: int32 */
             candidates: number | string;
             /** Format: int32 */
@@ -5197,11 +5271,14 @@ export type components = {
             validTo: DateKey | null;
         };
         UpdateCandidateRequest: {
-            source: null | components["schemas"]["CandidateSource"];
+            source: null | string;
             /** Format: decimal */
             offeredSalary: Decimal | null;
             comments: null | string;
             referredBy?: null | string;
+            /** Format: uuid */
+            sourceId?: null | string;
+            sourceDetail?: null | string;
         };
         UpdateClientRequest: {
             shortName: string;
@@ -5382,7 +5459,6 @@ export type CandidateInvitationResultDto = components['schemas']['CandidateInvit
 export type CandidateListItemDto = components['schemas']['CandidateListItemDto'];
 export type CandidateProfileDto = components['schemas']['CandidateProfileDto'];
 export type CandidateProfileRequest = components['schemas']['CandidateProfileRequest'];
-export type CandidateSource = components['schemas']['CandidateSource'];
 export type CandidateStage = components['schemas']['CandidateStage'];
 export type CardQueueItemDto = components['schemas']['CardQueueItemDto'];
 export type CardRequestDto = components['schemas']['CardRequestDto'];
@@ -5411,6 +5487,7 @@ export type ClientResponseDto = components['schemas']['ClientResponseDto'];
 export type ClientResponseKind = components['schemas']['ClientResponseKind'];
 export type ClientResponseRequest = components['schemas']['ClientResponseRequest'];
 export type ClientSummaryDto = components['schemas']['ClientSummaryDto'];
+export type ClientSummaryRequest = components['schemas']['ClientSummaryRequest'];
 export type CloseRemainingResultDto = components['schemas']['CloseRemainingResultDto'];
 export type ConceptCalc = components['schemas']['ConceptCalc'];
 export type ConceptKind = components['schemas']['ConceptKind'];
@@ -5579,6 +5656,8 @@ export type RecruiterPerformanceReportDto = components['schemas']['RecruiterPerf
 export type RecruiterPerformanceRowDto = components['schemas']['RecruiterPerformanceRowDto'];
 export type RecruiterSummaryDto = components['schemas']['RecruiterSummaryDto'];
 export type RecruitingReport = components['schemas']['RecruitingReport'];
+export type RecruitingSourceDto = components['schemas']['RecruitingSourceDto'];
+export type RecruitingSourceRequest = components['schemas']['RecruitingSourceRequest'];
 export type RegistrationBank = components['schemas']['RegistrationBank'];
 export type RegistrationBatchDto = components['schemas']['RegistrationBatchDto'];
 export type RegistrationBatchRequest = components['schemas']['RegistrationBatchRequest'];
@@ -7159,6 +7238,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReasonDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CreateRecruitingSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecruitingSourceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecruitingSourceDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateRecruitingSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecruitingSourceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecruitingSourceDto"];
                 };
             };
             /** @description Bad Request */
@@ -9073,6 +9247,50 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateCandidateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SetCandidateClientSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientSummaryRequest"];
             };
         };
         responses: {

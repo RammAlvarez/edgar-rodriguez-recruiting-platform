@@ -238,7 +238,7 @@ public sealed class CandidatePortalTests(ApiFactory factory) : ApiTest(factory)
         var person = await WithDb(db => db.Set<Person>().SingleAsync(p => p.Uid == personId));
         Assert.Equal(email, person.Email);
         Assert.Equal("Nota interna del reclutador", person.Notes);
-        Assert.Equal(CandidateSource.Whatsapp, person.Source);
+        Assert.Equal("WhatsApp", person.Source); // PLAN D153: the former code reads as the fuente's name
         Assert.Equal(new DateOnly(1990, 1, 1), person.BirthDate);
         Assert.Equal(Gender.Female, person.Gender);
 

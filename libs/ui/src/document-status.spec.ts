@@ -39,7 +39,7 @@ describe('documentStatusLabel', () => {
 
 describe('officialProofNote (PLAN D125)', () => {
   it('reminds that the typed CURP or NSS is not the document, until it is validated', () => {
-    expect(officialProofNote('CURP', null, 'candidate')).toBe('Aunque ya escribiste la CURP en Mi perfil, sube el documento oficial.');
+    expect(officialProofNote('CURP', null, 'candidate')).toBe('Escribir la CURP en Mi perfil no basta: sube el documento oficial.');
     expect(officialProofNote('NSS', 'delivered', 'staff')).toBe('El NSS capturado no sustituye el documento oficial.');
     expect(officialProofNote('NSS', 'validated', 'staff')).toBeNull();
     expect(officialProofNote('INE', null, 'candidate')).toBeNull();

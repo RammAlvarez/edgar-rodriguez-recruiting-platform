@@ -10,11 +10,11 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { zodValidator } from '@platform/ui';
+import { cancelPanel, zodValidator } from '@platform/ui';
 import { curp, decimalString, email, mobilePhone, rfcPerson } from '@platform/shared';
 import { debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs';
-import type { CandidateDetailDto, PersonSummaryDto } from '../data/api-types';
-import { SOURCES, type CandidateSource } from '../data/recruiting-labels';
+import type { CandidateDetailDto, PersonSummaryDto, RecruitingSourceDto } from '../data/api-types';
+import { CatalogsRepository } from '../data/repositories';
 import { CandidatesRepository, OpeningsRepository, PeopleRepository } from '../data/recruiting-repositories';
 import { inProcessWarning } from './other-applications';
 import { PanelState } from '../clients/panel-base';
@@ -45,6 +45,29 @@ export function captureToast(c: { displayName: string; openingName: string; emai
 /** The vacante's sueldo as the form's text, to prefill «Sueldo ofrecido» (audit A-14, R-25). */
 export function salaryText(monthlySalary: string | number | null | undefined): string {
   return monthlySalary == null || monthlySalary === '' ? '' : String(monthlySalary);
+}
+
+/**
+ * UX inspection R5: what was typed in «Buscar persona» carried to «Crear nueva persona». 18 letters and digits are a CURP,
+ * 10 digits a celular; otherwise words: the last two are the apellidos when there are three or more, the last one with two.
+ */
+export function prefillFromSearch(text: string): {
+  firstNames: string;
+  lastNamePaternal: string;
+  lastNameMaternal: string;
+  curp: string;
+  mobilePhone: string;
+} {
+  const blank = { firstNames: '', lastNamePaternal: '', lastNameMaternal: '', curp: '', mobilePhone: '' };
+  const t = text.trim();
+  const digits = t.replace(/[\s\-()]/g, '');
+  if (/^\d{10}$/.test(digits)) return { ...blank, mobilePhone: digits };
+  if (/^[A-Za-z0-9]{18}$/.test(t)) return { ...blank, curp: t.toUpperCase() };
+  const words = t.split(/\s+/).filter(Boolean);
+  if (words.length >= 3)
+    return { ...blank, firstNames: words.slice(0, -2).join(' '), lastNamePaternal: words[words.length - 2]!, lastNameMaternal: words[words.length - 1]! };
+  if (words.length === 2) return { ...blank, firstNames: words[0]!, lastNamePaternal: words[1]! };
+  return { ...blank, firstNames: t };
 }
 
 const MATCHED: Record<string, string> = { curp: 'esa CURP', rfc: 'ese RFC', phone: 'ese celular', email: 'ese correo' };
@@ -97,14 +120,23 @@ export function matchedText(d: Pick<Duplicate, 'matchedOn'>): string {
             <mat-icon matPrefix fontSet="material-symbols-outlined">search</mat-icon>
             <input matInput [formControl]="search" [matAutocomplete]="people" autocomplete="off" />
             <mat-autocomplete #people="matAutocomplete" [displayWith]="personName" (optionSelected)="pick($event.option.value)">
-              @for (p of matches(); track p.id) {
+              @for (p of matches().items; track p.id) {
                 <mat-option [value]="p">
                   {{ p.fullName }} <span class="muted">· {{ p.curp ?? p.mobilePhone ?? 'sin CURP' }}</span>
+                </mat-option>
+              }
+              @if (noMatch()) {
+                <!-- UX inspection R5: a search with no match leads to the capture, with what was typed. -->
+                <mat-option [value]="CREATE">
+                  <mat-icon fontSet="material-symbols-outlined">person_add</mat-icon>
+                  No encontramos a nadie con «{{ matches().query }}». Crear nueva persona
                 </mat-option>
               }
             </mat-autocomplete>
             @if (person()) {
               <mat-hint>Seleccionada: {{ person()!.fullName }}</mat-hint>
+            } @else if (noMatch()) {
+              <mat-hint>Sin coincidencias: elige «Crear nueva persona»</mat-hint>
             } @else {
               <mat-hint>Escribe al menos 3 caracteres</mat-hint>
             }
@@ -180,13 +212,21 @@ export function matchedText(d: Pick<Duplicate, 'matchedOn'>): string {
         <mat-form-field>
           <mat-label>Fuente</mat-label>
           <mat-select formControlName="source">
-            @for (src of sources; track src.value) {
-              <mat-option [value]="src.value">{{ src.label }}</mat-option>
+            @for (src of sources(); track src.id) {
+              <mat-option [value]="src.id">{{ src.nameEs }}</mat-option>
             }
           </mat-select>
-          <mat-error>{{ s.msg('source') }}</mat-error>
+          <mat-error>{{ s.msg('source') ?? s.msg('sourceId') }}</mat-error>
         </mat-form-field>
-        @if (form.controls.source.value === 'referral') {
+        @if (selectedSource()?.isOther) {
+          <mat-form-field>
+            <mat-label>¿Cuál?</mat-label>
+            <input matInput formControlName="sourceDetail" autocomplete="off" />
+            <mat-hint>Por ejemplo: anuncio en la radio</mat-hint>
+            <mat-error>{{ s.msg('sourceDetail') }}</mat-error>
+          </mat-form-field>
+        }
+        @if (selectedSource()?.isReferral) {
           <mat-form-field>
             <mat-label>Referido por</mat-label>
             <input matInput formControlName="referredBy" autocomplete="off" />
@@ -211,7 +251,9 @@ export function matchedText(d: Pick<Duplicate, 'matchedOn'>): string {
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" (click)="ref.close()">Cancelar</button>
+      <button matButton type="button" (click)="cancel()">Cancelar</button>
+      <!-- UX inspection R8: several candidates for the same vacante in a row. -->
+      <button matButton="outlined" type="button" (click)="save(true)" [disabled]="s.busy()">Guardar y capturar otro</button>
       <button matButton="filled" type="submit" form="candidate-form" [disabled]="s.busy()">Guardar</button>
     </mat-dialog-actions>
   `,
@@ -236,7 +278,10 @@ export class CandidatePanel {
   private readonly snack = inject(MatSnackBar);
   private readonly options = inject(OpeningsRepository).options();
 
-  readonly sources = SOURCES;
+  private readonly catalogs = inject(CatalogsRepository).catalogs();
+  /** «Fuentes de reclutamiento» (PLAN D153): the active rows, in the catalog's order. */
+  readonly sources = computed<RecruitingSourceDto[]>(() => (this.catalogs.value()?.sources ?? []).filter((x) => x.isActive));
+  readonly CREATE = '__create__';
   readonly mode = signal<'existing' | 'new'>('existing');
   readonly person = signal<PersonSummaryDto | null>(null);
   /** PLAN D131 (audit R-17): people with the same CURP, RFC, celular or correo; only CURP / RFC block the save. */
@@ -256,12 +301,15 @@ export class CandidatePanel {
       email: ['', zodValidator(email)],
     }),
     jobOpeningId: [{ value: this.data.openingId ?? (null as string | null), disabled: !!this.data.openingId }, Validators.required],
-    source: [null as CandidateSource | null, Validators.required],
+    source: [null as string | null, Validators.required],
+    sourceDetail: ['', Validators.maxLength(200)],
     referredBy: ['', Validators.maxLength(120)],
     offeredSalary: ['', zodValidator(decimalString())],
     comments: ['', Validators.maxLength(2000)],
   });
   readonly s = new PanelState(this.form);
+  private readonly sourceId = toSignal(this.form.controls.source.valueChanges, { initialValue: null as string | null });
+  readonly selectedSource = computed(() => this.sources().find((x) => x.id === this.sourceId()));
 
   private readonly selectedId = toSignal(this.form.controls.jobOpeningId.valueChanges, { initialValue: this.data.openingId ?? null });
   readonly openings = computed(() => this.options.value() ?? []);
@@ -281,14 +329,25 @@ export class CandidatePanel {
       filter((v): v is string => typeof v === 'string'),
       debounceTime(250),
       distinctUntilChanged(),
-      switchMap((v) => (v.trim().length >= 3 ? this.peopleRepo.search(v.trim()) : Promise.resolve([] as PersonSummaryDto[]))),
+      switchMap((v) => {
+        const query = v.trim();
+        return query.length >= 3
+          ? this.peopleRepo.search(query).then((items) => ({ query, items }))
+          : Promise.resolve({ query: '', items: [] as PersonSummaryDto[] });
+      }),
     ),
-    { initialValue: [] as PersonSummaryDto[] },
+    { initialValue: { query: '', items: [] as PersonSummaryDto[] } },
   );
+  /** The search found nobody (UX inspection R5). */
+  readonly noMatch = computed(() => this.matches().query.length >= 3 && this.matches().items.length === 0 && !this.person());
 
   readonly personName = (p: PersonSummaryDto | string | null) => (typeof p === 'string' ? p : (p?.fullName ?? ''));
 
-  pick(p: PersonSummaryDto): void {
+  pick(p: PersonSummaryDto | string): void {
+    if (typeof p === 'string') {
+      this.createFromSearch();
+      return;
+    }
     this.person.set(p);
     void this.lookElsewhere(p.id);
   }
@@ -300,6 +359,20 @@ export class CandidatePanel {
     this.elsewhere.set(null);
     const applications = await this.candidates.applicationsOf(personId).catch(() => []);
     if (this.person()?.id === personId) this.elsewhere.set(inProcessWarning(applications));
+  }
+
+  /** «Crear nueva persona» with the names, CURP or celular typed in the search (UX inspection R5). */
+  createFromSearch(): void {
+    const typed = this.matches().query;
+    this.search.setValue('', { emitEvent: false });
+    this.form.controls.person.patchValue(prefillFromSearch(typed));
+    this.form.controls.person.markAsDirty();
+    this.mode.set('new');
+    void this.checkDuplicates();
+  }
+
+  cancel(): void {
+    void cancelPanel(this.ref);
   }
 
   async checkDuplicates(): Promise<void> {
@@ -329,7 +402,8 @@ export class CandidatePanel {
     this.duplicates.set([]);
   }
 
-  save(): Promise<void> {
+  /** `another`: «Guardar y capturar otro» (UX inspection R8) keeps the vacante, the fuente and the sueldo for the next one. */
+  save(another = false): Promise<void> {
     // The person block is validated only when capturing a new person.
     const personGroup = this.form.controls.person;
     if (this.mode() === 'existing') personGroup.disable({ emitEvent: false });
@@ -365,19 +439,40 @@ export class CandidatePanel {
                 postalCode: null,
                 municipality: null,
                 state: null,
-                source: v.source,
+                source: this.selectedSource()?.nameEs ?? null,
                 notes: null,
               }
             : null,
         jobOpeningId: v.jobOpeningId!,
-        source: v.source,
+        source: null,
+        sourceId: v.source,
+        sourceDetail: this.selectedSource()?.isOther ? text(v.sourceDetail) : null,
         offeredSalary: text(v.offeredSalary),
         comments: text(v.comments),
         capturedAt: null,
-        referredBy: v.source === 'referral' ? text(v.referredBy) : null,
+        referredBy: this.selectedSource()?.isReferral ? text(v.referredBy) : null,
       });
       this.snack.open(captureToast(created), undefined, { duration: created.emailedTo ? 8000 : 5000 });
-      this.ref.close(created);
+      if (!another) {
+        this.ref.close(created);
+        return;
+      }
+      this.startAnother();
     });
+  }
+
+  /** The person's fields, the search and the comments start over; the vacante, fuente and sueldo stay (R8). */
+  private startAnother(): void {
+    this.person.set(null);
+    this.elsewhere.set(null);
+    this.duplicates.set([]);
+    this.search.setValue('');
+    this.form.controls.person.reset();
+    this.form.controls.comments.reset('');
+    this.form.controls.referredBy.reset('');
+    this.form.controls.sourceDetail.reset('');
+    this.form.markAsPristine();
+    this.form.markAsUntouched();
+    this.mode.set('existing');
   }
 }

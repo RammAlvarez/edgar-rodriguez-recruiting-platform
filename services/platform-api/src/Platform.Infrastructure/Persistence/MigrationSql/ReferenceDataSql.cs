@@ -135,4 +135,19 @@ public static class ReferenceDataSql
             ('client_decline', 'Otro', 'OTHER', 99)
         ON CONFLICT DO NOTHING;
         """;
+
+    /// <summary>PLAN D153: «Fuentes de reclutamiento»; «Referido» and «Otro» are the platform's own (code).</summary>
+    public const string RecruitingSources = """
+        INSERT INTO platform.recruiting_sources (name_es, code, sort_order) VALUES
+            ('Facebook', NULL, 1),
+            ('LinkedIn', NULL, 2),
+            ('WhatsApp', NULL, 3),
+            ('Referido', 'REFERRAL', 4),
+            ('Bolsa de trabajo', NULL, 5),
+            ('Indeed / OCC (en línea)', NULL, 6),
+            ('Volanteo', NULL, 7),
+            ('Feria de empleo', NULL, 8),
+            ('Llegó a la oficina', NULL, 9),
+            ('Otro', 'OTHER', 99);
+        """;
 }

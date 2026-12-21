@@ -183,7 +183,7 @@ public static class PeopleEndpoints
         p.PostalCode = r.PostalCode.Clean();
         p.Municipality = r.Municipality.Clean();
         p.State = r.State.Clean();
-        p.Source = r.Source;
+        p.Source = Catalogs.RecruitingSources.Normalize(r.Source);
         p.Notes = r.Notes.Clean();
     }
 }

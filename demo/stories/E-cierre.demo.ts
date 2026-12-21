@@ -256,7 +256,7 @@ test('HU-R9 · Reutilizar a una persona ya capturada', async ({ page }) => {
 
   await paso(page, 'Fuente → Guardar: no se capturan sus datos otra vez y conserva sus documentos');
   await opcion(p.getByRole('combobox', { name: 'Fuente' }), 'Bolsa de trabajo');
-  await click(p.getByRole('button', { name: 'Guardar' }));
+  await click(p.getByRole('button', { name: 'Guardar', exact: true }));
   await aviso(page, `Se agregó a ${CARLOS.prosa}`);
   await expect(page.locator('.kanban-card').filter({ hasText: CARLOS.prosa })).toBeVisible();
 });

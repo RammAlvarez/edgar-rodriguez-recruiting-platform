@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { describe, expect, it, vi } from 'vitest';
-import { initialReason, PromptDialog, type PromptData, ReasonDialog, type ReasonData } from './prompt-dialog';
+import { endOfYear, initialReason, PromptDialog, type PromptData, ReasonDialog, type ReasonData } from './prompt-dialog';
 
 function render(data: PromptData) {
   const close = vi.fn();
@@ -76,7 +76,7 @@ describe('ReasonDialog (PLAN D147)', () => {
   it('closes with the motivo chosen and no text', () => {
     const { close, submit } = renderReason({ title: 'Descartado', confirm: 'Marcar', reasons, initial: 'No responde' });
     submit.click();
-    expect(close).toHaveBeenCalledWith({ reasonId: 'a', reason: null });
+    expect(close).toHaveBeenCalledWith({ reasonId: 'a', reason: null, note: null });
   });
 
   it('asks for the text with «Otro»', () => {
@@ -87,12 +87,21 @@ describe('ReasonDialog (PLAN D147)', () => {
     expect(close).not.toHaveBeenCalled();
     fixture.componentInstance.form.controls.text.setValue('  Se mudó de ciudad ');
     submit.click();
-    expect(close).toHaveBeenCalledWith({ reasonId: 'o', reason: 'Se mudó de ciudad' });
+    expect(close).toHaveBeenCalledWith({ reasonId: 'o', reason: 'Se mudó de ciudad', note: null });
   });
 
   it('does not close without a motivo', () => {
     const { close, submit } = renderReason({ title: 'No apto', confirm: 'Marcar', reasons });
     submit.click();
     expect(close).not.toHaveBeenCalled();
+  });
+});
+
+describe('endOfYear (UX inspection R21)', () => {
+  it('turns a printed year into its last day', () => {
+    expect(endOfYear('2031')).toBe('2031-12-31');
+    expect(endOfYear(' 2029 ')).toBe('2029-12-31');
+    expect(endOfYear('31')).toBeNull();
+    expect(endOfYear('20311')).toBeNull();
   });
 });
