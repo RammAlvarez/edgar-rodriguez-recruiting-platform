@@ -68,7 +68,10 @@ test('HU-R8 · Contratar', async ({ demo }) => {
 
   const phone = await celularDeJuan(demo);
   await paso(phone, 'En su celular, Juan ve «¡Felicidades! La empresa te contrató…» y su fecha de ingreso');
-  await click(phone.getByRole('tab', { name: 'Mi avance', exact: true }));
+  const tab = phone.getByRole('tab', { name: 'Mi avance', exact: true });
+  await click(tab);
+  // The tab is a route: a reload before it opens would come back to the previous one.
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
   await phone.reload();
   await expect(phone.getByText('¡Felicidades! La empresa te contrató.')).toBeVisible();
   await expect(phone.getByText('Fecha de ingreso')).toBeVisible();
@@ -123,6 +126,8 @@ test('HU-K5 · Ver la vacante cubierta (Cliente)', async ({ demo }) => {
   const k = await portalHeb(demo);
   await paso(k, 'Tras las dos contrataciones, el cliente ve la vacante Cubierta, 2 de 2');
   if (!k.url().endsWith('/vacantes')) await click(k.getByRole('link', { name: 'Mis vacantes' }).first());
+  // A reload before the list opens would come back to the vacancy.
+  await k.waitForURL('**/vacantes');
   await k.reload();
   const tarjeta = k.locator('a.card').filter({ hasText: VACANTE.puesto });
   await expect(tarjeta).toContainText('Cubierta');

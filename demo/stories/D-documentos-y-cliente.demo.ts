@@ -73,7 +73,10 @@ test('HU-R6 · Revisar y validar documentos', async ({ demo }) => {
 
   const phone = await celularDeJuan(demo);
   await paso(phone, 'En su celular, Juan ve «Rechazado» con el motivo y lo sube otra vez');
-  await click(phone.getByRole('tab', { name: 'Mis documentos', exact: true }));
+  const tab = phone.getByRole('tab', { name: 'Mis documentos', exact: true });
+  await click(tab);
+  // The tab is a route: a reload before it opens would come back to the previous one.
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
   await phone.reload();
   await expect(filaDoc(phone, 'Comprobante de domicilio')).toContainText('Rechazado');
   await expect(filaDoc(phone, 'Comprobante de domicilio')).toContainText('Ilegible: la foto salió borrosa');
@@ -193,7 +196,10 @@ test('HU-R8 · Presentar al candidato: Apto', async ({ demo }) => {
 
   const phone = await celularDeJuan(demo);
   await paso(phone, 'Juan ve su nueva etapa al actualizar Mi avance');
-  await click(phone.getByRole('tab', { name: 'Mi avance', exact: true }));
+  const tab = phone.getByRole('tab', { name: 'Mi avance', exact: true });
+  await click(tab);
+  // The tab is a route: a reload before it opens would come back to the previous one.
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
   await phone.reload();
   await expect(phone.getByText('Te seleccionamos para presentarte con la empresa')).toBeVisible();
 });

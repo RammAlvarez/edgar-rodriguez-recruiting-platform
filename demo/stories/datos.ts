@@ -1,4 +1,4 @@
-/** The demo's sample data (docs/DEMO_HISTORIAS_DE_USUARIO.pdf, «Datos de ejemplo»). People and numbers are invented. */
+/** The demo's sample data (docs/DEMO_HISTORIAS_DE_USUARIO.md, «Datos de ejemplo»). People and numbers are invented. */
 export const HEB = {
   nombreCorto: 'HEB',
   razonSocial: 'HEB DEMO SA DE CV',
